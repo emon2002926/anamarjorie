@@ -1,0 +1,107 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../../../core/screen_size.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/app_primary_button.dart';
+import '../../../core/widgets/app_text_field.dart';
+import '../controllers/auth_controller.dart';
+import '../widgets/auth_scaffold.dart';
+
+/// Stateless Sign Up ("Create Your Legacy") screen driven by [AuthController].
+class SignUpView extends GetView<AuthController> {
+  const SignUpView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return AuthScaffold(
+      title: 'Create Your Legacy',
+      subtitle:
+          'Start your journey of meaningful actions and lasting good\ndeeds.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppTextField(
+            label: 'Full Name',
+            hintText: 'Enter Name',
+            controller: controller.fullNameController,
+            prefixIcon: Icons.person_outline_rounded,
+            textCapitalization: TextCapitalization.words,
+          ),
+          SizedBox(height: context.h(16)),
+          AppTextField(
+            label: 'Email Address',
+            hintText: 'Rhebhek@gmail.com',
+            controller: controller.signUpEmailController,
+            prefixIcon: Icons.mail_outline_rounded,
+            keyboardType: TextInputType.emailAddress,
+          ),
+          SizedBox(height: context.h(16)),
+          Obx(
+            () => AppTextField(
+              label: 'Password',
+              hintText: '********',
+              controller: controller.signUpPasswordController,
+              prefixIcon: Icons.lock_outline_rounded,
+              obscureText: controller.obscureSignUpPassword.value,
+              onToggleObscure: controller.toggleSignUpPasswordVisibility,
+            ),
+          ),
+          SizedBox(height: context.h(16)),
+          Obx(
+            () => AppTextField(
+              label: 'Confirm Password',
+              hintText: '********',
+              controller: controller.signUpConfirmPasswordController,
+              prefixIcon: Icons.lock_outline_rounded,
+              obscureText: controller.obscureSignUpConfirmPassword.value,
+              onToggleObscure: controller.toggleSignUpConfirmPasswordVisibility,
+            ),
+          ),
+          SizedBox(height: context.h(14)),
+          Text(
+            'By clicking the “Create Account” button, you accept the terms of the Privacy Policy.',
+            style: TextStyle(
+              fontFamily: 'Georgia',
+              fontSize: context.sp(12),
+              fontStyle: FontStyle.italic,
+              color: AppColors.textSecondary,
+              height: 1.4,
+            ),
+          ),
+          SizedBox(height: context.h(16)),
+          AppPrimaryButton(
+            label: 'CREATE ACCOUNT',
+            onPressed: controller.createAccount,
+          ),
+          SizedBox(height: context.h(18)),
+          Wrap(
+            alignment: WrapAlignment.center,
+            children: [
+              Text(
+                'Already have an account? ',
+                style: TextStyle(
+                  fontFamily: 'Georgia',
+                  fontSize: context.sp(13.5),
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              GestureDetector(
+                onTap: Get.back,
+                child: Text(
+                  'Sign In',
+                  style: TextStyle(
+                    fontFamily: 'Georgia',
+                    fontSize: context.sp(13.5),
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

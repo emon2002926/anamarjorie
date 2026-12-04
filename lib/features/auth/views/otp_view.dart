@@ -1,0 +1,99 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:get/get.dart';
+
+import '../../../core/screen_size.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/app_primary_button.dart';
+import '../controllers/auth_controller.dart';
+import '../widgets/auth_scaffold.dart';
+
+/// Stateless 5-digit OTP verification screen driven by [AuthController].
+class OtpView extends GetView<AuthController> {
+  const OtpView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final boxSize = context.w(54);
+    final boxRadius = context.w(8);
+    return AuthScaffold(
+      title: 'Enter Your OTP',
+      subtitle:
+          "We've sent a verification code to your email. Enter it below to\ncontinue securely.",
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Enter Code',
+            style: TextStyle(
+              fontFamily: 'Georgia',
+              fontSize: context.sp(15),
+              fontWeight: FontWeight.w600,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          SizedBox(height: context.h(14)),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: List.generate(5, (index) {
+              return Flexible(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: context.w(3)),
+                  child: SizedBox(
+                    width: boxSize,
+                    height: boxSize,
+                child: TextField(
+                  controller: controller.otpControllers[index],
+                  focusNode: controller.otpFocusNodes[index],
+                  textAlign: TextAlign.center,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [
+                    LengthLimitingTextInputFormatter(1),
+                    FilteringTextInputFormatter.digitsOnly,
+                  ],
+                  onChanged: (value) =>
+                      controller.onOtpDigitChanged(index, value),
+                  style: TextStyle(
+                    fontFamily: 'Georgia',
+                    fontSize: context.sp(18),
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: '-',
+                    hintStyle: TextStyle(
+                      fontFamily: 'Georgia',
+                      fontSize: context.sp(18),
+                      color: AppColors.textHint,
+                    ),
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: EdgeInsets.zero,
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(boxRadius),
+                      borderSide: const BorderSide(color: AppColors.border),
+                    ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(boxRadius),
+                        borderSide: const BorderSide(
+                          color: AppColors.primary,
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+            }),
+          ),
+          SizedBox(height: context.h(28)),
+          AppPrimaryButton(
+            label: 'CONFIRM',
+            onPressed: controller.confirmOtp,
+          ),
+        ],
+      ),
+    );
+  }
+}
