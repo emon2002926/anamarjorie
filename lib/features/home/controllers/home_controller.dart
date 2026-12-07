@@ -1,42 +1,70 @@
 import 'package:get/get.dart';
 
-import '../../../core/routes/app_routes.dart';
+import '../../../core/services/api/services/api_services.dart';
+import '../../../core/util/app_date.dart';
+import '../../../routes/app_routes.dart';
 import '../../memories/controllers/memories_controller.dart';
+import '../../memories/data/memories_api.dart';
+import '../../memories/models/day_model.dart';
+import '../../more/data/more_api.dart';
 
-/// Represents a memory card entry displayed on the Home screen.
-class HomeMemoryItem {
-  const HomeMemoryItem({
-    required this.imageAsset,
-    required this.date,
-  });
-
-  final String imageAsset;
-  final String date;
-}
-
-/// Manages state and navigation for the Home screen.
+/// Home: greeting, today's inspiration banner and the latest memories.
 class HomeController extends GetxController {
-  final RxInt currentTab = 0.obs;
-  final RxString userName = 'Alex hawkin'.obs;
+  HomeController({MemoriesApi? memoriesApi, MoreApi? moreApi})
+      : _memoriesApi = memoriesApi ?? MemoriesApi(Get.find<ApiServices>()),
+        _moreApi = moreApi ?? MoreApi(Get.find<ApiServices>());
 
-  final List<HomeMemoryItem> memories = const [
-    HomeMemoryItem(
-      imageAsset: 'assets/memoris1.png',
-      date: '16 December, 2022',
-    ),
-    HomeMemoryItem(
-      imageAsset: 'assets/memoris2.png',
-      date: '16 December, 2022',
-    ),
-    HomeMemoryItem(
-      imageAsset: 'assets/memoris3.png',
-      date: '16 December, 2022',
-    ),
-    HomeMemoryItem(
-      imageAsset: 'assets/memoris4.png',
-      date: '16 December, 2022',
-    ),
-  ];
+  final MemoriesApi _memoriesApi;
+  final MoreApi _moreApi;
+
+  final RxInt currentTab = 0.obs;
+  final RxString userName = ''.obs;
+  final Rxn<DayModel> today = Rxn<DayModel>();
+  final RxList<EntryModel> memories = <EntryModel>[].obs;
+  final RxBool isLoading = false.obs;
+
+  Worker? _memoriesWorker;
+
+  String get todayQuote => today.value?.quote ?? '';
+  String get todayBackground => today.value?.backgroundUrl ?? '';
+  String get todayLabel => AppDate.long(today.value?.date ?? AppDate.today());
+
+  @override
+  void onInit() {
+    super.onInit();
+    refreshHome();
+    if (Get.isRegistered<MemoriesController>()) {
+      _memoriesWorker = ever<int>(
+        Get.find<MemoriesController>().savedCount,
+        (_) => _loadRecent(),
+      );
+    }
+  }
+
+  Future<void> refreshHome() async {
+    isLoading.value = true;
+    await Future.wait([_loadUser(), _loadToday(), _loadRecent()]);
+    isLoading.value = false;
+  }
+
+  Future<void> _loadUser() async {
+    try {
+      final user = await _moreApi.fetchMe();
+      userName.value = user.displayName;
+    } catch (_) {}
+  }
+
+  Future<void> _loadToday() async {
+    try {
+      today.value = await _memoriesApi.fetchToday();
+    } catch (_) {}
+  }
+
+  Future<void> _loadRecent() async {
+    try {
+      memories.assignAll(await _memoriesApi.fetchRecent(limit: 4));
+    } catch (_) {}
+  }
 
   void openDailyInspiration() {
     Get.toNamed(AppRoutes.dailyInspiration);
@@ -54,7 +82,12 @@ class HomeController extends GetxController {
   }
 
   void openMemory(int index) {
-    final memoriesCtrl = Get.find<MemoriesController>();
-    memoriesCtrl.openMemoryDetail(entry: memoriesCtrl.memories[index]);
+    Get.find<MemoriesController>().openMemoryDetail(entry: memories[index]);
+  }
+
+  @override
+  void onClose() {
+    _memoriesWorker?.dispose();
+    super.onClose();
   }
 }

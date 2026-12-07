@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/screen_size.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/widgets/app_primary_button.dart';
+import '../../../core/util/screen_size.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/buttons/app_primary_button.dart';
 import '../controllers/more_controller.dart';
 import '../widgets/more_subpage_scaffold.dart';
 
@@ -94,8 +94,7 @@ class YourChildrenView extends GetView<MoreController> {
                             ),
                             if (controller.childControllers.length > 1)
                               IconButton(
-                                onPressed: () =>
-                                    controller.removeChildField(i),
+                                onPressed: () => controller.removeChildField(i),
                                 icon: Icon(
                                   Icons.close,
                                   size: context.sp(18),
@@ -127,10 +126,7 @@ class YourChildrenView extends GetView<MoreController> {
               ),
             ),
             SizedBox(height: context.h(28)),
-            AppPrimaryButton(
-              label: 'SAVE',
-              onPressed: controller.saveChildren,
-            ),
+            AppPrimaryButton(label: 'SAVE', onPressed: controller.saveChildren),
           ],
         ),
       ),

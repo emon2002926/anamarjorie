@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/screen_size.dart';
-import '../../../core/widgets/app_primary_button.dart';
-import '../../../core/widgets/app_text_field.dart';
+import '../../../core/util/screen_size.dart';
+import '../../../core/widgets/buttons/app_primary_button.dart';
+import '../../../core/widgets/text/text_field/AppTextFiled.dart';
 import '../controllers/auth_controller.dart';
 import '../widgets/auth_scaffold.dart';
 

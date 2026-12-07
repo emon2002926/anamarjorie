@@ -1,87 +1,72 @@
 import 'package:get/get.dart';
 
-import '../../../core/routes/app_routes.dart';
+import '../../../core/services/api/services/api_services.dart';
+import '../../../core/util/app_date.dart';
+import '../../../routes/app_routes.dart';
+import '../../memories/models/day_model.dart';
+import '../data/favorite_api.dart';
 
-/// Represents a favorited daily inspiration card.
+/// A favorited day shown in the Favorite tab.
 class FavoriteQuoteItem {
   FavoriteQuoteItem({
-    required this.backgroundAsset,
-    required this.previewText,
-    required this.fullQuote,
-    required this.date,
+    required this.day,
     bool initialFavorite = true,
   }) : isFavorite = initialFavorite.obs;
 
-  final String backgroundAsset;
-  final String previewText;
-  final String fullQuote;
-  final String date;
+  final DayModel day;
   final RxBool isFavorite;
+
+  String get backgroundUrl => day.backgroundUrl;
+  String get fullQuote => day.quote;
+  String get date => AppDate.long(day.date);
+
+  /// First few words of the quote, for the small card.
+  String get previewText {
+    final words = day.quote.split(RegExp(r'\s+'));
+    return words.length <= 7 ? day.quote : '${words.take(7).join(' ')}…';
+  }
 }
 
-/// Manages favorite quotes displayed in the Favorite tab.
+/// Favorite days (any day the user hearted in Daily Inspiration).
 class FavoriteController extends GetxController {
-  final List<FavoriteQuoteItem> favorites = [
-    FavoriteQuoteItem(
-      backgroundAsset: 'assets/favBackground.png',
-      previewText: 'Every day is a new\nopportunity to......',
-      fullQuote:
-          'Every day is a new\nopportunity to choose\nkindness toward yourself.',
-      date: '16 December, 2022',
-    ),
-    FavoriteQuoteItem(
-      backgroundAsset: 'assets/dailyBanner.png',
-      previewText: 'Every day is a new\nopportunity to......',
-      fullQuote:
-          'Every day is a new\nopportunity to choose\nkindness toward yourself.',
-      date: '16 December, 2022',
-    ),
-    FavoriteQuoteItem(
-      backgroundAsset: 'assets/Daily1.png',
-      previewText: 'Every day is a new\nopportunity to......',
-      fullQuote:
-          'Every day is a new\nopportunity to choose\nkindness toward yourself.',
-      date: '16 December, 2022',
-    ),
-    FavoriteQuoteItem(
-      backgroundAsset: 'assets/Daily2.png',
-      previewText: 'Every day is a new\nopportunity to......',
-      fullQuote:
-          'Every day is a new\nopportunity to choose\nkindness toward yourself.',
-      date: '16 December, 2022',
-    ),
-    FavoriteQuoteItem(
-      backgroundAsset: 'assets/dailyBanner.png',
-      previewText: 'Every day is a new\nopportunity to......',
-      fullQuote:
-          'Every day is a new\nopportunity to choose\nkindness toward yourself.',
-      date: '16 December, 2022',
-    ),
-    FavoriteQuoteItem(
-      backgroundAsset: 'assets/favBackground.png',
-      previewText: 'Every day is a new\nopportunity to......',
-      fullQuote:
-          'Every day is a new\nopportunity to choose\nkindness toward yourself.',
-      date: '16 December, 2022',
-    ),
-    FavoriteQuoteItem(
-      backgroundAsset: 'assets/Daily2.png',
-      previewText: 'Every day is a new\nopportunity to......',
-      fullQuote:
-          'Every day is a new\nopportunity to choose\nkindness toward yourself.',
-      date: '16 December, 2022',
-    ),
-    FavoriteQuoteItem(
-      backgroundAsset: 'assets/Daily1.png',
-      previewText: 'Every day is a new\nopportunity to......',
-      fullQuote:
-          'Every day is a new\nopportunity to choose\nkindness toward yourself.',
-      date: '16 December, 2022',
-    ),
-  ];
+  FavoriteController({FavoriteApi? api})
+      : _api = api ?? FavoriteApi(Get.find<ApiServices>());
 
-  void toggleFavorite(int index) {
-    favorites[index].isFavorite.value = !favorites[index].isFavorite.value;
+  final FavoriteApi _api;
+
+  final RxList<FavoriteQuoteItem> favorites = <FavoriteQuoteItem>[].obs;
+  final RxBool isLoading = false.obs;
+  final RxBool loadFailed = false.obs;
+
+  @override
+  void onInit() {
+    super.onInit();
+    loadFavorites();
+  }
+
+  Future<void> loadFavorites() async {
+    isLoading.value = true;
+    loadFailed.value = false;
+    try {
+      final days = await _api.fetchFavorites();
+      favorites.assignAll(days.map((d) => FavoriteQuoteItem(day: d)));
+    } catch (_) {
+      loadFailed.value = true;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  /// Un-hearting keeps the card until the next refresh, so it can be undone.
+  Future<void> toggleFavorite(int index) async {
+    final item = favorites[index];
+    final favorite = !item.isFavorite.value;
+    item.isFavorite.value = favorite;
+    try {
+      await _api.setFavorite(item.day.date, favorite);
+    } catch (_) {
+      item.isFavorite.value = !favorite;
+    }
   }
 
   void openFavoriteDetail(FavoriteQuoteItem item) {
@@ -89,7 +74,8 @@ class FavoriteController extends GetxController {
       AppRoutes.dailyInspiration,
       arguments: {
         'closeLabel': 'CLOSE',
-        'initialBackground': 'assets/favBackground.png',
+        'date': AppDate.iso(item.day.date),
+        'day': item.day,
       },
     );
   }

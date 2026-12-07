@@ -1,38 +1,60 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/routes/app_routes.dart';
-
-/// Represents a selectable continent option in the onboarding flow.
-class ContinentOption {
-  const ContinentOption({
-    required this.name,
-    this.imageAsset,
-  });
-
-  final String name;
-
-  /// Optional asset path for the continent illustration (e.g., 'assets/asia.png').
-  /// When null, a clean placeholder icon is displayed.
-  final String? imageAsset;
-}
+import '../../../core/services/api/services/api_services.dart';
+import '../../../routes/app_routes.dart';
+import '../data/onboarding_api.dart';
+import '../models/onboarding_draft.dart';
+import '../models/region_model.dart';
 
 /// Manages state and navigation for the multi-step onboarding flow.
+///
+/// On finish, the chosen region and child names go to [OnboardingDraft];
+/// sign-up sends them with the new account.
 class OnboardingController extends GetxController {
+  OnboardingController({OnboardingApi? api})
+      : _api = api ?? OnboardingApi(Get.find<ApiServices>());
+
+  final OnboardingApi _api;
+
   final PageController pageController = PageController();
   final RxInt currentPage = 0.obs;
 
-  final List<ContinentOption> continents = const [
-    ContinentOption(name: 'Europe', imageAsset: 'assets/eurupe.png'),
-    ContinentOption(name: 'Asia', imageAsset: 'assets/asia.png'),
-    ContinentOption(name: 'Africa', imageAsset: 'assets/africa.png'),
-    ContinentOption(name: 'America', imageAsset: 'assets/america.png'),
-  ];
+  final RxList<RegionModel> continents = <RegionModel>[].obs;
+  final RxBool isLoadingRegions = false.obs;
+  final RxBool regionsFailed = false.obs;
 
-  final RxString selectedContinent = 'Asia'.obs;
+  /// Name of the selected region ('' until the user picks one).
+  final RxString selectedContinent = ''.obs;
 
   final RxList<TextEditingController> childNameControllers =
       <TextEditingController>[TextEditingController()].obs;
+
+  @override
+  void onInit() {
+    super.onInit();
+    loadRegions();
+  }
+
+  Future<void> loadRegions() async {
+    isLoadingRegions.value = true;
+    regionsFailed.value = false;
+    try {
+      final regions = await _api.fetchRegions();
+      continents.assignAll(regions);
+      if (selectedContinent.value.isEmpty && regions.isNotEmpty) {
+        selectedContinent.value = regions.first.name;
+      }
+    } catch (_) {
+      regionsFailed.value = true;
+    } finally {
+      isLoadingRegions.value = false;
+    }
+  }
+
+  /// Id of the selected region, or null when regions could not be loaded.
+  int? get selectedRegionId =>
+      continents.firstWhereOrNull((r) => r.name == selectedContinent.value)?.id;
 
   void onPageChanged(int index) {
     currentPage.value = index;
@@ -69,6 +91,8 @@ class OnboardingController extends GetxController {
   }
 
   void completeOnboarding() {
+    OnboardingDraft.regionId = selectedRegionId;
+    OnboardingDraft.childNames = childNames;
     Get.offAllNamed(AppRoutes.signIn);
   }
 

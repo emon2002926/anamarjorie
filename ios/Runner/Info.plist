@@ -66,5 +66,16 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose photos and videos to keep in your diary.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Take photos and videos for your diary.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Record audio and video memories for your diary.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 </dict>
 </plist>

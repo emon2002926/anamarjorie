@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/screen_size.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/util/screen_size.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/image/app_network_image.dart';
 import '../controllers/daily_inspiration_controller.dart';
 
-/// Full-screen Daily Inspiration view using assets/Daily1.png, Daily2.png, or favBackground.png.
+/// Full-screen Daily Inspiration pages: the day's background with its quote.
 class DailyInspirationView extends GetView<DailyInspirationController> {
   const DailyInspirationView({super.key});
 
@@ -16,76 +17,84 @@ class DailyInspirationView extends GetView<DailyInspirationController> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          PageView.builder(
-            controller: controller.pageController,
-            onPageChanged: controller.onPageChanged,
-            itemCount: controller.items.length,
-            itemBuilder: (context, index) {
-              final item = controller.items[index];
-              return Stack(
-                fit: StackFit.expand,
-                children: [
-                  Image.asset(
-                    item.backgroundAsset,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => Container(
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Color(0xFFF3E9DC),
-                            Color(0xFFE7D8C5),
-                          ],
+          Obx(() {
+            if (controller.items.isEmpty) {
+              return Container(
+                color: const Color(0xFFF3E9DC),
+                alignment: Alignment.center,
+                child: controller.isLoading.value
+                    ? const CircularProgressIndicator(color: AppColors.primary)
+                    : Text(
+                        'No inspiration to show yet.',
+                        style: TextStyle(
+                          fontFamily: 'Georgia',
+                          fontSize: context.sp(15),
+                          color: AppColors.textSecondary,
                         ),
                       ),
-                    ),
-                  ),
-                  Center(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: context.maxContentWidth,
-                      ),
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: context.w(32),
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              item.quote,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontFamily: 'Georgia',
-                                fontSize: context.sp(24),
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
-                                height: 1.35,
-                                shadows: [
-                                  Shadow(
-                                    color: Colors.white.withValues(alpha: 0.65),
-                                    blurRadius: context.w(12),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            SizedBox(height: context.h(18)),
-                            Obx(
-                              () => _HeartBubbleButton(
-                                isLiked: item.isLiked.value,
-                                onTap: () => controller.toggleLike(index),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
               );
-            },
-          ),
+            }
+            return PageView.builder(
+              controller: controller.pageController,
+              onPageChanged: controller.onPageChanged,
+              itemCount: controller.items.length,
+              itemBuilder: (context, index) {
+                final item = controller.items[index];
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    AppNetworkImage(
+                      url: item.backgroundUrl,
+                      fallbackAsset: 'assets/Daily1.png',
+                    ),
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: context.maxContentWidth,
+                        ),
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: context.w(32),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                item.quote,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: 'Georgia',
+                                  fontSize: context.sp(24),
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textPrimary,
+                                  height: 1.35,
+                                  shadows: [
+                                    Shadow(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.65,
+                                      ),
+                                      blurRadius: context.w(12),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              SizedBox(height: context.h(18)),
+                              Obx(
+                                () => _HeartBubbleButton(
+                                  isLiked: item.isLiked.value,
+                                  onTap: () => controller.toggleLike(index),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            );
+          }),
           SafeArea(
             child: Align(
               alignment: Alignment.bottomCenter,
@@ -98,23 +107,14 @@ class DailyInspirationView extends GetView<DailyInspirationController> {
                     context.w(24),
                     context.h(24),
                   ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        flex: 2,
-                        child: _SkipPillButton(
-                          label: controller.closeLabel,
-                          onPressed: controller.skip,
-                        ),
+                  child: Center(
+                    child: SizedBox(
+                      width: context.w(180),
+                      child: _SkipPillButton(
+                        label: controller.closeLabel,
+                        onPressed: controller.skip,
                       ),
-                      SizedBox(width: context.w(14)),
-                      Expanded(
-                        flex: 3,
-                        child: _MoreInspirationButton(
-                          onPressed: controller.moreInspiration,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -127,10 +127,7 @@ class DailyInspirationView extends GetView<DailyInspirationController> {
 }
 
 class _HeartBubbleButton extends StatelessWidget {
-  const _HeartBubbleButton({
-    required this.isLiked,
-    required this.onTap,
-  });
+  const _HeartBubbleButton({required this.isLiked, required this.onTap});
 
   final bool isLiked;
   final VoidCallback onTap;
@@ -166,10 +163,7 @@ class _HeartBubbleButton extends StatelessWidget {
 }
 
 class _SkipPillButton extends StatelessWidget {
-  const _SkipPillButton({
-    required this.label,
-    required this.onPressed,
-  });
+  const _SkipPillButton({required this.label, required this.onPressed});
 
   final String label;
   final VoidCallback onPressed;
@@ -201,58 +195,6 @@ class _SkipPillButton extends StatelessWidget {
                   fontSize: context.sp(13),
                   fontWeight: FontWeight.w600,
                   letterSpacing: 1.3,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MoreInspirationButton extends StatelessWidget {
-  const _MoreInspirationButton({required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final radius = context.w(32);
-    return SizedBox(
-      height: context.h(52),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(radius),
-          gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              AppColors.primaryLight,
-              AppColors.primaryDark,
-            ],
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF8B684E).withValues(alpha: 0.25),
-              blurRadius: context.w(12),
-              offset: Offset(0, context.h(4)),
-            ),
-          ],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onPressed,
-            borderRadius: BorderRadius.circular(radius),
-            child: Center(
-              child: Text(
-                'MORE INSPIRATION',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: context.sp(12.5),
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1.2,
                 ),
               ),
             ),

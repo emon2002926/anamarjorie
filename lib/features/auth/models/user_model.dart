@@ -1,0 +1,63 @@
+import 'plan_model.dart';
+
+class ChildModel {
+  const ChildModel({required this.id, required this.name});
+
+  factory ChildModel.fromJson(Map<String, dynamic> json) => ChildModel(
+        id: (json['id'] as num?)?.toInt() ?? 0,
+        name: json['name'] as String? ?? '',
+      );
+
+  final int id;
+  final String name;
+}
+
+/// The signed-in user (GET /me).
+class UserModel {
+  const UserModel({
+    required this.id,
+    required this.fullName,
+    required this.email,
+    this.address = '',
+    this.avatarUrl = '',
+    this.regionId,
+    this.regionName = '',
+    this.notificationsEnabled = false,
+    this.plan = PlanModel.free,
+    this.children = const [],
+  });
+
+  factory UserModel.fromJson(Map<String, dynamic> json) {
+    final region = json['region'] as Map<String, dynamic>?;
+    final plan = json['plan'] as Map<String, dynamic>?;
+    return UserModel(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      fullName: json['full_name'] as String? ?? '',
+      email: json['email'] as String? ?? '',
+      address: json['address'] as String? ?? '',
+      avatarUrl: json['avatar_url'] as String? ?? '',
+      regionId: (region?['id'] as num?)?.toInt(),
+      regionName: region?['name'] as String? ?? '',
+      notificationsEnabled: json['notifications_enabled'] as bool? ?? false,
+      plan: plan == null ? PlanModel.free : PlanModel.fromJson(plan),
+      children: (json['children'] as List?)
+              ?.whereType<Map<String, dynamic>>()
+              .map(ChildModel.fromJson)
+              .toList() ??
+          const [],
+    );
+  }
+
+  final int id;
+  final String fullName;
+  final String email;
+  final String address;
+  final String avatarUrl;
+  final int? regionId;
+  final String regionName;
+  final bool notificationsEnabled;
+  final PlanModel plan;
+  final List<ChildModel> children;
+
+  String get displayName => fullName.isNotEmpty ? fullName : email;
+}

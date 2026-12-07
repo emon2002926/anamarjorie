@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/screen_size.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/widgets/app_primary_button.dart';
-import '../../../core/widgets/app_text_field.dart';
+import '../../../core/util/screen_size.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/image/app_network_image.dart';
+import '../../../core/widgets/buttons/app_primary_button.dart';
+import '../../../core/widgets/text/text_field/AppTextFiled.dart';
 import '../controllers/more_controller.dart';
 import '../widgets/more_subpage_scaffold.dart';
 
@@ -32,16 +33,17 @@ class ProfileUpdateView extends GetView<MoreController> {
                 radius: avatarSize / 2,
                 backgroundColor: AppColors.iconSurface,
                 child: ClipOval(
-                  child: Image.asset(
-                    'assets/avatar.png',
-                    width: avatarSize,
-                    height: avatarSize,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => Icon(
-                      Icons.person_rounded,
-                      size: context.sp(52),
-                      color: AppColors.primary,
-                    ),
+                  child: Obx(
+                    () => controller.isUploadingAvatar.value
+                        ? const CircularProgressIndicator(
+                            color: AppColors.primary,
+                          )
+                        : AppNetworkImage(
+                            url: controller.avatarUrl.value,
+                            fallbackAsset: 'assets/avatar.png',
+                            width: avatarSize,
+                            height: avatarSize,
+                          ),
                   ),
                 ),
               ),
@@ -119,9 +121,11 @@ class ProfileUpdateView extends GetView<MoreController> {
               ),
             ),
             SizedBox(height: context.h(28)),
-            AppPrimaryButton(
-              label: 'SAVE',
-              onPressed: controller.saveProfile,
+            Obx(
+              () => AppPrimaryButton(
+                label: controller.isSaving.value ? 'SAVING…' : 'SAVE',
+                onPressed: controller.saveProfile,
+              ),
             ),
           ],
         ),

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/screen_size.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/util/screen_size.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/image/app_network_image.dart';
+import '../../memories/widgets/memory_card.dart';
 import '../controllers/home_controller.dart';
 
 /// Stateless Home tab view driven by [HomeController].
@@ -16,50 +18,86 @@ class HomeView extends GetView<HomeController> {
       child: Center(
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: context.maxContentWidth),
-          child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(
-              context.pagePadding,
-              context.h(12),
-              context.pagePadding,
-              context.h(24),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _Header(userName: controller.userName),
-                SizedBox(height: context.h(18)),
-                _DailyInspirationBanner(
-                  onTap: controller.openDailyInspiration,
-                ),
-                SizedBox(height: context.h(22)),
-                Text(
-                  'My Memories',
-                  style: TextStyle(
-                    fontFamily: 'Georgia',
-                    fontSize: context.sp(18),
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+          child: RefreshIndicator(
+            color: AppColors.primary,
+            onRefresh: controller.refreshHome,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(
+                context.pagePadding,
+                context.h(12),
+                context.pagePadding,
+                context.h(24),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _Header(userName: controller.userName),
+                  SizedBox(height: context.h(18)),
+                  Obx(
+                    () => _DailyInspirationBanner(
+                      quote: controller.todayQuote,
+                      backgroundUrl: controller.todayBackground,
+                      dateLabel: controller.todayLabel,
+                      onTap: controller.openDailyInspiration,
+                    ),
                   ),
-                ),
-                SizedBox(height: context.h(14)),
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: controller.memories.length,
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: crossAxisCount,
-                    mainAxisSpacing: context.h(14),
-                    crossAxisSpacing: context.w(14),
-                    childAspectRatio: 0.84,
+                  SizedBox(height: context.h(22)),
+                  Text(
+                    'My Memories',
+                    style: TextStyle(
+                      fontFamily: 'Georgia',
+                      fontSize: context.sp(18),
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
-                  itemBuilder: (context, index) {
-                    return GestureDetector(
-                      onTap: () => controller.openMemory(index),
-                      child: _MemoryCard(memory: controller.memories[index]),
+                  SizedBox(height: context.h(14)),
+                  Obx(() {
+                    if (controller.memories.isEmpty) {
+                      return GestureDetector(
+                        onTap: controller.onCreateMemory,
+                        child: Container(
+                          width: double.infinity,
+                          padding: EdgeInsets.all(context.w(18)),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(context.w(14)),
+                            border: Border.all(color: AppColors.cardBorder),
+                          ),
+                          child: Text(
+                            controller.isLoading.value
+                                ? 'Loading your memories…'
+                                : 'No memories yet. Tap here to write today\'s page.',
+                            style: TextStyle(
+                              fontFamily: 'Georgia',
+                              fontSize: context.sp(14),
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      );
+                    }
+                    return GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: controller.memories.length,
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: crossAxisCount,
+                        mainAxisSpacing: context.h(14),
+                        crossAxisSpacing: context.w(14),
+                        childAspectRatio: 0.84,
+                      ),
+                      itemBuilder: (context, index) {
+                        return GestureDetector(
+                          onTap: () => controller.openMemory(index),
+                          child: MemoryCard(entry: controller.memories[index]),
+                        );
+                      },
                     );
-                  },
-                ),
-              ],
+                  }),
+                ],
+              ),
             ),
           ),
         ),
@@ -127,8 +165,16 @@ class _Header extends StatelessWidget {
 }
 
 class _DailyInspirationBanner extends StatelessWidget {
-  const _DailyInspirationBanner({required this.onTap});
+  const _DailyInspirationBanner({
+    required this.quote,
+    required this.backgroundUrl,
+    required this.dateLabel,
+    required this.onTap,
+  });
 
+  final String quote;
+  final String backgroundUrl;
+  final String dateLabel;
   final VoidCallback onTap;
 
   @override
@@ -146,10 +192,9 @@ class _DailyInspirationBanner extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset(
-              'assets/dailyBanner.png',
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            AppNetworkImage(
+              url: backgroundUrl,
+              fallbackAsset: 'assets/dailyBanner.png',
             ),
             Container(
               decoration: BoxDecoration(
@@ -183,7 +228,9 @@ class _DailyInspirationBanner extends StatelessWidget {
                   ),
                   SizedBox(height: context.h(8)),
                   Text(
-                    'Every day is a new opportunity to\nchoose kindness toward yourself.',
+                    quote,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontFamily: 'Georgia',
                       fontSize: context.sp(16.5),
@@ -196,7 +243,7 @@ class _DailyInspirationBanner extends StatelessWidget {
                   Row(
                     children: [
                       Text(
-                        '16 December, 2022',
+                        dateLabel,
                         style: TextStyle(
                           fontFamily: 'Georgia',
                           fontSize: context.sp(11.5),
@@ -236,55 +283,6 @@ class _DailyInspirationBanner extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MemoryCard extends StatelessWidget {
-  const _MemoryCard({required this.memory});
-
-  final HomeMemoryItem memory;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(context.w(14)),
-        color: const Color(0xFFEBE2D5),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Image.asset(
-        memory.imageAsset,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => Padding(
-          padding: EdgeInsets.all(context.w(14)),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Your love will be\nmy refuge\nall my life',
-                style: TextStyle(
-                  fontFamily: 'Georgia',
-                  fontSize: context.sp(13.5),
-                  fontStyle: FontStyle.italic,
-                  color: AppColors.textPrimary,
-                  height: 1.35,
-                ),
-              ),
-              Text(
-                memory.date,
-                style: TextStyle(
-                  fontFamily: 'Georgia',
-                  fontSize: context.sp(11),
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

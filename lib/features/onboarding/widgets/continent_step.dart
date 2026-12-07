@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/screen_size.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/util/screen_size.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/image/app_network_image.dart';
 import '../controllers/onboarding_controller.dart';
+import '../models/region_model.dart';
 import 'onboarding_step_scaffold.dart';
 
 /// Second onboarding step for choosing the user's continent.
@@ -14,27 +16,36 @@ class ContinentStep extends GetView<OnboardingController> {
   Widget build(BuildContext context) {
     return OnboardingStepScaffold(
       title: 'Select Your Continent',
-      subtitle:
-          'Choose your continent to explore the countries and\nopportunities available in your region.',
+      subtitle: 'Choose a region to inspire your daily diary pages.',
       buttonLabel: 'CONTINUE',
       onButtonPressed: controller.nextPage,
-      body: ListView.separated(
-        padding: EdgeInsets.zero,
-        itemCount: controller.continents.length,
-        separatorBuilder: (_, _) => SizedBox(height: context.h(14)),
-        itemBuilder: (context, index) {
-          final option = controller.continents[index];
-          return Obx(() {
-            final isSelected =
-                controller.selectedContinent.value == option.name;
-            return _ContinentCard(
-              option: option,
-              isSelected: isSelected,
-              onTap: () => controller.selectContinent(option.name),
+      body: Obx(() {
+        if (controller.continents.isEmpty) {
+          if (controller.isLoadingRegions.value) {
+            return const Center(
+              child: CircularProgressIndicator(color: AppColors.primary),
             );
-          });
-        },
-      ),
+          }
+          return _RegionsError(onRetry: controller.loadRegions);
+        }
+        return ListView.separated(
+          padding: EdgeInsets.zero,
+          itemCount: controller.continents.length,
+          separatorBuilder: (_, _) => SizedBox(height: context.h(14)),
+          itemBuilder: (context, index) {
+            final option = controller.continents[index];
+            return Obx(() {
+              final isSelected =
+                  controller.selectedContinent.value == option.name;
+              return _ContinentCard(
+                option: option,
+                isSelected: isSelected,
+                onTap: () => controller.selectContinent(option.name),
+              );
+            });
+          },
+        );
+      }),
     );
   }
 }
@@ -46,7 +57,7 @@ class _ContinentCard extends StatelessWidget {
     required this.onTap,
   });
 
-  final ContinentOption option;
+  final RegionModel option;
   final bool isSelected;
   final VoidCallback onTap;
 
@@ -81,13 +92,10 @@ class _ContinentCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(context.w(6)),
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: option.imageAsset != null
-                    ? Image.asset(option.imageAsset!, fit: BoxFit.cover)
-                    : Icon(
-                        Icons.public,
-                        size: context.sp(20),
-                        color: AppColors.primary,
-                      ),
+                child: AppNetworkImage(
+                  url: option.imageUrl,
+                  fallbackAsset: option.fallbackAsset,
+                ),
               ),
               SizedBox(width: context.w(14)),
               Expanded(
@@ -117,6 +125,44 @@ class _ContinentCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _RegionsError extends StatelessWidget {
+  const _RegionsError({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Could not load the regions.\nCheck your connection and try again.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Georgia',
+              fontSize: context.sp(14),
+              color: AppColors.textSecondary,
+            ),
+          ),
+          SizedBox(height: context.h(12)),
+          TextButton(
+            onPressed: onRetry,
+            child: Text(
+              'Try again',
+              style: TextStyle(
+                fontFamily: 'Georgia',
+                fontSize: context.sp(14),
+                color: AppColors.primary,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

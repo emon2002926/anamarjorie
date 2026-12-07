@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/routes/app_routes.dart';
-import '../../../core/screen_size.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../routes/app_routes.dart';
+import '../../../core/util/screen_size.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/image/app_network_image.dart';
 import '../controllers/more_controller.dart';
+import 'legal_info_view.dart';
 
 /// Stateless More tab view with Profile, Account, More, and Log Out sections.
 class MoreView extends GetView<MoreController> {
@@ -45,7 +47,20 @@ class MoreView extends GetView<MoreController> {
                       icon: Icons.person_outline_rounded,
                       title: 'Personal Details',
                       subtitle: 'Name, email and profile information',
-                      onTap: () => Get.toNamed(AppRoutes.profileUpdate),
+                      onTap: () {
+                        controller.prepareProfileForm();
+                        Get.toNamed(AppRoutes.profileUpdate);
+                      },
+                    ),
+                    SizedBox(height: context.h(10)),
+                    _MoreTile(
+                      icon: Icons.public_rounded,
+                      title: 'Change Region',
+                      subtitle: 'Choose the region for your daily pages',
+                      onTap: () {
+                        controller.loadRegions();
+                        Get.toNamed(AppRoutes.selectContinental);
+                      },
                     ),
                     SizedBox(height: context.h(10)),
                     _MoreTile(
@@ -63,22 +78,15 @@ class MoreView extends GetView<MoreController> {
                     _MoreTile(
                       icon: Icons.sync_rounded,
                       title: 'Change Password',
-                      subtitle: 'Add and manage your loved ones',
+                      subtitle: 'Update your sign-in password',
                       onTap: () => Get.toNamed(AppRoutes.changePassword),
                     ),
                     SizedBox(height: context.h(10)),
                     _MoreTile(
                       icon: Icons.delete_outline_rounded,
                       title: 'Delete Account',
-                      subtitle: 'Add and manage your loved ones',
+                      subtitle: 'Permanently remove your account',
                       onTap: controller.confirmDeleteAccount,
-                    ),
-                    SizedBox(height: context.h(10)),
-                    _MoreTile(
-                      icon: Icons.public_rounded,
-                      title: 'Change Continental',
-                      subtitle: 'Choose your continent to get started.',
-                      onTap: () => Get.toNamed(AppRoutes.selectContinental),
                     ),
                   ],
                 ),
@@ -92,28 +100,40 @@ class MoreView extends GetView<MoreController> {
                       icon: Icons.description_outlined,
                       title: 'About Us',
                       subtitle: 'Discover our story and mission.',
-                      onTap: () => Get.toNamed(AppRoutes.aboutUs),
+                      onTap: () {
+                        controller.loadPage(AboutUsView.slug);
+                        Get.toNamed(AppRoutes.aboutUs);
+                      },
                     ),
                     SizedBox(height: context.h(10)),
                     _MoreTile(
                       icon: Icons.assignment_outlined,
                       title: 'Terms & Conditions',
-                      subtitle: 'Add and manage your loved ones',
-                      onTap: () => Get.toNamed(AppRoutes.termsConditions),
+                      subtitle: 'The rules for using the app',
+                      onTap: () {
+                        controller.loadPage(TermsConditionsView.slug);
+                        Get.toNamed(AppRoutes.termsConditions);
+                      },
                     ),
                     SizedBox(height: context.h(10)),
                     _MoreTile(
                       icon: Icons.privacy_tip_outlined,
                       title: 'Privacy Policy',
-                      subtitle: 'Add and manage your loved ones',
-                      onTap: () => Get.toNamed(AppRoutes.privacyPolicy),
+                      subtitle: 'How we protect your memories',
+                      onTap: () {
+                        controller.loadPage(PrivacyPolicyView.slug);
+                        Get.toNamed(AppRoutes.privacyPolicy);
+                      },
                     ),
                     SizedBox(height: context.h(10)),
                     _MoreTile(
                       icon: Icons.help_outline_rounded,
                       title: "Faq's",
-                      subtitle: 'Add and manage your loved ones',
-                      onTap: () => Get.toNamed(AppRoutes.faqs),
+                      subtitle: 'Answers to common questions',
+                      onTap: () {
+                        controller.loadFaqs();
+                        Get.toNamed(AppRoutes.faqs);
+                      },
                     ),
                   ],
                 ),
@@ -149,15 +169,12 @@ class _ProfileHeaderCard extends StatelessWidget {
             radius: avatarSize / 2,
             backgroundColor: AppColors.iconSurface,
             child: ClipOval(
-              child: Image.asset(
-                'assets/avatar.png',
-                width: avatarSize,
-                height: avatarSize,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => Icon(
-                  Icons.person_rounded,
-                  size: context.sp(28),
-                  color: AppColors.primary,
+              child: Obx(
+                () => AppNetworkImage(
+                  url: controller.avatarUrl.value,
+                  fallbackAsset: 'assets/avatar.png',
+                  width: avatarSize,
+                  height: avatarSize,
                 ),
               ),
             ),
@@ -191,7 +208,10 @@ class _ProfileHeaderCard extends StatelessWidget {
             ),
           ),
           GestureDetector(
-            onTap: () => Get.toNamed(AppRoutes.subscriptionPricing),
+            onTap: () {
+              controller.loadPlans();
+              Get.toNamed(AppRoutes.subscriptionPricing);
+            },
             child: Obx(
               () => Container(
                 padding: EdgeInsets.symmetric(
@@ -221,10 +241,7 @@ class _ProfileHeaderCard extends StatelessWidget {
 }
 
 class _SectionCard extends StatelessWidget {
-  const _SectionCard({
-    required this.title,
-    required this.children,
-  });
+  const _SectionCard({required this.title, required this.children});
 
   final String title;
   final List<Widget> children;
@@ -378,7 +395,7 @@ class _NotificationTile extends StatelessWidget {
                 ),
                 SizedBox(height: context.h(2)),
                 Text(
-                  'Add and manage your loved ones',
+                  'Daily reminder to write your page',
                   style: TextStyle(
                     fontFamily: 'Georgia',
                     fontSize: context.sp(11.5),
@@ -422,9 +439,7 @@ class _LogoutButton extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(radius),
-            border: Border.all(
-              color: AppColors.error.withValues(alpha: 0.45),
-            ),
+            border: Border.all(color: AppColors.error.withValues(alpha: 0.45)),
           ),
           child: Row(
             children: [

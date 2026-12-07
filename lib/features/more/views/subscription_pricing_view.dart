@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/screen_size.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/util/screen_size.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../auth/models/plan_model.dart';
 import '../controllers/more_controller.dart';
 import '../widgets/more_subpage_scaffold.dart';
 
@@ -32,10 +33,7 @@ class SubscriptionPricingView extends GetView<MoreController> {
                   gradient: const LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [
-                      AppColors.primaryLight,
-                      AppColors.primaryDark,
-                    ],
+                    colors: [AppColors.primaryLight, AppColors.primaryDark],
                   ),
                 ),
                 child: Row(
@@ -79,7 +77,7 @@ class SubscriptionPricingView extends GetView<MoreController> {
                           ),
                           SizedBox(height: context.h(2)),
                           Text(
-                            '10 month left',
+                            controller.currentPlanSubtitle,
                             style: TextStyle(
                               fontFamily: 'Georgia',
                               fontSize: context.sp(12),
@@ -113,38 +111,39 @@ class SubscriptionPricingView extends GetView<MoreController> {
               ),
             ),
             SizedBox(height: context.h(16)),
-            _PricingOptionCard(
-              title: 'Silver',
-              price: '\$4.99',
-              icon: Icons.star_rounded,
-              features: const [
-                'Perfect for short-term users',
-                'Perfect for short-term users',
-                'Perfect for short-term users',
-              ],
-              controller: controller,
-            ),
-            SizedBox(height: context.h(16)),
-            _PricingOptionCard(
-              title: 'Platinum',
-              price: '\$13.99',
-              icon: Icons.emoji_events_rounded,
-              features: const [
-                'Perfect for short-term users',
-                'Perfect for short-term users',
-              ],
-              controller: controller,
-            ),
-            SizedBox(height: context.h(18)),
-            _PricingOptionCard(
-              title: 'Gold',
-              price: '\$49.99',
-              icon: Icons.workspace_premium_rounded,
-              badgeText: 'Save \$9.99',
-              features: const [
-                'Perfect for short-term users',
-              ],
-              controller: controller,
+            Obx(
+              () => Column(
+                children: [
+                  if (controller.plans.isEmpty)
+                    Padding(
+                      padding: EdgeInsets.only(top: context.h(24)),
+                      child: controller.isLoadingPlans.value
+                          ? const CircularProgressIndicator(
+                              color: AppColors.primary,
+                            )
+                          : TextButton(
+                              onPressed: controller.loadPlans,
+                              child: const Text(
+                                'Could not load plans. Tap to retry.',
+                              ),
+                            ),
+                    ),
+                  for (final plan in controller.plans)
+                    Padding(
+                      padding: EdgeInsets.only(bottom: context.h(18)),
+                      child: _PricingOptionCard(
+                        plan: plan,
+                        icon: switch (plan.id) {
+                          'Monthly' => Icons.emoji_events_rounded,
+                          'Yearly' => Icons.workspace_premium_rounded,
+                          _ => Icons.star_rounded,
+                        },
+                        badgeText: controller.savingsBadge(plan),
+                        controller: controller,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ],
         ),
@@ -155,18 +154,14 @@ class SubscriptionPricingView extends GetView<MoreController> {
 
 class _PricingOptionCard extends StatelessWidget {
   const _PricingOptionCard({
-    required this.title,
-    required this.price,
+    required this.plan,
     required this.icon,
-    required this.features,
     required this.controller,
     this.badgeText,
   });
 
-  final String title;
-  final String price;
+  final PlanModel plan;
   final IconData icon;
-  final List<String> features;
   final MoreController controller;
   final String? badgeText;
 
@@ -176,7 +171,7 @@ class _PricingOptionCard extends StatelessWidget {
     final iconBox = context.w(44);
     final checkSize = context.w(16);
     return Obx(() {
-      final isSelected = controller.currentPlanName.value == title;
+      final isSelected = controller.currentPlanId.value == plan.id;
       return Stack(
         clipBehavior: Clip.none,
         children: [
@@ -184,7 +179,7 @@ class _PricingOptionCard extends StatelessWidget {
             color: Colors.white,
             borderRadius: BorderRadius.circular(radius),
             child: InkWell(
-              onTap: () => controller.selectSubscriptionPlan(title, price),
+              onTap: () => controller.selectSubscriptionPlan(plan),
               borderRadius: BorderRadius.circular(radius),
               child: Container(
                 padding: EdgeInsets.all(context.w(16)),
@@ -224,7 +219,7 @@ class _PricingOptionCard extends StatelessWidget {
                             children: [
                               Expanded(
                                 child: Text(
-                                  title,
+                                  plan.name,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontFamily: 'Georgia',
@@ -235,19 +230,24 @@ class _PricingOptionCard extends StatelessWidget {
                                 ),
                               ),
                               SizedBox(width: context.w(8)),
-                              Text(
-                                price,
-                                style: TextStyle(
-                                  fontFamily: 'Georgia',
-                                  fontSize: context.sp(15),
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.primary,
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    plan.priceWithInterval,
+                                    style: TextStyle(
+                                      fontFamily: 'Georgia',
+                                      fontSize: context.sp(15),
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],
                           ),
                           SizedBox(height: context.h(10)),
-                          for (final f in features)
+                          for (final f in plan.features)
                             Padding(
                               padding: EdgeInsets.only(bottom: context.h(6)),
                               child: Row(

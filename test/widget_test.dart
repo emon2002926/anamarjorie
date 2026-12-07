@@ -1,18 +1,150 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:get_storage/get_storage.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
-import 'package:anamarjorie/core/routes/app_routes.dart';
-import 'package:anamarjorie/core/widgets/app_primary_button.dart';
+import 'package:anamarjorie/core/bindings/app_bindings.dart';
+import 'package:anamarjorie/core/services/api/services/api_services.dart';
+import 'package:anamarjorie/core/util/app_date.dart';
+import 'package:anamarjorie/core/widgets/buttons/app_primary_button.dart';
+import 'package:anamarjorie/features/auth/controllers/auth_controller.dart';
 import 'package:anamarjorie/features/onboarding/controllers/onboarding_controller.dart';
 import 'package:anamarjorie/main.dart';
+import 'package:anamarjorie/routes/app_routes.dart';
+
+// ── Canned API (same envelope and shapes as the Django /api/v1) ────────────
+
+final _today = AppDate.iso(AppDate.today());
+
+const _quote = 'Every day is a new opportunity to grow, love and remember.';
+
+final _regions = [
+  for (final (i, name) in ['Europe', 'Asia', 'Africa', 'America'].indexed)
+    {'id': i + 1, 'name': name, 'image_url': ''},
+];
+
+const _freePlan = {
+  'id': 'Free',
+  'name': 'Free',
+  'price': 0,
+  'interval': null,
+  'features': ['1 photo per day'],
+};
+
+final _plans = [
+  _freePlan,
+  {
+    'id': 'Monthly',
+    'name': 'Monthly',
+    'price': 4.99,
+    'interval': 'month',
+    'features': ['5 photos per day', '1 video per day'],
+  },
+  {
+    'id': 'Yearly',
+    'name': 'Yearly',
+    'price': 49.99,
+    'interval': 'year',
+    'features': ['5 photos per day', '1 video per day'],
+  },
+];
+
+final _user = {
+  'id': 1,
+  'full_name': 'Test Mom',
+  'email': 'mom@example.com',
+  'address': '',
+  'avatar_url': '',
+  'region': {'id': 1, 'name': 'Europe'},
+  'notifications_enabled': false,
+  'plan': _freePlan,
+  'children': [
+    {'id': 1, 'name': 'Eleanor'},
+  ],
+};
+
+Map<String, dynamic> _day({bool favorite = false}) => {
+      'date': _today,
+      'quote': _quote,
+      'background_url': '',
+      'is_favorite': favorite,
+      'entry': null,
+    };
+
+Object? _route(String method, String path) {
+  switch ((method, path)) {
+    case ('GET', '/regions'):
+      return _regions;
+    case ('GET', '/plans'):
+      return _plans;
+    case ('POST', '/auth/login'):
+      return {'access': 'test-access', 'refresh': 'test-refresh', 'user': _user};
+    case ('GET', '/me'):
+      return _user;
+    case ('GET', '/today'):
+      return _day();
+    case ('GET', '/inspirations'):
+      return [_day()];
+    case ('GET', '/favorites'):
+      return [_day(favorite: true)];
+    case ('GET', '/entries'):
+      return <Object>[];
+    case ('GET', '/faqs'):
+      return [
+        {'question': "What is Mom's Diary?", 'answer': 'A private diary.'},
+      ];
+  }
+  if (method == 'GET' && path.startsWith('/days/')) return _day();
+  return null;
+}
+
+final _client = MockClient((request) async {
+  final path = request.url.path.replaceFirst('/api/v1', '');
+  final data = _route(request.method, path);
+  if (data == null) {
+    return http.Response(
+      jsonEncode({'success': false, 'message': 'Not found: $path'}),
+      404,
+    );
+  }
+  return http.Response(
+    jsonEncode({'success': true, 'message': 'OK', 'data': data}),
+    200,
+    headers: {'content-type': 'application/json'},
+  );
+});
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() async {
+    // GetStorage needs a documents directory; point it at a temp folder.
+    final dir = await Directory.systemTemp.createTemp('anamarjorie_test');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (call) async => dir.path,
+        );
+    await GetStorage.init();
+    await GetStorage().erase();
+  });
+
+  setUp(() {
+    Get.put(ApiServices(baseUrl: 'http://test.local/api/v1', httpClient: _client));
+    AppBindings.init();
+  });
+
   tearDown(() {
     Get.reset();
   });
 
-  testWidgets('Onboarding, auth, home, and daily inspiration flows work', (
+  testWidgets('Onboarding, auth, home, inspiration, favorites and more', (
     WidgetTester tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(430, 932));
@@ -24,8 +156,9 @@ void main() {
     await tester.tap(find.text('GET STARTED'));
     await tester.pumpAndSettle();
 
-    // Step 2: Select Your Continent
+    // Step 2: regions come from GET /regions
     expect(find.text('Select Your Continent'), findsOneWidget);
+    expect(find.text('Choose a region to inspire your daily diary pages.'), findsOneWidget);
     await tester.tap(find.text('Europe'));
     await tester.pump();
     expect(Get.find<OnboardingController>().selectedContinent.value, 'Europe');
@@ -56,33 +189,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Reset Your Password'), findsOneWidget);
 
-    // Sign Up -> Subscription
+    // Sign Up -> Subscription (plans from GET /plans)
     Get.toNamed(AppRoutes.signUp);
     await tester.pumpAndSettle();
     expect(find.text('Create Your Legacy'), findsOneWidget);
 
     Get.toNamed(AppRoutes.subscription);
     await tester.pumpAndSettle();
-    expect(find.text('Silver'), findsOneWidget);
-    expect(find.text('Gold'), findsOneWidget);
-    expect(find.text('Platinum'), findsOneWidget);
+    expect(find.text('Free'), findsWidgets);
+    expect(find.text('Monthly'), findsOneWidget);
+    expect(find.text('Yearly'), findsOneWidget);
 
-    // Back to Sign In -> Login -> Home -> Daily Inspiration -> MORE INSPIRATION -> SKIP
-    Get.offAllNamed(AppRoutes.signIn);
+    // Back to Sign In (same way the app returns after a reset) -> Home
+    Get.find<AuthController>().backToSignIn();
     await tester.pumpAndSettle();
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), 'mom@example.com');
+    await tester.enterText(fields.at(1), 'secret123');
     await tester.tap(find.byType(AppPrimaryButton));
     await tester.pumpAndSettle();
 
     expect(find.text('Daily Inspiration'), findsOneWidget);
     expect(find.text('My Memories'), findsOneWidget);
+    expect(find.text(_quote), findsWidgets);
 
+    // Daily Inspiration: no MORE INSPIRATION button any more
     await tester.tap(find.text('Daily Inspiration'));
     await tester.pumpAndSettle();
     expect(find.text('SKIP'), findsOneWidget);
-    expect(find.text('MORE INSPIRATION'), findsOneWidget);
-
-    await tester.tap(find.text('MORE INSPIRATION'));
-    await tester.pumpAndSettle();
+    expect(find.text('MORE INSPIRATION'), findsNothing);
 
     await tester.tap(find.text('SKIP'));
     await tester.pumpAndSettle();
@@ -99,36 +234,46 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('My Memories'), findsOneWidget);
 
-    // Switch to Memories tab -> persistent bottom nav bar stays visible
+    // Memories tab has the calendar; bottom nav stays visible
     await tester.tap(find.text('Memories').last);
     await tester.pumpAndSettle();
-    expect(find.text('Memories'), findsNWidgets(2));
+    expect(find.byIcon(Icons.calendar_month_outlined), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Favorite'), findsOneWidget);
     expect(find.text('More'), findsOneWidget);
 
-    await tester.tap(find.text('More'));
-    await tester.pumpAndSettle();
-
-    // Switch to Favorite tab -> open favorite detail -> CLOSE
+    // Favorite tab (GET /favorites) -> open the day -> CLOSE
     await tester.tap(find.text('Favorite'));
     await tester.pumpAndSettle();
     expect(find.text('Favorite'), findsNWidgets(2));
 
-    await tester.tap(find.text('Every day is a new\nopportunity to......').first);
+    await tester.tap(find.textContaining('Every day is a new').first);
     await tester.pumpAndSettle();
     expect(find.text('CLOSE'), findsOneWidget);
-    expect(find.text('MORE INSPIRATION'), findsOneWidget);
+    expect(find.text('MORE INSPIRATION'), findsNothing);
 
     await tester.tap(find.text('CLOSE'));
     await tester.pumpAndSettle();
     expect(find.text('Favorite'), findsNWidgets(2));
 
-    // Switch to More tab -> verify sections and sub-pages
+    // More tab: Change Region sits under Personal Details
     await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
     expect(find.text('Personal Details'), findsOneWidget);
+    expect(find.text('Change Continental'), findsNothing);
+    expect(
+      tester.getTopLeft(find.text('Change Region')).dy,
+      greaterThan(tester.getTopLeft(find.text('Personal Details')).dy),
+    );
     expect(find.text('Log Out'), findsOneWidget);
+    expect(find.text('Test Mom'), findsOneWidget);
+
+    await tester.tap(find.text('Change Region'));
+    await tester.pumpAndSettle();
+    expect(find.text('Select Region'), findsOneWidget);
+    expect(find.text('Africa'), findsOneWidget);
+    Get.back();
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Personal Details'));
     await tester.pumpAndSettle();
@@ -136,14 +281,24 @@ void main() {
     Get.back();
     await tester.pumpAndSettle();
 
-    Get.toNamed(AppRoutes.faqs);
+    await tester.ensureVisible(find.text("Faq's"));
+    await tester.tap(find.text("Faq's"));
     await tester.pumpAndSettle();
     expect(find.text("FAQ's"), findsOneWidget);
     await tester.tap(find.text("What is Mom's Diary?"));
     await tester.pump();
 
-    Get.toNamed(AppRoutes.subscriptionPricing);
+    Get.back();
+    await tester.pumpAndSettle();
+
+    // Plan badge -> Subscription & Pricing (plans from GET /plans)
+    final planBadge = find.text('Free').first;
+    await tester.ensureVisible(planBadge);
+    await tester.pumpAndSettle();
+    await tester.tap(planBadge);
     await tester.pumpAndSettle();
     expect(find.text('Subscription & Pricing'), findsOneWidget);
+    expect(find.text('Yearly'), findsOneWidget);
+    expect(find.textContaining('Save'), findsOneWidget);
   });
 }

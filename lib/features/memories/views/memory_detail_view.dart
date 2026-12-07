@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/screen_size.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/util/screen_size.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/image/app_network_image.dart';
 import '../controllers/memories_controller.dart';
+import '../models/day_model.dart';
 
-/// Full-screen memory viewer/editor using assets/memoryBackground.png
-/// and assets/memoryAudioLayout.png.
+/// Full-screen memory editor for one day. The background is the day's diary
+/// page (region photo, or the user's own on paid plans); the toolbar printed
+/// at the bottom of the page (PHOTO / VIDEO / AUDIO / NOTE) has tap zones.
 class MemoryDetailView extends GetView<MemoriesController> {
   const MemoryDetailView({super.key});
 
@@ -17,9 +20,11 @@ class MemoryDetailView extends GetView<MemoriesController> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset(
-            'assets/memoryBackground.png',
-            fit: BoxFit.cover,
+          Obx(
+            () => AppNetworkImage(
+              url: controller.backgroundUrl.value,
+              fallbackAsset: 'assets/memoryBackground.png',
+            ),
           ),
           SafeArea(
             child: Column(
@@ -39,10 +44,40 @@ class MemoryDetailView extends GetView<MemoriesController> {
                         filled: false,
                         onTap: controller.skip,
                       ),
-                      _TopActionPill(
-                        label: 'SAVE',
-                        filled: true,
-                        onTap: controller.saveMemory,
+                      SizedBox(width: context.w(6)),
+                      Flexible(
+                        child: Obx(
+                          () => Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: context.w(10),
+                              vertical: context.h(4),
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.8),
+                              borderRadius: BorderRadius.circular(
+                                context.w(12),
+                              ),
+                            ),
+                            child: Text(
+                              controller.editingDateLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: 'Georgia',
+                                fontSize: context.sp(12),
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: context.w(6)),
+                      Obx(
+                        () => _TopActionPill(
+                          label: controller.isSaving.value ? 'SAVING' : 'SAVE',
+                          filled: true,
+                          onTap: controller.saveMemory,
+                        ),
                       ),
                     ],
                   ),
@@ -81,19 +116,13 @@ class MemoryDetailView extends GetView<MemoriesController> {
                             ),
                           ),
                           SizedBox(height: context.h(14)),
-                          Obx(() {
-                            if (!controller.showMediaLayout.value) {
-                              return const SizedBox.shrink();
-                            }
-                            return ClipRRect(
-                              borderRadius:
-                                  BorderRadius.circular(context.w(12)),
-                              child: Image.asset(
-                                'assets/memoryAudioLayout.png',
-                                fit: BoxFit.contain,
-                              ),
-                            );
-                          }),
+                          Obx(
+                            () => _MediaStrip(
+                              media: controller.media.toList(),
+                              isUploading: controller.isUploading.value,
+                              onRemove: controller.removeMedia,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -107,19 +136,19 @@ class MemoryDetailView extends GetView<MemoriesController> {
                       children: [
                         Expanded(
                           child: InkWell(
-                            onTap: controller.toggleMediaLayout,
+                            onTap: controller.pickPhoto,
                             child: const SizedBox.expand(),
                           ),
                         ),
                         Expanded(
                           child: InkWell(
-                            onTap: controller.toggleMediaLayout,
+                            onTap: controller.pickVideo,
                             child: const SizedBox.expand(),
                           ),
                         ),
                         Expanded(
                           child: InkWell(
-                            onTap: controller.toggleMediaLayout,
+                            onTap: controller.pickAudio,
                             child: const SizedBox.expand(),
                           ),
                         ),
@@ -166,10 +195,7 @@ class _TopActionPill extends StatelessWidget {
               ? const LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [
-                    AppColors.primaryLight,
-                    AppColors.primaryDark,
-                  ],
+                  colors: [AppColors.primaryLight, AppColors.primaryDark],
                 )
               : null,
           color: filled ? null : Colors.white.withValues(alpha: 0.45),
@@ -214,6 +240,62 @@ class _TopActionPill extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Photos and videos of the day, under the note. Long-press removes one.
+class _MediaStrip extends StatelessWidget {
+  const _MediaStrip({
+    required this.media,
+    required this.isUploading,
+    required this.onRemove,
+  });
+
+  final List<MediaModel> media;
+  final bool isUploading;
+  final ValueChanged<MediaModel> onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    if (media.isEmpty && !isUploading) return const SizedBox.shrink();
+    final size = context.w(92);
+    return Wrap(
+      spacing: context.w(8),
+      runSpacing: context.h(8),
+      children: [
+        for (final item in media)
+          GestureDetector(
+            onLongPress: () => onRemove(item),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(context.w(10)),
+              child: SizedBox(
+                width: size,
+                height: size,
+                child: item.isPhoto
+                    ? AppNetworkImage(url: item.url)
+                    : Container(
+                        color: AppColors.iconSurface,
+                        child: Icon(
+                          item.isVideo
+                              ? Icons.play_circle_outline_rounded
+                              : Icons.graphic_eq_rounded,
+                          size: context.sp(32),
+                          color: AppColors.primary,
+                        ),
+                      ),
+              ),
+            ),
+          ),
+        if (isUploading)
+          SizedBox(
+            width: size,
+            height: size,
+            child: const Center(
+              child: CircularProgressIndicator(color: AppColors.primary),
+            ),
+          ),
+      ],
     );
   }
 }

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/screen_size.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/widgets/app_tagline_footer.dart';
+import '../../../core/util/screen_size.dart';
+import '../../../core/constants/app_colors.dart';
+import 'auth_tagline_footer.dart';
 
 /// Shared layout for all authentication and subscription screens.
 class AuthScaffold extends StatelessWidget {
@@ -84,7 +84,7 @@ class AuthScaffold extends StatelessWidget {
                                 top: context.h(24),
                                 bottom: context.h(16),
                               ),
-                              child: const AppTaglineFooter(),
+                              child: const AuthTaglineFooter(),
                             ),
                           ],
                         ),

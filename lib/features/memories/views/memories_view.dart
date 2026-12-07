@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/screen_size.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/util/screen_size.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../base_screen/controllers/base_screen_controller.dart';
 import '../controllers/memories_controller.dart';
+import '../widgets/memory_card.dart';
 
 /// Stateless Memories tab view matching the Memories design.
 class MemoriesView extends GetView<MemoriesController> {
@@ -53,63 +54,166 @@ class MemoriesView extends GetView<MemoriesController> {
                         color: AppColors.textPrimary,
                       ),
                     ),
-                    CircleAvatar(
-                      radius: avatarSize / 2,
-                      backgroundColor: AppColors.iconSurface,
-                      child: ClipOval(
-                        child: Image.asset(
-                          'assets/avatar.png',
-                          width: avatarSize,
-                          height: avatarSize,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Icon(
-                            Icons.person_rounded,
-                            size: context.sp(22),
-                            color: AppColors.primary,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Open a day',
+                          onPressed: () => controller.pickDate(context),
+                          icon: Icon(
+                            Icons.calendar_month_outlined,
+                            size: context.sp(24),
+                            color: AppColors.textPrimary,
                           ),
                         ),
-                      ),
+                        CircleAvatar(
+                          radius: avatarSize / 2,
+                          backgroundColor: AppColors.iconSurface,
+                          child: ClipOval(
+                            child: Image.asset(
+                              'assets/avatar.png',
+                              width: avatarSize,
+                              height: avatarSize,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => Icon(
+                                Icons.person_rounded,
+                                size: context.sp(22),
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
-              Expanded(
-                child: GridView.builder(
-                  padding: EdgeInsets.fromLTRB(
-                    context.pagePadding,
-                    context.h(4),
-                    context.pagePadding,
-                    context.h(24),
-                  ),
-                  itemCount: controller.memories.length,
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: crossAxisCount,
-                    mainAxisSpacing: context.h(14),
-                    crossAxisSpacing: context.w(14),
-                    childAspectRatio: 0.84,
-                  ),
-                  itemBuilder: (context, index) {
-                    final entry = controller.memories[index];
-                    return GestureDetector(
-                      onTap: () => controller.openMemoryDetail(entry: entry),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(context.w(14)),
-                          color: const Color(0xFFEBE2D5),
-                          border: Border.all(color: AppColors.cardBorder),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: Image.asset(
-                          entry.imageAsset,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                    );
-                  },
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  context.pagePadding,
+                  0,
+                  context.pagePadding,
+                  context.h(8),
                 ),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Obx(
+                    () => Text(
+                      controller.monthTitle,
+                      style: TextStyle(
+                        fontFamily: 'Georgia',
+                        fontSize: context.sp(14),
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Obx(() {
+                  if (controller.memories.isEmpty) {
+                    return _EmptyMemories(
+                      isLoading: controller.isLoading.value,
+                      failed: controller.loadFailed.value,
+                      onRetry: controller.loadMonth,
+                      onCreate: () => controller.openMemoryDetail(),
+                    );
+                  }
+                  return RefreshIndicator(
+                    color: AppColors.primary,
+                    onRefresh: controller.loadMonth,
+                    child: GridView.builder(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(
+                        context.pagePadding,
+                        context.h(4),
+                        context.pagePadding,
+                        context.h(24),
+                      ),
+                      itemCount: controller.memories.length,
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: crossAxisCount,
+                        mainAxisSpacing: context.h(14),
+                        crossAxisSpacing: context.w(14),
+                        childAspectRatio: 0.84,
+                      ),
+                      itemBuilder: (context, index) {
+                        final entry = controller.memories[index];
+                        return GestureDetector(
+                          onTap: () =>
+                              controller.openMemoryDetail(entry: entry),
+                          child: MemoryCard(entry: entry),
+                        );
+                      },
+                    ),
+                  );
+                }),
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyMemories extends StatelessWidget {
+  const _EmptyMemories({
+    required this.isLoading,
+    required this.failed,
+    required this.onRetry,
+    required this.onCreate,
+  });
+
+  final bool isLoading;
+  final bool failed;
+  final Future<void> Function() onRetry;
+  final VoidCallback onCreate;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.primary),
+      );
+    }
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: context.pagePadding),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              failed ? Icons.cloud_off_rounded : Icons.auto_stories_outlined,
+              size: context.sp(40),
+              color: AppColors.primaryLight,
+            ),
+            SizedBox(height: context.h(12)),
+            Text(
+              failed
+                  ? 'Could not load your memories.'
+                  : 'No memories this month yet.\nUse the calendar to open another day.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Georgia',
+                fontSize: context.sp(14),
+                color: AppColors.textSecondary,
+                height: 1.4,
+              ),
+            ),
+            SizedBox(height: context.h(8)),
+            TextButton(
+              onPressed: failed ? onRetry : onCreate,
+              child: Text(
+                failed ? 'Try again' : 'Write today\'s memory',
+                style: TextStyle(
+                  fontFamily: 'Georgia',
+                  fontSize: context.sp(14),
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

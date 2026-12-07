@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/screen_size.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/widgets/app_primary_button.dart';
+import '../../../core/util/screen_size.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/buttons/app_primary_button.dart';
 
 /// Shared warm-cream layout for form-based onboarding steps.
 class OnboardingStepScaffold extends StatelessWidget {

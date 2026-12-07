@@ -1,63 +1,99 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-/// Model representing a single Daily Inspiration page.
+import '../../../core/services/api/services/api_services.dart';
+import '../../../core/util/app_date.dart';
+import '../../favorite/controllers/favorite_controller.dart';
+import '../../favorite/data/favorite_api.dart';
+import '../../memories/models/day_model.dart';
+import '../data/daily_inspiration_api.dart';
+
+/// One Daily Inspiration page (a calendar day).
 class DailyInspirationItem {
   DailyInspirationItem({
-    required this.backgroundAsset,
+    required this.date,
+    required this.backgroundUrl,
     required this.quote,
-    bool initialLiked = true,
+    bool initialLiked = false,
   }) : isLiked = initialLiked.obs;
 
-  final String backgroundAsset;
+  factory DailyInspirationItem.fromDay(DayModel day) => DailyInspirationItem(
+        date: day.date,
+        backgroundUrl: day.backgroundUrl,
+        quote: day.quote,
+        initialLiked: day.isFavorite,
+      );
+
+  final DateTime date;
+  final String backgroundUrl;
   final String quote;
   final RxBool isLiked;
 }
 
-/// Manages Daily Inspiration pages, favorite state, and navigation.
+/// Daily Inspiration pages (newest first) and their favorite state.
+///
+/// Route arguments: `closeLabel` (SKIP / CLOSE) and an optional `date`
+/// (yyyy-MM-dd) to show a single day, e.g. when opened from Favorites.
 class DailyInspirationController extends GetxController {
+  DailyInspirationController({DailyInspirationApi? api, FavoriteApi? favoriteApi})
+      : _api = api ?? DailyInspirationApi(Get.find<ApiServices>()),
+        _favoriteApi = favoriteApi ?? FavoriteApi(Get.find<ApiServices>());
+
+  final DailyInspirationApi _api;
+  final FavoriteApi _favoriteApi;
+
   final PageController pageController = PageController();
   final RxInt currentIndex = 0.obs;
+  final RxList<DailyInspirationItem> items = <DailyInspirationItem>[].obs;
+  final RxBool isLoading = false.obs;
 
   late final String closeLabel;
-  late final List<DailyInspirationItem> items;
 
   @override
   void onInit() {
     super.onInit();
     final args = Get.arguments as Map<String, dynamic>?;
     closeLabel = (args?['closeLabel'] as String?) ?? 'SKIP';
-    final initialBackground = args?['initialBackground'] as String?;
+    final date = AppDate.parse(args?['date']);
+    final initial = args?['day'];
+    if (initial is DayModel) {
+      items.assignAll([DailyInspirationItem.fromDay(initial)]);
+    }
+    _load(singleDay: date);
+  }
 
-    items = [
-      DailyInspirationItem(
-        backgroundAsset: initialBackground ?? 'assets/Daily1.png',
-        quote:
-            'Every day is a new\nopportunity to choose\nkindness toward yourself.',
-      ),
-      DailyInspirationItem(
-        backgroundAsset: 'assets/Daily2.png',
-        quote:
-            'Every day is a new\nopportunity to choose\nkindness toward yourself.',
-      ),
-    ];
+  Future<void> _load({DateTime? singleDay}) async {
+    if (singleDay != null && items.isNotEmpty) return;
+    isLoading.value = true;
+    try {
+      final days = await _api.fetchMonth(singleDay ?? AppDate.today());
+      final pages = singleDay == null
+          ? days
+          : days.where((d) => AppDate.sameDay(d.date, singleDay)).toList();
+      items.assignAll(pages.map(DailyInspirationItem.fromDay));
+    } catch (_) {
+      // Empty state is shown.
+    } finally {
+      isLoading.value = false;
+    }
   }
 
   void onPageChanged(int index) {
     currentIndex.value = index;
   }
 
-  void toggleLike(int index) {
-    items[index].isLiked.value = !items[index].isLiked.value;
-  }
-
-  void moreInspiration() {
-    final nextIndex = (currentIndex.value + 1) % items.length;
-    pageController.animateToPage(
-      nextIndex,
-      duration: const Duration(milliseconds: 350),
-      curve: Curves.easeInOut,
-    );
+  Future<void> toggleLike(int index) async {
+    final item = items[index];
+    final liked = !item.isLiked.value;
+    item.isLiked.value = liked;
+    try {
+      await _favoriteApi.setFavorite(item.date, liked);
+      if (Get.isRegistered<FavoriteController>()) {
+        Get.find<FavoriteController>().loadFavorites();
+      }
+    } catch (_) {
+      item.isLiked.value = !liked;
+    }
   }
 
   void skip() {

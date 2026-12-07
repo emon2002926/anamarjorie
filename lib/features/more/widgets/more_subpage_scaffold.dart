@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/screen_size.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/util/screen_size.dart';
+import '../../../core/constants/app_colors.dart';
 
 /// Shared scaffold for More sub-pages with back button, title, and optional art.
 class MoreSubpageScaffold extends StatelessWidget {

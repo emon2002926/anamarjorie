@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/screen_size.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/widgets/app_primary_button.dart';
+import '../../../core/util/screen_size.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/buttons/app_primary_button.dart';
 import '../controllers/auth_controller.dart';
 import '../widgets/auth_scaffold.dart';
 
@@ -17,28 +17,30 @@ class SubscriptionView extends GetView<AuthController> {
       title: 'Upgrade to access premium\nfeatures',
       subtitle:
           "Unlock exclusive tools and personalized experiences designed\nto support your child's growth and make parenting easier.",
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (int i = 0; i < controller.plans.length; i++) ...[
-            Obx(() {
-              final plan = controller.plans[i];
-              final isSelected = controller.selectedPlanId.value == plan.id;
-              return _PlanCard(
-                plan: plan,
-                isSelected: isSelected,
-                onTap: () => controller.selectPlan(plan.id),
-              );
-            }),
-            if (i < controller.plans.length - 1)
-              SizedBox(height: context.h(16)),
+      child: Obx(
+        () => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (int i = 0; i < controller.plans.length; i++) ...[
+              Obx(() {
+                final plan = controller.plans[i];
+                final isSelected = controller.selectedPlanId.value == plan.id;
+                return _PlanCard(
+                  plan: plan,
+                  isSelected: isSelected,
+                  onTap: () => controller.selectPlan(plan.id),
+                );
+              }),
+              if (i < controller.plans.length - 1)
+                SizedBox(height: context.h(16)),
+            ],
+            SizedBox(height: context.h(22)),
+            AppPrimaryButton(
+              label: 'CONTINUE',
+              onPressed: controller.continueWithPlan,
+            ),
           ],
-          SizedBox(height: context.h(22)),
-          AppPrimaryButton(
-            label: 'CONTINUE',
-            onPressed: controller.continueWithPlan,
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -103,22 +105,31 @@ class _PlanCard extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              plan.title,
-                              style: TextStyle(
-                                fontFamily: 'Georgia',
-                                fontSize: context.sp(16),
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
+                            Expanded(
+                              child: Text(
+                                plan.title,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: 'Georgia',
+                                  fontSize: context.sp(16),
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textPrimary,
+                                ),
                               ),
                             ),
-                            Text(
-                              plan.price,
-                              style: TextStyle(
-                                fontFamily: 'Georgia',
-                                fontSize: context.sp(15),
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.primary,
+                            SizedBox(width: context.w(8)),
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  plan.price,
+                                  style: TextStyle(
+                                    fontFamily: 'Georgia',
+                                    fontSize: context.sp(15),
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
                               ),
                             ),
                           ],

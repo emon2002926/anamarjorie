@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/screen_size.dart';
-import '../../../core/widgets/app_primary_button.dart';
+import '../../../core/util/screen_size.dart';
+import '../../../core/widgets/buttons/app_primary_button.dart';
 import '../controllers/onboarding_controller.dart';
 
 /// First onboarding screen using the full-bleed Welcome1 artwork asset.

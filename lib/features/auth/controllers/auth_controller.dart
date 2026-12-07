@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/routes/app_routes.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/services/api/services/api_services.dart';
+import '../../../core/util/storage_service.dart';
+import '../../../core/widgets/snakbar/custom_snackbar.dart';
+import '../../../routes/app_routes.dart';
+import '../../onboarding/models/onboarding_draft.dart';
+import '../data/auth_api.dart';
+import '../models/plan_model.dart';
 
 /// Subscription tier model for the post-signup upgrade step.
 class SubscriptionPlan {
@@ -23,10 +29,33 @@ class SubscriptionPlan {
   final IconData icon;
   final Color iconColor;
   final String? badgeText;
+
+  bool get isFree => id == PlanModel.free.id;
+
+  factory SubscriptionPlan.fromPlan(PlanModel plan) {
+    final (icon, color) = switch (plan.id) {
+      'Monthly' => (Icons.emoji_events_rounded, const Color(0xFFE0A822)),
+      'Yearly' => (Icons.workspace_premium_rounded, const Color(0xFFE5B82E)),
+      _ => (Icons.star_rounded, const Color(0xFFE0B422)),
+    };
+    return SubscriptionPlan(
+      id: plan.id,
+      title: plan.name,
+      price: plan.priceWithInterval,
+      features: plan.features,
+      icon: icon,
+      iconColor: color,
+      badgeText: plan.id == 'Yearly' ? 'Best value' : null,
+    );
+  }
 }
 
 /// Manages authentication, password recovery, OTP, and plan selection state.
 class AuthController extends GetxController {
+  AuthController({AuthApi? api}) : _api = api ?? AuthApi(Get.find<ApiServices>());
+
+  final AuthApi _api;
+
   // Sign In
   final TextEditingController signInEmailController = TextEditingController();
   final TextEditingController signInPasswordController =
@@ -59,47 +88,14 @@ class AuthController extends GetxController {
   final RxBool obscureResetPassword = true.obs;
   final RxBool obscureResetConfirmPassword = true.obs;
 
-  // Subscription
-  final List<SubscriptionPlan> plans = const [
-    SubscriptionPlan(
-      id: 'silver',
-      title: 'Silver',
-      price: '\$4.99',
-      icon: Icons.star_rounded,
-      iconColor: Color(0xFFE0B422),
-      features: [
-        '5 diary entries per month',
-        '100 MB cloud storage',
-      ],
-    ),
-    SubscriptionPlan(
-      id: 'gold',
-      title: 'Gold',
-      price: '\$9.99',
-      icon: Icons.emoji_events_rounded,
-      iconColor: Color(0xFFE0A822),
-      features: [
-        '10 diary entries per month',
-        '1 GB cloud storage',
-      ],
-    ),
-    SubscriptionPlan(
-      id: 'platinum',
-      title: 'Platinum',
-      price: '\$14.99',
-      icon: Icons.workspace_premium_rounded,
-      iconColor: Color(0xFFE5B82E),
-      badgeText: 'Save \$9.99',
-      features: [
-        '30 diary entries per month',
-        '30 GB cloud storage',
-        'Full diary PDF export',
-        'Premium customer support',
-      ],
-    ),
-  ];
+  // Subscription (filled from GET /plans)
+  final RxList<SubscriptionPlan> plans = <SubscriptionPlan>[].obs;
+  final RxString selectedPlanId = 'Free'.obs;
+  final RxBool isSubmitting = false.obs;
 
-  final RxString selectedPlanId = 'platinum'.obs;
+  // Kept between the forgot-password, OTP and reset screens.
+  String _resetEmail = '';
+  String _resetToken = '';
 
   void toggleSignInPasswordVisibility() =>
       obscureSignInPassword.value = !obscureSignInPassword.value;
@@ -116,30 +112,76 @@ class AuthController extends GetxController {
   void toggleResetConfirmPasswordVisibility() =>
       obscureResetConfirmPassword.value = !obscureResetConfirmPassword.value;
 
-  void signIn() {
-    // final email = signInEmailController.text.trim();
-    // final password = signInPasswordController.text;
-    //
-    // if (email.isEmpty || !email.contains('@')) {
-    //   signInError.value = 'Please enter a valid email address';
-    //   return;
-    // }
-    // if (password.length < 6) {
-    //   signInError.value = 'Please enter correct password';
-    //   return;
-    // }
-    //
-    // signInError.value = '';
-    Get.offAllNamed(AppRoutes.home);
+  @override
+  void onInit() {
+    super.onInit();
+    loadPlans();
   }
 
-  void sendOtp() {
+  Future<void> loadPlans() async {
+    try {
+      final result = await _api.fetchPlans();
+      plans.assignAll(result.map(SubscriptionPlan.fromPlan));
+    } catch (_) {
+      plans.assignAll([SubscriptionPlan.fromPlan(PlanModel.free)]);
+    }
+  }
+
+  /// Runs [action] once at a time; API errors are already shown by ApiServices.
+  Future<void> _submit(Future<void> Function() action) async {
+    if (isSubmitting.value) return;
+    isSubmitting.value = true;
+    try {
+      await action();
+    } catch (_) {
+      // ApiServices has shown the server's message.
+    } finally {
+      isSubmitting.value = false;
+    }
+  }
+
+  Future<void> _startSession(AuthSession session) async {
+    await StorageService.saveToken(session.access);
+    await StorageService.saveRefreshToken(session.refresh);
+  }
+
+  bool _isEmail(String value) => GetUtils.isEmail(value);
+
+  Future<void> signIn() async {
+    final email = signInEmailController.text.trim();
+    final password = signInPasswordController.text;
+    if (!_isEmail(email)) {
+      signInError.value = 'Please enter a valid email address';
+      return;
+    }
+    if (password.isEmpty) {
+      signInError.value = 'Please enter your password';
+      return;
+    }
+    signInError.value = '';
+    await _submit(() async {
+      final session = await _api.login(email: email, password: password);
+      await _startSession(session);
+      signInPasswordController.clear();
+      Get.offAllNamed(AppRoutes.home);
+    });
+  }
+
+  Future<void> sendOtp() async {
     final email = forgotEmailController.text.trim();
-    if (email.isEmpty || !email.contains('@')) {
+    if (!_isEmail(email)) {
       _showError('Please enter a valid email address');
       return;
     }
-    Get.toNamed(AppRoutes.otp);
+    await _submit(() async {
+      final message = await _api.forgotPassword(email);
+      _resetEmail = email;
+      for (final c in otpControllers) {
+        c.clear();
+      }
+      if (message != null) CustomSnackBar.info(message);
+      Get.toNamed(AppRoutes.otp);
+    });
   }
 
   void onOtpDigitChanged(int index, String value) {
@@ -152,15 +194,18 @@ class AuthController extends GetxController {
 
   String get otpCode => otpControllers.map((c) => c.text.trim()).join();
 
-  void confirmOtp() {
+  Future<void> confirmOtp() async {
     if (otpCode.length < 5) {
       _showError('Please enter the 5-digit verification code');
       return;
     }
-    Get.toNamed(AppRoutes.resetPassword);
+    await _submit(() async {
+      _resetToken = await _api.verifyOtp(email: _resetEmail, code: otpCode);
+      Get.toNamed(AppRoutes.resetPassword);
+    });
   }
 
-  void confirmResetPassword() {
+  Future<void> confirmResetPassword() async {
     final password = resetPasswordController.text;
     final confirm = resetConfirmPasswordController.text;
     if (password.length < 6) {
@@ -171,11 +216,29 @@ class AuthController extends GetxController {
       _showError('Passwords do not match');
       return;
     }
-    Get.offAllNamed(AppRoutes.signIn);
-    _showSuccess('Password Updated', 'You can now sign in with your new password.');
+    await _submit(() async {
+      await _api.resetPassword(
+        email: _resetEmail,
+        resetToken: _resetToken,
+        password: password,
+      );
+      resetPasswordController.clear();
+      resetConfirmPasswordController.clear();
+      _resetToken = '';
+      backToSignIn();
+      _showSuccess('Password Updated', 'You can now sign in with your new password.');
+    });
   }
 
-  void createAccount() {
+  /// Pops back to the Sign In screen already on the stack. (offAllNamed
+  /// would remove the route that owns this controller, and GetX would then
+  /// dispose the text fields the new Sign In screen is using.)
+  void backToSignIn() {
+    Get.until((route) => route.settings.name == AppRoutes.signIn || route.isFirst);
+    if (Get.currentRoute != AppRoutes.signIn) Get.offAllNamed(AppRoutes.signIn);
+  }
+
+  Future<void> createAccount() async {
     final name = fullNameController.text.trim();
     final email = signUpEmailController.text.trim();
     final password = signUpPasswordController.text;
@@ -185,7 +248,7 @@ class AuthController extends GetxController {
       _showError('Please enter your full name');
       return;
     }
-    if (email.isEmpty || !email.contains('@')) {
+    if (!_isEmail(email)) {
       _showError('Please enter a valid email address');
       return;
     }
@@ -197,7 +260,20 @@ class AuthController extends GetxController {
       _showError('Passwords do not match');
       return;
     }
-    Get.toNamed(AppRoutes.subscription);
+    await _submit(() async {
+      final session = await _api.register(
+        fullName: name,
+        email: email,
+        password: password,
+        regionId: OnboardingDraft.regionId,
+        children: OnboardingDraft.childNames,
+      );
+      await _startSession(session);
+      OnboardingDraft.clear();
+      signUpPasswordController.clear();
+      signUpConfirmPasswordController.clear();
+      Get.toNamed(AppRoutes.subscription);
+    });
   }
 
   void selectPlan(String planId) {
@@ -205,6 +281,13 @@ class AuthController extends GetxController {
   }
 
   void continueWithPlan() {
+    final plan = plans.firstWhereOrNull((p) => p.id == selectedPlanId.value);
+    if (plan != null && !plan.isFree) {
+      // Payments are added after the Play Store release.
+      CustomSnackBar.info(
+        'Paid plans are coming soon. You are on the Free plan for now.',
+      );
+    }
     Get.offAllNamed(AppRoutes.home);
   }
 

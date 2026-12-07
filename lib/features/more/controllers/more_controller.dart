@@ -1,8 +1,20 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
 
-import '../../../core/routes/app_routes.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/services/api/services/api_services.dart';
+import '../../../core/util/storage_service.dart';
+import '../../../core/widgets/snakbar/custom_snackbar.dart';
+import '../../../routes/app_routes.dart';
+import '../../auth/data/auth_api.dart';
+import '../../auth/models/plan_model.dart';
+import '../../auth/models/user_model.dart';
+import '../../onboarding/data/onboarding_api.dart';
+import '../../onboarding/models/region_model.dart';
+import '../data/more_api.dart';
 
 /// FAQ accordion item model.
 class FaqItem {
@@ -15,23 +27,41 @@ class FaqItem {
 
 /// Manages profile, account settings, preferences, and legal/FAQ state.
 class MoreController extends GetxController {
+  MoreController({
+    MoreApi? api,
+    OnboardingApi? regionsApi,
+    AuthApi? authApi,
+    ImagePicker? picker,
+  }) : _api = api ?? MoreApi(Get.find<ApiServices>()),
+       _regionsApi = regionsApi ?? OnboardingApi(Get.find<ApiServices>()),
+       _authApi = authApi ?? AuthApi(Get.find<ApiServices>()),
+       _picker = picker ?? ImagePicker();
+
+  final MoreApi _api;
+  final OnboardingApi _regionsApi;
+  final AuthApi _authApi;
+  final ImagePicker _picker;
+
   // User profile
-  final RxString userName = 'Alex Hawkin'.obs;
-  final RxString userEmail = 'alexhawkin@email.com'.obs;
-  final RxString currentPlanName = 'Gold'.obs;
-  final RxString currentPlanPrice = '\$49.99'.obs;
+  final Rxn<UserModel> user = Rxn<UserModel>();
+  final RxString userName = ''.obs;
+  final RxString userEmail = ''.obs;
+  final RxString avatarUrl = ''.obs;
+  final RxString currentPlanId = 'Free'.obs;
+  final RxString currentPlanName = 'Free'.obs;
+  final RxString currentPlanPrice = 'Free'.obs;
   final RxString selectedImageName = ''.obs;
+  final RxBool isSaving = false.obs;
+  final RxBool isUploadingAvatar = false.obs;
 
   // Profile Update
-  final TextEditingController profileNameController =
-      TextEditingController(text: 'Alex Hawkin');
-  final TextEditingController profileAddressController = TextEditingController();
+  final TextEditingController profileNameController = TextEditingController();
+  final TextEditingController profileAddressController =
+      TextEditingController();
 
   // Your Children
   final RxList<TextEditingController> childControllers =
-      <TextEditingController>[
-        TextEditingController(text: "Eleanor's Journal"),
-      ].obs;
+      <TextEditingController>[TextEditingController()].obs;
 
   // Change Password
   final TextEditingController oldPasswordController = TextEditingController();
@@ -42,62 +72,169 @@ class MoreController extends GetxController {
   final RxBool obscureNewPassword = true.obs;
   final RxBool obscureConfirmPassword = true.obs;
 
-  // Continent
-  final List<({String name, String asset})> continents = const [
-    (name: 'Europe', asset: 'assets/eurupe.png'),
-    (name: 'Asia', asset: 'assets/asia.png'),
-    (name: 'Africa', asset: 'assets/africa.png'),
-    (name: 'America', asset: 'assets/america.png'),
-  ];
-  final RxString selectedContinent = 'Asia'.obs;
+  // Region
+  final RxList<RegionModel> continents = <RegionModel>[].obs;
+  final RxBool isLoadingRegions = false.obs;
+  final RxString selectedContinent = ''.obs;
 
   // Preferences
   final RxBool notificationsEnabled = false.obs;
 
   // FAQs
-  final List<FaqItem> faqs = [
-    FaqItem(
-      question: "What is Mom's Diary?",
-      answer:
-          "Mom's Diary is a personal space to preserve your motherhood journey through notes, photos, videos, and audio memories.",
-    ),
-    FaqItem(
-      question: 'Can I add multiple child name?',
-      answer:
-          'Yes! You can add multiple children from the Your Children section and keep personalized journals for each one.',
-    ),
-    FaqItem(
-      question: 'Can I upload photos and videos?',
-      answer:
-          'Yes, every memory entry supports photos, videos, audio recordings, and written notes.',
-    ),
-    FaqItem(
-      question: 'What is Letters to the Future?',
-      answer:
-          'Letters to the Future lets you write heartfelt notes and milestone stories for your child to read as they grow.',
-    ),
-    FaqItem(
-      question: 'How can I upgrade my subscription?',
-      answer:
-          'Tap your current plan badge in the More section to view and switch between Silver, Platinum, and Gold plans.',
-    ),
-  ];
+  final RxList<FaqItem> faqs = <FaqItem>[].obs;
+  final RxBool isLoadingFaqs = false.obs;
 
-  void toggleNotifications(bool value) {
-    notificationsEnabled.value = value;
+  // Plans
+  final RxList<PlanModel> plans = <PlanModel>[].obs;
+  final RxBool isLoadingPlans = false.obs;
+
+  // Legal pages, by slug (about / terms / privacy).
+  final RxMap<String, PageModel> pages = <String, PageModel>{}.obs;
+  final RxSet<String> failedPages = <String>{}.obs;
+
+  @override
+  void onInit() {
+    super.onInit();
+    loadProfile();
   }
 
-  void toggleFaq(int index) {
-    faqs[index].isExpanded.value = !faqs[index].isExpanded.value;
+  // ── Profile ─────────────────────────────────────────────────────────────
+
+  Future<void> loadProfile() async {
+    try {
+      _applyUser(await _api.fetchMe(), resetChildren: true);
+    } catch (_) {}
+  }
+
+  void _applyUser(UserModel me, {bool resetChildren = false}) {
+    user.value = me;
+    userName.value = me.displayName;
+    userEmail.value = me.email;
+    avatarUrl.value = me.avatarUrl;
+    notificationsEnabled.value = me.notificationsEnabled;
+    selectedContinent.value = me.regionName;
+    currentPlanId.value = me.plan.id;
+    currentPlanName.value = me.plan.name;
+    currentPlanPrice.value = me.plan.priceLabel;
+    profileNameController.text = me.fullName;
+    profileAddressController.text = me.address;
+    if (resetChildren) {
+      _setChildFields(me.children.map((c) => c.name).toList());
+    }
+  }
+
+  /// Called when the Profile screen opens so it shows the saved values.
+  void prepareProfileForm() {
+    final me = user.value;
+    if (me == null) return;
+    profileNameController.text = me.fullName;
+    profileAddressController.text = me.address;
+    selectedImageName.value = '';
+  }
+
+  Future<void> saveProfile() async {
+    if (isSaving.value) return;
+    final name = profileNameController.text.trim();
+    if (name.isEmpty) {
+      CustomSnackBar.warning('Please enter your name.');
+      return;
+    }
+    isSaving.value = true;
+    try {
+      _applyUser(
+        await _api.updateProfile(
+          fullName: name,
+          address: profileAddressController.text.trim(),
+        ),
+      );
+      Get.back();
+      CustomSnackBar.success('Profile updated successfully.');
+    } catch (_) {
+    } finally {
+      isSaving.value = false;
+    }
+  }
+
+  /// Picks a photo from the gallery and uploads it as the avatar right away.
+  Future<void> chooseProfileImage() async {
+    if (isUploadingAvatar.value) return;
+    final file = await _picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1024,
+      imageQuality: 85,
+    );
+    if (file == null) return;
+    selectedImageName.value = file.name;
+    isUploadingAvatar.value = true;
+    try {
+      _applyUser(await _api.uploadAvatar(File(file.path)));
+      selectedImageName.value = file.name;
+      CustomSnackBar.success('Profile photo updated.');
+    } catch (_) {
+      selectedImageName.value = '';
+    } finally {
+      isUploadingAvatar.value = false;
+    }
+  }
+
+  // ── Preferences ─────────────────────────────────────────────────────────
+
+  Future<void> toggleNotifications(bool value) async {
+    notificationsEnabled.value = value;
+    try {
+      await _api.updateProfile(notificationsEnabled: value);
+    } catch (_) {
+      notificationsEnabled.value = !value;
+    }
+  }
+
+  // ── Region ──────────────────────────────────────────────────────────────
+
+  Future<void> loadRegions() async {
+    selectedContinent.value = user.value?.regionName ?? selectedContinent.value;
+    if (continents.isNotEmpty) return;
+    isLoadingRegions.value = true;
+    try {
+      continents.assignAll(await _regionsApi.fetchRegions());
+    } catch (_) {
+    } finally {
+      isLoadingRegions.value = false;
+    }
   }
 
   void selectContinent(String continent) {
     selectedContinent.value = continent;
   }
 
-  void saveContinent() {
-    Get.back();
-    _showSaved('Continent updated to ${selectedContinent.value}.');
+  Future<void> saveContinent() async {
+    if (isSaving.value) return;
+    final region = continents.firstWhereOrNull(
+      (r) => r.name == selectedContinent.value,
+    );
+    if (region == null) {
+      CustomSnackBar.warning('Please choose a region.');
+      return;
+    }
+    isSaving.value = true;
+    try {
+      _applyUser(await _api.updateProfile(regionId: region.id));
+      Get.back();
+      CustomSnackBar.success('Region updated to ${region.name}.');
+    } catch (_) {
+    } finally {
+      isSaving.value = false;
+    }
+  }
+
+  // ── Children ────────────────────────────────────────────────────────────
+
+  void _setChildFields(List<String> names) {
+    for (final c in childControllers) {
+      c.dispose();
+    }
+    childControllers.assignAll(
+      (names.isEmpty ? [''] : names).map((n) => TextEditingController(text: n)),
+    );
   }
 
   void addChildField() {
@@ -110,48 +247,53 @@ class MoreController extends GetxController {
     ctrl.dispose();
   }
 
-  void saveChildren() {
-    Get.back();
-    _showSaved('Children profiles saved.');
-  }
-
-  void saveProfile() {
-    final name = profileNameController.text.trim();
-    if (name.isNotEmpty) {
-      userName.value = name;
+  Future<void> saveChildren() async {
+    if (isSaving.value) return;
+    final names = childControllers
+        .map((c) => c.text.trim())
+        .where((n) => n.isNotEmpty)
+        .toList();
+    isSaving.value = true;
+    try {
+      await _api.saveChildren(names);
+      Get.back();
+      CustomSnackBar.success('Children profiles saved.');
+    } catch (_) {
+    } finally {
+      isSaving.value = false;
     }
-    Get.back();
-    _showSaved('Profile updated successfully.');
   }
 
-  void chooseProfileImage() {
-    selectedImageName.value = 'profile_photo.jpg';
-  }
+  // ── Password & account ──────────────────────────────────────────────────
 
-  void saveChangedPassword() {
+  Future<void> saveChangedPassword() async {
+    if (isSaving.value) return;
+    if (oldPasswordController.text.isEmpty) {
+      CustomSnackBar.warning('Please enter your current password.');
+      return;
+    }
     if (newPasswordController.text.length < 6 ||
         newPasswordController.text != confirmPasswordController.text) {
-      Get.snackbar(
-        'Attention',
+      CustomSnackBar.warning(
         'Please make sure your new passwords match (min 6 characters).',
-        snackPosition: SnackPosition.BOTTOM,
-        margin: const EdgeInsets.all(16),
-        backgroundColor: AppColors.error,
-        colorText: Colors.white,
       );
       return;
     }
-    oldPasswordController.clear();
-    newPasswordController.clear();
-    confirmPasswordController.clear();
-    Get.back();
-    _showSaved('Password changed successfully.');
-  }
-
-  void selectSubscriptionPlan(String title, String price) {
-    currentPlanName.value = title;
-    currentPlanPrice.value = price;
-    _showSaved('Selected $title plan ($price).');
+    isSaving.value = true;
+    try {
+      await _api.changePassword(
+        oldPassword: oldPasswordController.text,
+        newPassword: newPasswordController.text,
+      );
+      oldPasswordController.clear();
+      newPasswordController.clear();
+      confirmPasswordController.clear();
+      Get.back();
+      CustomSnackBar.success('Password changed successfully.');
+    } catch (_) {
+    } finally {
+      isSaving.value = false;
+    }
   }
 
   void confirmDeleteAccount() {
@@ -163,7 +305,7 @@ class MoreController extends GetxController {
         color: AppColors.textPrimary,
       ),
       middleText:
-          'Are you sure you want to delete your account? This action cannot be undone.',
+          'Are you sure you want to delete your account? Your diary, photos and videos will be removed. This action cannot be undone.',
       middleTextStyle: const TextStyle(
         fontFamily: 'Georgia',
         fontSize: 13.5,
@@ -174,26 +316,87 @@ class MoreController extends GetxController {
       confirmTextColor: Colors.white,
       buttonColor: AppColors.error,
       cancelTextColor: AppColors.textPrimary,
-      onConfirm: () {
+      onConfirm: () async {
         Get.back();
-        Get.offAllNamed(AppRoutes.signIn);
+        try {
+          await _api.deleteAccount();
+          await _signOut();
+          CustomSnackBar.info('Your account has been deleted.');
+        } catch (_) {}
       },
     );
   }
 
-  void logOut() {
+  Future<void> logOut() => _signOut();
+
+  Future<void> _signOut() async {
+    await StorageService.logout();
     Get.offAllNamed(AppRoutes.signIn);
   }
 
-  void _showSaved(String message) {
-    Get.snackbar(
-      'Saved',
-      message,
-      snackPosition: SnackPosition.BOTTOM,
-      margin: const EdgeInsets.all(16),
-      backgroundColor: AppColors.textPrimary,
-      colorText: Colors.white,
-    );
+  // ── FAQs ────────────────────────────────────────────────────────────────
+
+  Future<void> loadFaqs() async {
+    if (faqs.isNotEmpty) return;
+    isLoadingFaqs.value = true;
+    try {
+      final items = await _api.fetchFaqs();
+      faqs.assignAll(
+        items.map((f) => FaqItem(question: f.question, answer: f.answer)),
+      );
+    } catch (_) {
+    } finally {
+      isLoadingFaqs.value = false;
+    }
+  }
+
+  void toggleFaq(int index) {
+    faqs[index].isExpanded.value = !faqs[index].isExpanded.value;
+  }
+
+  // ── Legal pages ─────────────────────────────────────────────────────────
+
+  Future<void> loadPage(String slug) async {
+    failedPages.remove(slug);
+    try {
+      pages[slug] = await _api.fetchPage(slug);
+    } catch (_) {
+      failedPages.add(slug);
+    }
+  }
+
+  // ── Plans ───────────────────────────────────────────────────────────────
+
+  Future<void> loadPlans() async {
+    if (plans.isNotEmpty || isLoadingPlans.value) return;
+    isLoadingPlans.value = true;
+    try {
+      plans.assignAll(await _authApi.fetchPlans());
+    } catch (_) {
+    } finally {
+      isLoadingPlans.value = false;
+    }
+  }
+
+  String get currentPlanSubtitle {
+    final plan = user.value?.plan;
+    if (plan == null || plan.isFree) return 'Basic diary features';
+    return plan.interval == null ? 'Active' : 'Billed every ${plan.interval}';
+  }
+
+  /// "Save $9.89" on the yearly card, compared with 12 monthly payments.
+  String? savingsBadge(PlanModel plan) {
+    if (plan.interval != 'year') return null;
+    final monthly = plans.firstWhereOrNull((p) => p.interval == 'month');
+    if (monthly == null) return null;
+    final saving = monthly.price * 12 - plan.price;
+    return saving > 0 ? 'Save \$${saving.toStringAsFixed(2)}' : null;
+  }
+
+  /// Paid plans unlock after the store release (no payment gateway yet).
+  void selectSubscriptionPlan(PlanModel plan) {
+    if (plan.id == currentPlanId.value) return;
+    CustomSnackBar.info('${plan.name} plan is coming soon.');
   }
 
   @override

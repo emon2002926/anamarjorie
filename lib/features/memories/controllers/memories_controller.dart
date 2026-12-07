@@ -1,106 +1,225 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
 
-import '../../../core/routes/app_routes.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/services/api/services/api_services.dart';
+import '../../../core/util/app_date.dart';
+import '../../../core/widgets/snakbar/custom_snackbar.dart';
+import '../../../routes/app_routes.dart';
+import '../data/memories_api.dart';
+import '../models/day_model.dart';
 
-/// Represents a memory item in the Memories grid.
-class MemoryEntry {
-  const MemoryEntry({
-    required this.imageAsset,
-    required this.date,
-    required this.note,
-  });
-
-  final String imageAsset;
-  final String date;
-  final String note;
-}
-
-/// Manages Memories list and Memory Detail/Editor state.
+/// Manages the Memories grid (one month at a time, with a calendar to jump
+/// to any day) and the Memory Detail editor for a single day.
 class MemoriesController extends GetxController {
-  final List<MemoryEntry> memories = const [
-    MemoryEntry(
-      imageAsset: 'assets/memoris1.png',
-      date: '16 December, 2022',
-      note: _sampleLetter,
-    ),
-    MemoryEntry(
-      imageAsset: 'assets/memoris2.png',
-      date: '16 December, 2022',
-      note: _sampleLetter,
-    ),
-    MemoryEntry(
-      imageAsset: 'assets/memoris3.png',
-      date: '16 December, 2022',
-      note: _sampleLetter,
-    ),
-    MemoryEntry(
-      imageAsset: 'assets/memoris4.png',
-      date: '16 December, 2022',
-      note: _sampleLetter,
-    ),
-    MemoryEntry(
-      imageAsset: 'assets/memoris1.png',
-      date: '16 December, 2022',
-      note: _sampleLetter,
-    ),
-    MemoryEntry(
-      imageAsset: 'assets/memoris2.png',
-      date: '16 December, 2022',
-      note: _sampleLetter,
-    ),
-  ];
+  MemoriesController({MemoriesApi? api, ImagePicker? picker})
+      : _api = api ?? MemoriesApi(Get.find<ApiServices>()),
+        _picker = picker ?? ImagePicker();
 
-  static const String _sampleLetter =
-      'My dear child,\n\n'
-      'No matter how old you grow, you will always be my little one. '
-      'I may not always say it, but every little thing about you matters to me. '
-      'When you are happy, my heart feels happy. When life gets difficult, '
-      'I wish I could take away every worry and make things easier for you.\n\n'
-      'With all my love,\nMom ❤️';
+  final MemoriesApi _api;
+  final ImagePicker _picker;
 
+  /// Users can browse back to this date in the calendar.
+  static final DateTime firstCalendarDay = DateTime(2024, 1, 1);
+
+  // ── Grid ────────────────────────────────────────────────────────────────
+  final RxList<EntryModel> memories = <EntryModel>[].obs;
+  final Rx<DateTime> visibleMonth = AppDate.today().obs;
+  final RxBool isLoading = false.obs;
+  final RxBool loadFailed = false.obs;
+
+  String get monthTitle => AppDate.monthTitle(visibleMonth.value);
+
+  // ── Detail / editor ─────────────────────────────────────────────────────
   final TextEditingController noteController = TextEditingController();
   final FocusNode noteFocusNode = FocusNode();
-  final RxBool showMediaLayout = true.obs;
+  final Rx<DateTime> editingDate = AppDate.today().obs;
+  final RxString backgroundUrl = ''.obs;
+  final RxList<MediaModel> media = <MediaModel>[].obs;
+  final RxBool isLoadingDay = false.obs;
+  final RxBool isSaving = false.obs;
+  final RxBool isUploading = false.obs;
+
+  String get editingDateLabel => AppDate.long(editingDate.value);
+
+  /// True when the open day has no saved memory yet.
   final RxBool isNewMemory = false.obs;
 
-  void openMemoryDetail({MemoryEntry? entry}) {
-    if (entry == null) {
-      isNewMemory.value = true;
-      noteController.clear();
-      showMediaLayout.value = false;
-    } else {
-      isNewMemory.value = false;
-      noteController.text = entry.note;
-      showMediaLayout.value = true;
-    }
-    Get.toNamed(AppRoutes.memoryDetail);
+  @override
+  void onInit() {
+    super.onInit();
+    loadMonth();
   }
 
-  void toggleMediaLayout() {
-    showMediaLayout.value = !showMediaLayout.value;
+  Future<void> loadMonth([DateTime? month]) async {
+    if (month != null) visibleMonth.value = DateTime(month.year, month.month);
+    isLoading.value = true;
+    loadFailed.value = false;
+    try {
+      memories.assignAll(await _api.fetchMonth(visibleMonth.value));
+    } catch (_) {
+      loadFailed.value = true;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  /// Opens the editor for [entry], or for [date] (default: today).
+  void openMemoryDetail({EntryModel? entry, DateTime? date}) {
+    final day = entry?.date ?? date ?? AppDate.today();
+    editingDate.value = day;
+    isNewMemory.value = entry == null;
+    noteController.text = entry?.note ?? '';
+    media.assignAll(entry?.media ?? const []);
+    backgroundUrl.value = entry?.backgroundUrl ?? '';
+    Get.toNamed(AppRoutes.memoryDetail);
+    _loadDay(day);
+  }
+
+  Future<void> _loadDay(DateTime day) async {
+    isLoadingDay.value = true;
+    try {
+      final result = await _api.fetchDay(day, silent: true);
+      if (!AppDate.sameDay(editingDate.value, day)) return;
+      backgroundUrl.value = result.backgroundUrl;
+      final entry = result.entry;
+      isNewMemory.value = entry == null;
+      if (entry != null) {
+        // Don't overwrite what the user started typing while we loaded.
+        if (noteController.text.isEmpty) noteController.text = entry.note;
+        media.assignAll(entry.media);
+      }
+    } catch (_) {
+      // Editor still works offline-first; saving will report errors.
+    } finally {
+      isLoadingDay.value = false;
+    }
+  }
+
+  /// Calendar in the Memories header: pick any past day and open it.
+  Future<void> pickDate(BuildContext context) async {
+    final today = AppDate.today();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: editingDate.value.isAfter(today) ? today : editingDate.value,
+      firstDate: firstCalendarDay,
+      lastDate: today,
+      helpText: 'Open a day',
+      builder: (context, child) => Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: Theme.of(context).colorScheme.copyWith(
+                primary: AppColors.primary,
+                onPrimary: Colors.white,
+              ),
+        ),
+        child: child!,
+      ),
+    );
+    if (picked == null) return;
+    if (picked.month != visibleMonth.value.month || picked.year != visibleMonth.value.year) {
+      loadMonth(picked);
+    }
+    final existing = memories.firstWhereOrNull((e) => AppDate.sameDay(e.date, picked));
+    openMemoryDetail(entry: existing, date: picked);
   }
 
   void focusNoteEditor() {
     noteFocusNode.requestFocus();
   }
 
+  Future<void> pickPhoto() => _pickAndUpload('photo');
+
+  Future<void> pickVideo() => _pickAndUpload('video');
+
+  void pickAudio() {
+    CustomSnackBar.info('Audio memories are coming soon.');
+  }
+
+  Future<void> _pickAndUpload(String kind) async {
+    if (isUploading.value) return;
+    final XFile? file = kind == 'video'
+        ? await _picker.pickVideo(source: ImageSource.gallery, maxDuration: const Duration(minutes: 2))
+        : await _picker.pickImage(source: ImageSource.gallery, maxWidth: 2400, imageQuality: 85);
+    if (file == null) return;
+
+    isUploading.value = true;
+    try {
+      final entry = await _api.addMedia(editingDate.value, kind: kind, file: File(file.path));
+      media.assignAll(entry.media);
+      isNewMemory.value = false;
+      _upsert(entry);
+    } catch (_) {
+      // ApiServices shows the reason (e.g. the plan's photo limit).
+    } finally {
+      isUploading.value = false;
+    }
+  }
+
+  Future<void> removeMedia(MediaModel item) async {
+    final confirmed = await Get.dialog<bool>(
+      AlertDialog(
+        title: const Text('Remove from memory?'),
+        content: Text('This ${item.kind} will be deleted.'),
+        actions: [
+          TextButton(onPressed: () => Get.back(result: false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Get.back(result: true),
+            child: const Text('Remove', style: TextStyle(color: AppColors.error)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      final entry = await _api.deleteMedia(item.id);
+      media.assignAll(entry.media);
+      _upsert(entry);
+    } catch (_) {}
+  }
+
   void skip() {
     Get.back();
   }
 
-  void saveMemory() {
-    Get.back();
-    Get.snackbar(
-      'Memory Saved',
-      'Your precious memory has been saved.',
-      snackPosition: SnackPosition.BOTTOM,
-      margin: const EdgeInsets.all(16),
-      backgroundColor: AppColors.textPrimary,
-      colorText: Colors.white,
-    );
+  Future<void> saveMemory() async {
+    if (isSaving.value) return;
+    final note = noteController.text.trim();
+    if (note.isEmpty && media.isEmpty) {
+      CustomSnackBar.warning('Write something or add a photo first.');
+      return;
+    }
+    isSaving.value = true;
+    try {
+      final entry = await _api.saveNote(editingDate.value, note);
+      _upsert(entry);
+      Get.back();
+      CustomSnackBar.success('Your precious memory has been saved.');
+    } catch (_) {
+      // ApiServices has shown the error.
+    } finally {
+      isSaving.value = false;
+    }
   }
+
+  /// Keeps the grid in sync after a save / upload without a reload.
+  void _upsert(EntryModel entry) {
+    final inMonth = entry.date.year == visibleMonth.value.year &&
+        entry.date.month == visibleMonth.value.month;
+    final index = memories.indexWhere((e) => AppDate.sameDay(e.date, entry.date));
+    if (index >= 0) {
+      memories[index] = entry;
+    } else if (inMonth) {
+      memories.add(entry);
+      memories.sort((a, b) => b.date.compareTo(a.date));
+    }
+    savedCount.value++;
+  }
+
+  /// Bumped after every save / upload / removal (Home listens to refresh).
+  final RxInt savedCount = 0.obs;
 
   @override
   void onClose() {

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/screen_size.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/util/screen_size.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/image/app_network_image.dart';
 import '../../base_screen/controllers/base_screen_controller.dart';
 import '../controllers/favorite_controller.dart';
 
@@ -74,29 +75,66 @@ class FavoriteView extends GetView<FavoriteController> {
                 ),
               ),
               Expanded(
-                child: GridView.builder(
-                  padding: EdgeInsets.fromLTRB(
-                    context.pagePadding,
-                    context.h(4),
-                    context.pagePadding,
-                    context.h(24),
-                  ),
-                  itemCount: controller.favorites.length,
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: crossAxisCount,
-                    mainAxisSpacing: context.h(14),
-                    crossAxisSpacing: context.w(14),
-                    childAspectRatio: 1.25,
-                  ),
-                  itemBuilder: (context, index) {
-                    final item = controller.favorites[index];
-                    return _FavoriteCard(
-                      item: item,
-                      onTap: () => controller.openFavoriteDetail(item),
-                      onToggleFavorite: () => controller.toggleFavorite(index),
+                child: Obx(() {
+                  if (controller.isLoading.value && controller.favorites.isEmpty) {
+                    return const Center(
+                      child: CircularProgressIndicator(color: AppColors.primary),
                     );
-                  },
-                ),
+                  }
+                  return RefreshIndicator(
+                    color: AppColors.primary,
+                    onRefresh: controller.loadFavorites,
+                    child: controller.favorites.isEmpty
+                        ? ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            children: [
+                              SizedBox(height: context.h(140)),
+                              Icon(
+                                Icons.favorite_border_rounded,
+                                size: context.sp(40),
+                                color: AppColors.primary,
+                              ),
+                              SizedBox(height: context.h(12)),
+                              Text(
+                                controller.loadFailed.value
+                                    ? 'Could not load favorites. Pull to retry.'
+                                    : 'Tap the heart on a daily inspiration\nto keep it here.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: 'Georgia',
+                                  fontSize: context.sp(14),
+                                  color: AppColors.textSecondary,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ],
+                          )
+                        : GridView.builder(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: EdgeInsets.fromLTRB(
+                              context.pagePadding,
+                              context.h(4),
+                              context.pagePadding,
+                              context.h(24),
+                            ),
+                            itemCount: controller.favorites.length,
+                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: crossAxisCount,
+                              mainAxisSpacing: context.h(14),
+                              crossAxisSpacing: context.w(14),
+                              childAspectRatio: 1.25,
+                            ),
+                            itemBuilder: (context, index) {
+                              final item = controller.favorites[index];
+                              return _FavoriteCard(
+                                item: item,
+                                onTap: () => controller.openFavoriteDetail(item),
+                                onToggleFavorite: () => controller.toggleFavorite(index),
+                              );
+                            },
+                          ),
+                  );
+                }),
               ),
             ],
           ),
@@ -132,10 +170,9 @@ class _FavoriteCard extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset(
-              item.backgroundAsset,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            AppNetworkImage(
+              url: item.backgroundUrl,
+              fallbackAsset: 'assets/favBackground.png',
             ),
             Container(
               color: const Color(0xFFF7F0E6).withValues(alpha: 0.42),
