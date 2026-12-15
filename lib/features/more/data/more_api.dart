@@ -97,7 +97,8 @@ class MoreApi {
     return res.message;
   }
 
-  Future<void> deleteAccount() => _api.delete(_account);
+  Future<void> deleteAccount(String password) =>
+      _api.delete(_account, body: {'password': password});
 
   Future<List<FaqModel>> fetchFaqs({bool silent = true}) async {
     final res = await _api.get(_faqs, silent: silent);

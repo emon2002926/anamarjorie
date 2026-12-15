@@ -17,6 +17,7 @@ class MediaModel {
 
   bool get isPhoto => kind == 'photo';
   bool get isVideo => kind == 'video';
+  bool get isAudio => kind == 'audio';
 }
 
 /// What the user saved for one day (a "memory").

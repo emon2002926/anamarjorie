@@ -15,7 +15,8 @@ class MoreView extends GetView<MoreController> {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: Center(
+      child: Align(
+        alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: context.maxContentWidth),
           child: SingleChildScrollView(
@@ -172,7 +173,7 @@ class _ProfileHeaderCard extends StatelessWidget {
               child: Obx(
                 () => AppNetworkImage(
                   url: controller.avatarUrl.value,
-                  fallbackAsset: 'assets/avatar.png',
+                  fallbackIcon: Icons.person_rounded,
                   width: avatarSize,
                   height: avatarSize,
                 ),

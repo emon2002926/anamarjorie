@@ -13,6 +13,7 @@ class AppNetworkImage extends StatelessWidget {
     this.width,
     this.height,
     this.placeholderColor = AppColors.iconSurface,
+    this.fallbackIcon,
   });
 
   final String? url;
@@ -22,7 +23,12 @@ class AppNetworkImage extends StatelessWidget {
   final double? height;
   final Color placeholderColor;
 
+  /// Shown, centered on [placeholderColor], when there is no image (instead of
+  /// [fallbackAsset]) — e.g. a person icon for a missing profile photo.
+  final IconData? fallbackIcon;
+
   Widget _fallback() {
+    if (fallbackIcon != null) return _iconFill();
     if (fallbackAsset != null) {
       return Image.asset(
         fallbackAsset!,
@@ -34,6 +40,28 @@ class AppNetworkImage extends StatelessWidget {
     }
     return _fill();
   }
+
+  Widget _iconFill() => Container(
+        width: width,
+        height: height,
+        color: placeholderColor,
+        alignment: Alignment.center,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final side = [
+              ?width,
+              ?height,
+              if (box.maxWidth.isFinite) box.maxWidth,
+              if (box.maxHeight.isFinite) box.maxHeight,
+            ].fold<double>(double.infinity, (a, b) => b < a ? b : a);
+            return Icon(
+              fallbackIcon,
+              size: side.isFinite ? side * 0.55 : 40,
+              color: AppColors.primary,
+            );
+          },
+        ),
+      );
 
   Widget _fill() => Container(width: width, height: height, color: placeholderColor);
 

@@ -15,10 +15,7 @@ import 'core/util/storage_service.dart';
 import 'routes/app_pages.dart';
 import 'routes/app_routes.dart';
 
-/// API root. Override per build:
-/// `flutter run --dart-define=BASE_URL=https://api.example.com/api/v1`
-/// Without it, debug builds talk to the local Django server (the Android
-/// emulator reaches the host machine at 10.0.2.2).
+
 String get baseUrl {
   const fromEnv = String.fromEnvironment('BASE_URL');
   if (fromEnv.isNotEmpty) return fromEnv;

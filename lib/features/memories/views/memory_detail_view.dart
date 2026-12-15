@@ -6,6 +6,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/image/app_network_image.dart';
 import '../controllers/memories_controller.dart';
 import '../models/day_model.dart';
+import '../widgets/audio_player_tile.dart';
 
 /// Full-screen memory editor for one day. The background is the day's diary
 /// page (region photo, or the user's own on paid plans); the toolbar printed
@@ -95,22 +96,17 @@ class MemoryDetailView extends GetView<MemoriesController> {
                             controller: controller.noteController,
                             focusNode: controller.noteFocusNode,
                             maxLines: null,
-                            style: TextStyle(
-                              fontFamily: 'Georgia',
-                              fontSize: context.sp(13.5),
-                              fontStyle: FontStyle.italic,
-                              color: AppColors.textPrimary,
-                              height: 1.65,
-                            ),
+                            style: _noteStyle(context),
+                            strutStyle: _noteStrut(context),
                             decoration: InputDecoration(
                               hintText: 'Type Here...',
-                              hintStyle: TextStyle(
-                                fontFamily: 'Georgia',
-                                fontSize: context.sp(13.5),
-                                fontStyle: FontStyle.italic,
+                              hintStyle: _noteStyle(context).copyWith(
                                 color: AppColors.textSecondary,
                               ),
+                              filled: false,
                               border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
                               isDense: true,
                               contentPadding: EdgeInsets.zero,
                             ),
@@ -121,6 +117,7 @@ class MemoryDetailView extends GetView<MemoriesController> {
                               media: controller.media.toList(),
                               isUploading: controller.isUploading.value,
                               onRemove: controller.removeMedia,
+                              onAddPhoto: controller.pickPhoto,
                             ),
                           ),
                         ],
@@ -170,6 +167,22 @@ class MemoryDetailView extends GetView<MemoriesController> {
     );
   }
 }
+
+/// The page is ruled paper, so the handwriting sits on a fixed line pitch.
+double _linePitch(BuildContext context) => context.w(21.8);
+
+TextStyle _noteStyle(BuildContext context) => TextStyle(
+      fontFamily: 'Kalam',
+      fontSize: context.sp(15.5),
+      color: AppColors.textPrimary,
+    );
+
+StrutStyle _noteStrut(BuildContext context) => StrutStyle(
+      fontFamily: 'Kalam',
+      fontSize: context.sp(15.5),
+      height: _linePitch(context) / context.sp(15.5),
+      forceStrutHeight: true,
+    );
 
 class _TopActionPill extends StatelessWidget {
   const _TopActionPill({
@@ -244,58 +257,257 @@ class _TopActionPill extends StatelessWidget {
   }
 }
 
-/// Photos and videos of the day, under the note. Long-press removes one.
+/// Voice memories, photos and videos of the day as white cards under the
+/// note. Long-press removes one.
 class _MediaStrip extends StatelessWidget {
   const _MediaStrip({
     required this.media,
     required this.isUploading,
     required this.onRemove,
+    required this.onAddPhoto,
   });
 
   final List<MediaModel> media;
   final bool isUploading;
   final ValueChanged<MediaModel> onRemove;
+  final VoidCallback onAddPhoto;
+
+  static const int _visiblePhotos = 3;
 
   @override
   Widget build(BuildContext context) {
     if (media.isEmpty && !isUploading) return const SizedBox.shrink();
-    final size = context.w(92);
-    return Wrap(
-      spacing: context.w(8),
-      runSpacing: context.h(8),
+    final audio = media.where((m) => m.isAudio).toList();
+    final photos = media.where((m) => m.isPhoto).toList();
+    final videos = media.where((m) => m.isVideo).toList();
+    final gap = SizedBox(height: context.h(10));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final item in media)
-          GestureDetector(
-            onLongPress: () => onRemove(item),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(context.w(10)),
-              child: SizedBox(
-                width: size,
-                height: size,
-                child: item.isPhoto
-                    ? AppNetworkImage(url: item.url)
-                    : Container(
+        if (audio.isNotEmpty) ...[
+          _SectionCard(
+            icon: Icons.graphic_eq_rounded,
+            title: 'Audio',
+            child: Column(
+              children: [
+                for (final item in audio)
+                  AudioPlayerTile(
+                    key: ValueKey('audio_${item.id}'),
+                    id: item.id,
+                    url: item.url,
+                    onLongPress: () => onRemove(item),
+                  ),
+              ],
+            ),
+          ),
+          gap,
+        ],
+        if (photos.isNotEmpty) ...[
+          _SectionCard(
+            icon: Icons.image_outlined,
+            title: 'Photos',
+            onViewAll: photos.length > _visiblePhotos
+                ? () => _showAllPhotos(context, photos)
+                : null,
+            child: Row(
+              children: [
+                for (final item in photos.take(_visiblePhotos))
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(right: context.w(6)),
+                      child: _PhotoThumb(item: item, onRemove: onRemove),
+                    ),
+                  ),
+                for (var i = photos.length.clamp(0, _visiblePhotos); i < _visiblePhotos; i++)
+                  const Expanded(child: SizedBox()),
+                Expanded(
+                  child: InkWell(
+                    onTap: onAddPhoto,
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: context.h(14)),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text('+', style: _hint(context)),
+                          Text('Add Image', style: _hint(context)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          gap,
+        ],
+        if (videos.isNotEmpty) ...[
+          _SectionCard(
+            icon: Icons.play_circle_outline_rounded,
+            title: 'Video',
+            child: Column(
+              children: [
+                for (final item in videos)
+                  GestureDetector(
+                    onLongPress: () => onRemove(item),
+                    child: Container(
+                      height: context.h(92),
+                      width: double.infinity,
+                      decoration: BoxDecoration(
                         color: AppColors.iconSurface,
-                        child: Icon(
-                          item.isVideo
-                              ? Icons.play_circle_outline_rounded
-                              : Icons.graphic_eq_rounded,
-                          size: context.sp(32),
-                          color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(context.w(8)),
+                      ),
+                      child: Center(
+                        child: Container(
+                          width: context.w(34),
+                          height: context.w(34),
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppColors.textPrimary,
+                          ),
+                          child: Icon(Icons.play_arrow_rounded,
+                              color: Colors.white, size: context.sp(22)),
                         ),
                       ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          gap,
+        ],
+        if (isUploading)
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: context.h(6)),
+            child: const Center(
+              child: SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
               ),
             ),
           ),
-        if (isUploading)
-          SizedBox(
-            width: size,
-            height: size,
-            child: const Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
+      ],
+    );
+  }
+
+  TextStyle _hint(BuildContext context) => TextStyle(
+        fontFamily: 'Georgia',
+        fontSize: context.sp(9.5),
+        color: AppColors.textSecondary,
+      );
+
+  void _showAllPhotos(BuildContext context, List<MediaModel> photos) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.background,
+      isScrollControlled: true,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(context.w(20))),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.all(context.w(16)),
+          child: GridView.count(
+            shrinkWrap: true,
+            crossAxisCount: 3,
+            mainAxisSpacing: context.w(8),
+            crossAxisSpacing: context.w(8),
+            children: [
+              for (final item in photos)
+                _PhotoThumb(
+                  item: item,
+                  onRemove: (m) {
+                    Navigator.of(sheetContext).pop();
+                    onRemove(m);
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PhotoThumb extends StatelessWidget {
+  const _PhotoThumb({required this.item, required this.onRemove});
+
+  final MediaModel item;
+  final ValueChanged<MediaModel> onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onLongPress: () => onRemove(item),
+      child: AspectRatio(
+        aspectRatio: 0.9,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(context.w(5)),
+          child: AppNetworkImage(url: item.url),
+        ),
+      ),
+    );
+  }
+}
+
+/// White rounded card with an icon, a title and an optional "View all".
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({
+    required this.icon,
+    required this.title,
+    required this.child,
+    this.onViewAll,
+  });
+
+  final IconData icon;
+  final String title;
+  final Widget child;
+  final VoidCallback? onViewAll;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.fromLTRB(context.w(8), context.h(8), context.w(8), context.h(8)),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.94),
+        borderRadius: BorderRadius.circular(context.w(12)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(context.w(2), 0, context.w(2), context.h(6)),
+            child: Row(
+              children: [
+                Icon(icon, size: context.sp(16), color: AppColors.textSecondary),
+                SizedBox(width: context.w(6)),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontFamily: 'Georgia',
+                    fontSize: context.sp(12),
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const Spacer(),
+                if (onViewAll != null)
+                  GestureDetector(
+                    onTap: onViewAll,
+                    child: Text(
+                      'View all',
+                      style: TextStyle(
+                        fontFamily: 'Georgia',
+                        fontSize: context.sp(11),
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
-      ],
+          child,
+        ],
+      ),
     );
   }
 }

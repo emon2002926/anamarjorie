@@ -15,7 +15,8 @@ class HomeView extends GetView<HomeController> {
   Widget build(BuildContext context) {
     final crossAxisCount = context.isTabletDevice ? 3 : 2;
     return SafeArea(
-      child: Center(
+      child: Align(
+        alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: context.maxContentWidth),
           child: RefreshIndicator(
@@ -33,7 +34,7 @@ class HomeView extends GetView<HomeController> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _Header(userName: controller.userName),
-                  SizedBox(height: context.h(18)),
+                  SizedBox(height: context.h(16)),
                   Obx(
                     () => _DailyInspirationBanner(
                       quote: controller.todayQuote,
@@ -52,7 +53,7 @@ class HomeView extends GetView<HomeController> {
                       color: AppColors.textPrimary,
                     ),
                   ),
-                  SizedBox(height: context.h(14)),
+                  SizedBox(height: context.h(12)),
                   Obx(() {
                     if (controller.memories.isEmpty) {
                       return GestureDetector(
@@ -182,7 +183,7 @@ class _DailyInspirationBanner extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        height: context.h(184),
+        height: context.h(160),
         width: double.infinity,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(context.w(16)),

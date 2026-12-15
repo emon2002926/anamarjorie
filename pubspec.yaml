@@ -39,6 +39,9 @@ dependencies:
   get_storage: ^2.1.1
   google_fonts: ^8.2.0
   image_picker: ^1.2.4
+  record: ^7.2.0
+  just_audio: ^0.10.6
+  path_provider: ^2.1.6
 
 dev_dependencies:
   flutter_test:
@@ -64,6 +67,11 @@ flutter:
 
   assets:
     - assets/
+
+  fonts:
+    - family: Kalam
+      fonts:
+        - asset: assets/fonts/Kalam-Regular.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

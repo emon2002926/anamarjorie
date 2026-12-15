@@ -297,6 +297,9 @@ class MoreController extends GetxController {
   }
 
   void confirmDeleteAccount() {
+    final passwordController = TextEditingController();
+    final obscure = true.obs;
+    final deleting = false.obs;
     Get.defaultDialog(
       title: 'Delete Account',
       titleStyle: const TextStyle(
@@ -304,12 +307,33 @@ class MoreController extends GetxController {
         fontWeight: FontWeight.w600,
         color: AppColors.textPrimary,
       ),
-      middleText:
-          'Are you sure you want to delete your account? Your diary, photos and videos will be removed. This action cannot be undone.',
-      middleTextStyle: const TextStyle(
-        fontFamily: 'Georgia',
-        fontSize: 13.5,
-        color: AppColors.textSecondary,
+      content: Obx(
+        () => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Your diary, photos and videos will be removed. This action cannot be undone. Enter your password to confirm.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Georgia',
+                fontSize: 13.5,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: passwordController,
+              obscureText: obscure.value,
+              decoration: InputDecoration(
+                hintText: 'Password',
+                suffixIcon: IconButton(
+                  icon: Icon(obscure.value ? Icons.visibility_off : Icons.visibility),
+                  onPressed: () => obscure.toggle(),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
       textConfirm: 'Delete',
       textCancel: 'Cancel',
@@ -317,14 +341,25 @@ class MoreController extends GetxController {
       buttonColor: AppColors.error,
       cancelTextColor: AppColors.textPrimary,
       onConfirm: () async {
-        Get.back();
+        final password = passwordController.text;
+        if (password.isEmpty) {
+          CustomSnackBar.warning('Please enter your password.');
+          return;
+        }
+        if (deleting.value) return;
+        deleting.value = true;
         try {
-          await _api.deleteAccount();
+          await _api.deleteAccount(password);
+          Get.back();
           await _signOut();
           CustomSnackBar.info('Your account has been deleted.');
-        } catch (_) {}
+        } catch (_) {
+          // Wrong password or network error: keep the dialog open to retry.
+        } finally {
+          deleting.value = false;
+        }
       },
-    );
+    ).whenComplete(passwordController.dispose);
   }
 
   Future<void> logOut() => _signOut();

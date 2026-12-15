@@ -40,7 +40,7 @@ class ProfileUpdateView extends GetView<MoreController> {
                           )
                         : AppNetworkImage(
                             url: controller.avatarUrl.value,
-                            fallbackAsset: 'assets/avatar.png',
+                            fallbackIcon: Icons.person_rounded,
                             width: avatarSize,
                             height: avatarSize,
                           ),

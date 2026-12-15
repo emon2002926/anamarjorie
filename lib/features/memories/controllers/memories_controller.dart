@@ -11,6 +11,7 @@ import '../../../core/widgets/snakbar/custom_snackbar.dart';
 import '../../../routes/app_routes.dart';
 import '../data/memories_api.dart';
 import '../models/day_model.dart';
+import '../widgets/audio_recorder_sheet.dart';
 
 /// Manages the Memories grid (one month at a time, with a calendar to jump
 /// to any day) and the Memory Detail editor for a single day.
@@ -32,6 +33,19 @@ class MemoriesController extends GetxController {
   final RxBool loadFailed = false.obs;
 
   String get monthTitle => AppDate.monthTitle(visibleMonth.value);
+
+  /// Months offered in the dropdown, newest first (this month back to
+  /// [firstCalendarDay]).
+  List<DateTime> get availableMonths {
+    final now = AppDate.today();
+    final months = <DateTime>[];
+    for (var m = DateTime(now.year, now.month);
+        !m.isBefore(DateTime(firstCalendarDay.year, firstCalendarDay.month));
+        m = DateTime(m.year, m.month - 1)) {
+      months.add(m);
+    }
+    return months;
+  }
 
   // ── Detail / editor ─────────────────────────────────────────────────────
   final TextEditingController noteController = TextEditingController();
@@ -134,8 +148,12 @@ class MemoriesController extends GetxController {
 
   Future<void> pickVideo() => _pickAndUpload('video');
 
-  void pickAudio() {
-    CustomSnackBar.info('Audio memories are coming soon.');
+  /// Records a voice memory in a bottom sheet, then uploads it.
+  Future<void> pickAudio() async {
+    if (isUploading.value) return;
+    final file = await showAudioRecorderSheet();
+    if (file == null) return;
+    await _upload('audio', file, deleteAfter: true);
   }
 
   Future<void> _pickAndUpload(String kind) async {
@@ -144,17 +162,25 @@ class MemoriesController extends GetxController {
         ? await _picker.pickVideo(source: ImageSource.gallery, maxDuration: const Duration(minutes: 2))
         : await _picker.pickImage(source: ImageSource.gallery, maxWidth: 2400, imageQuality: 85);
     if (file == null) return;
+    await _upload(kind, File(file.path));
+  }
 
+  Future<void> _upload(String kind, File file, {bool deleteAfter = false}) async {
     isUploading.value = true;
     try {
-      final entry = await _api.addMedia(editingDate.value, kind: kind, file: File(file.path));
+      final entry = await _api.addMedia(editingDate.value, kind: kind, file: file);
       media.assignAll(entry.media);
       isNewMemory.value = false;
       _upsert(entry);
     } catch (_) {
-      // ApiServices shows the reason (e.g. the plan's photo limit).
+      // ApiServices shows the reason (e.g. the plan's audio limit).
     } finally {
       isUploading.value = false;
+      if (deleteAfter) {
+        try {
+          if (await file.exists()) await file.delete();
+        } catch (_) {}
+      }
     }
   }
 

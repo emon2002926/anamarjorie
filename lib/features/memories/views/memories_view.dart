@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../core/util/screen_size.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/util/app_date.dart';
 import '../../base_screen/controllers/base_screen_controller.dart';
 import '../controllers/memories_controller.dart';
 import '../widgets/memory_card.dart';
@@ -97,16 +98,7 @@ class MemoriesView extends GetView<MemoriesController> {
                 ),
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: Obx(
-                    () => Text(
-                      controller.monthTitle,
-                      style: TextStyle(
-                        fontFamily: 'Georgia',
-                        fontSize: context.sp(14),
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ),
+                  child: _MonthDropdown(controller: controller),
                 ),
               ),
               Expanded(
@@ -154,6 +146,77 @@ class MemoriesView extends GetView<MemoriesController> {
         ),
       ),
     );
+  }
+}
+
+/// "December 2026 ▾" — opens a menu of months to jump to.
+class _MonthDropdown extends StatelessWidget {
+  const _MonthDropdown({required this.controller});
+
+  final MemoriesController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TextStyle(
+      fontFamily: 'Georgia',
+      fontSize: context.sp(14),
+      color: AppColors.textSecondary,
+    );
+    return Obx(() {
+      final selected = controller.visibleMonth.value;
+      return PopupMenuButton<DateTime>(
+        tooltip: 'Choose month',
+        position: PopupMenuPosition.under,
+        color: Colors.white,
+        elevation: 4,
+        constraints: BoxConstraints(
+          minWidth: context.w(180),
+          maxHeight: context.h(320),
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(context.w(12)),
+        ),
+        onSelected: controller.loadMonth,
+        itemBuilder: (_) => [
+          for (final m in controller.availableMonths)
+            PopupMenuItem<DateTime>(
+              value: m,
+              height: context.h(40),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      AppDate.monthTitle(m),
+                      style: style.copyWith(
+                        color: m == selected
+                            ? AppColors.primary
+                            : AppColors.textPrimary,
+                        fontWeight:
+                            m == selected ? FontWeight.w600 : FontWeight.w400,
+                      ),
+                    ),
+                  ),
+                  if (m == selected)
+                    Icon(Icons.check_rounded,
+                        size: context.sp(18), color: AppColors.primary),
+                ],
+              ),
+            ),
+        ],
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: context.h(4)),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(controller.monthTitle, style: style),
+              SizedBox(width: context.w(2)),
+              Icon(Icons.keyboard_arrow_down_rounded,
+                  size: context.sp(20), color: AppColors.textSecondary),
+            ],
+          ),
+        ),
+      );
+    });
   }
 }
 
