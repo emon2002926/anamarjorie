@@ -11,8 +11,8 @@ import '../../more/data/more_api.dart';
 /// Home: greeting, today's inspiration banner and the latest memories.
 class HomeController extends GetxController {
   HomeController({MemoriesApi? memoriesApi, MoreApi? moreApi})
-      : _memoriesApi = memoriesApi ?? MemoriesApi(Get.find<ApiServices>()),
-        _moreApi = moreApi ?? MoreApi(Get.find<ApiServices>());
+    : _memoriesApi = memoriesApi ?? MemoriesApi(Get.find<ApiServices>()),
+      _moreApi = moreApi ?? MoreApi(Get.find<ApiServices>());
 
   final MemoriesApi _memoriesApi;
   final MoreApi _moreApi;
@@ -26,7 +26,11 @@ class HomeController extends GetxController {
   Worker? _memoriesWorker;
 
   String get todayQuote => today.value?.quote ?? '';
-  String get todayBackground => today.value?.backgroundUrl ?? '';
+  String get todayBanner {
+    final day = today.value;
+    if (day == null) return '';
+    return day.bannerUrl.isNotEmpty ? day.bannerUrl : day.backgroundUrl;
+  }
   String get todayLabel => AppDate.long(today.value?.date ?? AppDate.today());
 
   @override

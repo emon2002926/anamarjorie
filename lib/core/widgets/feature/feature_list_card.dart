@@ -5,7 +5,6 @@ import '../../constants/app_colors.dart';
 import '../../util/screen_size.dart';
 import '../text/app_text.dart';
 
-
 class FeatureSeparatedList extends StatelessWidget {
   const FeatureSeparatedList({
     super.key,
@@ -33,7 +32,8 @@ class FeatureSeparatedList extends StatelessWidget {
 
     return ListView.separated(
       physics: physics ?? const BouncingScrollPhysics(),
-      padding: padding ??
+      padding:
+          padding ??
           EdgeInsets.fromLTRB(
             context.w(20),
             context.h(8),
@@ -51,9 +51,6 @@ class FeatureSeparatedList extends StatelessWidget {
     );
   }
 }
-
-
-
 
 class FeatureListCard extends StatelessWidget {
   const FeatureListCard({
@@ -150,7 +147,6 @@ class FeatureListCard extends StatelessWidget {
                         maxLines: 3,
                         googleFontFamily: GoogleFonts.plusJakartaSans,
                       ),
-
                     ],
                   ),
                 ),
@@ -204,5 +200,3 @@ class FeatureBadge extends StatelessWidget {
     );
   }
 }
-
-

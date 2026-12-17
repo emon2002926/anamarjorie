@@ -1,8 +1,18 @@
 /// Date helpers shared by features (no `intl` dependency).
 abstract final class AppDate {
   static const _months = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
   ];
 
   /// 2026-12-07 — the format the API uses for days.
@@ -13,7 +23,8 @@ abstract final class AppDate {
   static String month(DateTime d) => '${d.year}-${_two(d.month)}';
 
   /// "7 December, 2026"
-  static String long(DateTime d) => '${d.day} ${_months[d.month - 1]}, ${d.year}';
+  static String long(DateTime d) =>
+      '${d.day} ${_months[d.month - 1]}, ${d.year}';
 
   /// "December 2026"
   static String monthTitle(DateTime d) => '${_months[d.month - 1]} ${d.year}';
@@ -22,7 +33,9 @@ abstract final class AppDate {
   static DateTime? parse(Object? value) {
     if (value is! String || value.isEmpty) return null;
     final parsed = DateTime.tryParse(value);
-    return parsed == null ? null : DateTime(parsed.year, parsed.month, parsed.day);
+    return parsed == null
+        ? null
+        : DateTime(parsed.year, parsed.month, parsed.day);
   }
 
   static DateTime today() {

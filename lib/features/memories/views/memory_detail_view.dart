@@ -100,9 +100,9 @@ class MemoryDetailView extends GetView<MemoriesController> {
                             strutStyle: _noteStrut(context),
                             decoration: InputDecoration(
                               hintText: 'Type Here...',
-                              hintStyle: _noteStyle(context).copyWith(
-                                color: AppColors.textSecondary,
-                              ),
+                              hintStyle: _noteStyle(
+                                context,
+                              ).copyWith(color: AppColors.textSecondary),
                               filled: false,
                               border: InputBorder.none,
                               enabledBorder: InputBorder.none,
@@ -172,17 +172,17 @@ class MemoryDetailView extends GetView<MemoriesController> {
 double _linePitch(BuildContext context) => context.w(21.8);
 
 TextStyle _noteStyle(BuildContext context) => TextStyle(
-      fontFamily: 'Kalam',
-      fontSize: context.sp(15.5),
-      color: AppColors.textPrimary,
-    );
+  fontFamily: 'Kalam',
+  fontSize: context.sp(15.5),
+  color: AppColors.textPrimary,
+);
 
 StrutStyle _noteStrut(BuildContext context) => StrutStyle(
-      fontFamily: 'Kalam',
-      fontSize: context.sp(15.5),
-      height: _linePitch(context) / context.sp(15.5),
-      forceStrutHeight: true,
-    );
+  fontFamily: 'Kalam',
+  fontSize: context.sp(15.5),
+  height: _linePitch(context) / context.sp(15.5),
+  forceStrutHeight: true,
+);
 
 class _TopActionPill extends StatelessWidget {
   const _TopActionPill({
@@ -318,7 +318,11 @@ class _MediaStrip extends StatelessWidget {
                       child: _PhotoThumb(item: item, onRemove: onRemove),
                     ),
                   ),
-                for (var i = photos.length.clamp(0, _visiblePhotos); i < _visiblePhotos; i++)
+                for (
+                  var i = photos.length.clamp(0, _visiblePhotos);
+                  i < _visiblePhotos;
+                  i++
+                )
                   const Expanded(child: SizedBox()),
                 Expanded(
                   child: InkWell(
@@ -364,8 +368,11 @@ class _MediaStrip extends StatelessWidget {
                             shape: BoxShape.circle,
                             color: AppColors.textPrimary,
                           ),
-                          child: Icon(Icons.play_arrow_rounded,
-                              color: Colors.white, size: context.sp(22)),
+                          child: Icon(
+                            Icons.play_arrow_rounded,
+                            color: Colors.white,
+                            size: context.sp(22),
+                          ),
                         ),
                       ),
                     ),
@@ -382,7 +389,10 @@ class _MediaStrip extends StatelessWidget {
               child: SizedBox(
                 width: 22,
                 height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: AppColors.primary,
+                ),
               ),
             ),
           ),
@@ -391,10 +401,10 @@ class _MediaStrip extends StatelessWidget {
   }
 
   TextStyle _hint(BuildContext context) => TextStyle(
-        fontFamily: 'Georgia',
-        fontSize: context.sp(9.5),
-        color: AppColors.textSecondary,
-      );
+    fontFamily: 'Georgia',
+    fontSize: context.sp(9.5),
+    color: AppColors.textSecondary,
+  );
 
   void _showAllPhotos(BuildContext context, List<MediaModel> photos) {
     showModalBottomSheet<void>(
@@ -402,7 +412,9 @@ class _MediaStrip extends StatelessWidget {
       backgroundColor: AppColors.background,
       isScrollControlled: true,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(context.w(20))),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(context.w(20)),
+        ),
       ),
       builder: (sheetContext) => SafeArea(
         child: Padding(
@@ -467,7 +479,12 @@ class _SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.fromLTRB(context.w(8), context.h(8), context.w(8), context.h(8)),
+      padding: EdgeInsets.fromLTRB(
+        context.w(8),
+        context.h(8),
+        context.w(8),
+        context.h(8),
+      ),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(context.w(12)),
@@ -476,10 +493,19 @@ class _SectionCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: EdgeInsets.fromLTRB(context.w(2), 0, context.w(2), context.h(6)),
+            padding: EdgeInsets.fromLTRB(
+              context.w(2),
+              0,
+              context.w(2),
+              context.h(6),
+            ),
             child: Row(
               children: [
-                Icon(icon, size: context.sp(16), color: AppColors.textSecondary),
+                Icon(
+                  icon,
+                  size: context.sp(16),
+                  color: AppColors.textSecondary,
+                ),
                 SizedBox(width: context.w(6)),
                 Text(
                   title,

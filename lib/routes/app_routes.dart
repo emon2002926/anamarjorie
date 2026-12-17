@@ -3,6 +3,9 @@ abstract final class AppRoutes {
   static const String onboarding = '/onboarding';
   static const String signIn = '/auth/sign-in';
   static const String signUp = '/auth/sign-up';
+
+  /// Continent + child-name steps shown before the Sign Up form.
+  static const String signUpSetup = '/auth/sign-up-setup';
   static const String forgotPassword = '/auth/forgot-password';
   static const String otp = '/auth/otp';
   static const String resetPassword = '/auth/reset-password';

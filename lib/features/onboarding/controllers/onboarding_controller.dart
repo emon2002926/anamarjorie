@@ -7,17 +7,19 @@ import '../data/onboarding_api.dart';
 import '../models/onboarding_draft.dart';
 import '../models/region_model.dart';
 
-/// Manages state and navigation for the multi-step onboarding flow.
+/// Manages the onboarding screens.
 ///
-/// On finish, the chosen region and child names go to [OnboardingDraft];
-/// sign-up sends them with the new account.
+/// * First launch: a single Welcome screen, then Sign In.
+/// * Tapping Sign Up on the Sign In screen opens a two-step setup (continent,
+///   then child names) before the Sign Up form. On finish, the choices go to
+///   [OnboardingDraft] and sign-up sends them with the new account.
 class OnboardingController extends GetxController {
   OnboardingController({OnboardingApi? api})
-      : _api = api ?? OnboardingApi(Get.find<ApiServices>());
+    : _api = api ?? OnboardingApi(Get.find<ApiServices>());
 
   final OnboardingApi _api;
 
-  final PageController pageController = PageController();
+  PageController pageController = PageController();
   final RxInt currentPage = 0.obs;
 
   final RxList<RegionModel> continents = <RegionModel>[].obs;
@@ -79,8 +81,37 @@ class OnboardingController extends GetxController {
       .where((name) => name.isNotEmpty)
       .toList();
 
+  /// Starts the Sign Up journey: continent step, child-name step, then the
+  /// Sign Up form. Safe to call from anywhere.
+  static void startSignUp() {
+    Get.find<OnboardingController>().resetSetup();
+    Get.toNamed(AppRoutes.signUpSetup);
+  }
+
+  /// Back to the first setup step (a fresh PageController so the new page view
+  /// does not open on the previous visit's page).
+  void resetSetup() {
+    pageController.dispose();
+    pageController = PageController();
+    currentPage.value = 0;
+  }
+
+  /// Welcome screen's GET STARTED.
+  void finishWelcome() => Get.offAllNamed(AppRoutes.signIn);
+
+  /// Back inside the setup: previous step, or leave when on the first one.
+  /// Returns true when it moved a step (so the caller keeps the route).
+  bool previousStep() {
+    if (currentPage.value == 0) return false;
+    pageController.previousPage(
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeInOut,
+    );
+    return true;
+  }
+
   void nextPage() {
-    if (currentPage.value < 2) {
+    if (currentPage.value < 1) {
       pageController.nextPage(
         duration: const Duration(milliseconds: 350),
         curve: Curves.easeInOut,
@@ -93,7 +124,7 @@ class OnboardingController extends GetxController {
   void completeOnboarding() {
     OnboardingDraft.regionId = selectedRegionId;
     OnboardingDraft.childNames = childNames;
-    Get.offAllNamed(AppRoutes.signIn);
+    Get.toNamed(AppRoutes.signUp);
   }
 
   @override

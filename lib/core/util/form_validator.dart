@@ -45,7 +45,7 @@ class FormValidator {
     return true;
   }
 
-/** Example usage:
+  /** Example usage:
  * if (!FormValidator.isValidPassword(password)) {
     final msg = password.length < 8
     ? 'Password must be at least 8 characters'

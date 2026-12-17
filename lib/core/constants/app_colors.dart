@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-
 abstract final class AppColors {
   // ── App brand (Diario de Mama) — set these per project ──────────────────
   static const Color background = Color(0xFFFAF5EE);
@@ -25,18 +24,12 @@ abstract final class AppColors {
   static const Color inputBorder = border;
   static const Color inputFocusBorder = primary;
 
-
   static const Color cream = Color(0xFFFAF7F2);
   static const Color creamDark = Color(0xFFF0E9E0);
   static const Color creamDarker = Color(0xFFE2D5C8);
   static const Color creamCardBorder = Color(0xFFE2D5C8);
 
-
-
   static const Color teal = Color(0xFF1D9E75);
-
-
-
 
   static const Color success = teal;
   static const Color successDark = Color(0xFF1A7A56);
@@ -94,8 +87,6 @@ abstract final class AppColors {
   static const Color hintText = Color(0xFFB9A9A0);
   static const Color amberBadge = Color(0xFFE0B84D);
   static const Color cancelButtonBackground = Color(0xFFEDE8E3);
-
-
 
   // ── Buttons / dialogs / inputs (shared widgets) ─────────────────────────
   static const Color buttonDefaultFill = Color(0xFF4FAF5A);

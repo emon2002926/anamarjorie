@@ -11,19 +11,20 @@ final ThemeData appTheme = ThemeData(
   primaryColor: AppColors.brandBlue,
   scaffoldBackgroundColor: AppColors.screenBgBottom,
   canvasColor: AppColors.screenBgBottom,
-  colorScheme: ColorScheme.fromSeed(
-    seedColor: AppColors.brandBlue,
-    primary: AppColors.brandBlue,
-    secondary: AppColors.practiceTeal,
-    surface: AppColors.white,
-    error: AppColors.dangerBright,
-    brightness: Brightness.light,
-  ).copyWith(
-    onPrimary: AppColors.white,
-    onSecondary: AppColors.white,
-    onSurface: AppColors.ink,
-    outline: AppColors.uiBorder,
-  ),
+  colorScheme:
+      ColorScheme.fromSeed(
+        seedColor: AppColors.brandBlue,
+        primary: AppColors.brandBlue,
+        secondary: AppColors.practiceTeal,
+        surface: AppColors.white,
+        error: AppColors.dangerBright,
+        brightness: Brightness.light,
+      ).copyWith(
+        onPrimary: AppColors.white,
+        onSecondary: AppColors.white,
+        onSurface: AppColors.ink,
+        outline: AppColors.uiBorder,
+      ),
   textTheme: GoogleFonts.plusJakartaSansTextTheme().apply(
     bodyColor: AppColors.ink,
     displayColor: AppColors.ink,

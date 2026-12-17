@@ -50,11 +50,7 @@ class FeatureStatusView extends StatelessWidget {
                           color: AppColors.brandBlueSoft,
                           border: Border.all(color: AppColors.brandBlueMist),
                         ),
-                        child: Icon(
-                          icon,
-                          size: context.sp(40),
-                          color: color,
-                        ),
+                        child: Icon(icon, size: context.sp(40), color: color),
                       ),
                       SizedBox(height: context.h(16)),
                       AppText.display(

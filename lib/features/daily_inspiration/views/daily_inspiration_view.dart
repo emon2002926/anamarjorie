@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../core/util/screen_size.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/feature/pull_to_refresh.dart';
 import '../../../core/widgets/image/app_network_image.dart';
 import '../controllers/daily_inspiration_controller.dart';
 
@@ -21,17 +22,21 @@ class DailyInspirationView extends GetView<DailyInspirationController> {
             if (controller.items.isEmpty) {
               return Container(
                 color: const Color(0xFFF3E9DC),
-                alignment: Alignment.center,
-                child: controller.isLoading.value
-                    ? const CircularProgressIndicator(color: AppColors.primary)
-                    : Text(
-                        'No inspiration to show yet.',
-                        style: TextStyle(
-                          fontFamily: 'Georgia',
-                          fontSize: context.sp(15),
-                          color: AppColors.textSecondary,
+                child: PullToRefresh.centered(
+                  onRefresh: controller.refreshItems,
+                  child: controller.isLoading.value
+                      ? const CircularProgressIndicator(
+                          color: AppColors.primary,
+                        )
+                      : Text(
+                          'No inspiration to show yet.',
+                          style: TextStyle(
+                            fontFamily: 'Georgia',
+                            fontSize: context.sp(15),
+                            color: AppColors.textSecondary,
+                          ),
                         ),
-                      ),
+                ),
               );
             }
             return PageView.builder(
@@ -40,57 +45,72 @@ class DailyInspirationView extends GetView<DailyInspirationController> {
               itemCount: controller.items.length,
               itemBuilder: (context, index) {
                 final item = controller.items[index];
-                return Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    AppNetworkImage(
-                      url: item.backgroundUrl,
-                      fallbackAsset: 'assets/Daily1.png',
-                    ),
-                    Center(
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: context.maxContentWidth,
-                        ),
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: context.w(32),
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                item.quote,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontFamily: 'Georgia',
-                                  fontSize: context.sp(24),
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textPrimary,
-                                  height: 1.35,
-                                  shadows: [
-                                    Shadow(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.65,
+                // Each page is a full-height scrollable so a vertical pull
+                // refreshes; horizontal swipes still change the page.
+                return LayoutBuilder(
+                  builder: (context, constraints) => PullToRefresh(
+                    onRefresh: controller.refreshItems,
+                    child: SingleChildScrollView(
+                      physics: PullToRefresh.physics,
+                      child: SizedBox(
+                        width: constraints.maxWidth,
+                        height: constraints.maxHeight,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            AppNetworkImage(
+                              url: item.backgroundUrl,
+                              fallbackAsset: 'assets/Daily1.png',
+                            ),
+                            Center(
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: context.maxContentWidth,
+                                ),
+                                child: Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: context.w(32),
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        item.quote,
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          fontFamily: 'Georgia',
+                                          fontSize: context.sp(24),
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.textPrimary,
+                                          height: 1.35,
+                                          shadows: [
+                                            Shadow(
+                                              color: Colors.white.withValues(
+                                                alpha: 0.65,
+                                              ),
+                                              blurRadius: context.w(12),
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                      blurRadius: context.w(12),
-                                    ),
-                                  ],
+                                      SizedBox(height: context.h(18)),
+                                      Obx(
+                                        () => _HeartBubbleButton(
+                                          isLiked: item.isLiked.value,
+                                          onTap: () =>
+                                              controller.toggleLike(index),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
-                              SizedBox(height: context.h(18)),
-                              Obx(
-                                () => _HeartBubbleButton(
-                                  isLiked: item.isLiked.value,
-                                  onTap: () => controller.toggleLike(index),
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                  ],
+                  ),
                 );
               },
             );

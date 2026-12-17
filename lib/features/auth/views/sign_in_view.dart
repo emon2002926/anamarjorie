@@ -6,6 +6,7 @@ import '../../../core/util/screen_size.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/buttons/app_primary_button.dart';
 import '../../../core/widgets/text/text_field/AppTextFiled.dart';
+import '../../onboarding/controllers/onboarding_controller.dart';
 import '../controllers/auth_controller.dart';
 import '../widgets/auth_scaffold.dart';
 
@@ -81,10 +82,7 @@ class SignInView extends GetView<AuthController> {
               ),
             );
           }),
-          AppPrimaryButton(
-            label: 'LOGIN',
-            onPressed: controller.signIn,
-          ),
+          AppPrimaryButton(label: 'LOGIN', onPressed: controller.signIn),
           SizedBox(height: context.h(20)),
           Wrap(
             alignment: WrapAlignment.center,
@@ -98,7 +96,7 @@ class SignInView extends GetView<AuthController> {
                 ),
               ),
               GestureDetector(
-                onTap: () => Get.toNamed(AppRoutes.signUp),
+                onTap: OnboardingController.startSignUp,
                 child: Text(
                   'Sign Up',
                   style: TextStyle(

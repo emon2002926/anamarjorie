@@ -9,6 +9,8 @@ import '../../../core/services/api/services/api_services.dart';
 import '../../../core/util/app_date.dart';
 import '../../../core/widgets/snakbar/custom_snackbar.dart';
 import '../../../routes/app_routes.dart';
+import '../../favorite/controllers/favorite_controller.dart';
+import '../../favorite/data/favorite_api.dart';
 import '../data/memories_api.dart';
 import '../models/day_model.dart';
 import '../widgets/audio_recorder_sheet.dart';
@@ -17,10 +19,11 @@ import '../widgets/audio_recorder_sheet.dart';
 /// to any day) and the Memory Detail editor for a single day.
 class MemoriesController extends GetxController {
   MemoriesController({MemoriesApi? api, ImagePicker? picker})
-      : _api = api ?? MemoriesApi(Get.find<ApiServices>()),
-        _picker = picker ?? ImagePicker();
+    : _api = api ?? MemoriesApi(Get.find<ApiServices>()),
+      _picker = picker ?? ImagePicker();
 
   final MemoriesApi _api;
+  final FavoriteApi _favoriteApi = FavoriteApi(Get.find<ApiServices>());
   final ImagePicker _picker;
 
   /// Users can browse back to this date in the calendar.
@@ -32,6 +35,9 @@ class MemoriesController extends GetxController {
   final RxBool isLoading = false.obs;
   final RxBool loadFailed = false.obs;
 
+  /// Month calendar above the grid is expanded.
+  final RxBool calendarOpen = false.obs;
+
   String get monthTitle => AppDate.monthTitle(visibleMonth.value);
 
   /// Months offered in the dropdown, newest first (this month back to
@@ -39,9 +45,11 @@ class MemoriesController extends GetxController {
   List<DateTime> get availableMonths {
     final now = AppDate.today();
     final months = <DateTime>[];
-    for (var m = DateTime(now.year, now.month);
-        !m.isBefore(DateTime(firstCalendarDay.year, firstCalendarDay.month));
-        m = DateTime(m.year, m.month - 1)) {
+    for (
+      var m = DateTime(now.year, now.month);
+      !m.isBefore(DateTime(firstCalendarDay.year, firstCalendarDay.month));
+      m = DateTime(m.year, m.month - 1)
+    ) {
       months.add(m);
     }
     return months;
@@ -79,6 +87,32 @@ class MemoriesController extends GetxController {
     } finally {
       isLoading.value = false;
     }
+  }
+
+  /// Heart on a memory card: saves / removes the day in Favorites.
+  /// Updates the card right away and rolls back if the request fails.
+  Future<void> toggleFavorite(EntryModel entry) async {
+    final index = memories.indexWhere(
+      (e) => AppDate.sameDay(e.date, entry.date),
+    );
+    if (index < 0) return;
+    final favorite = !memories[index].isFavorite;
+    memories[index] = memories[index].copyWith(isFavorite: favorite);
+    try {
+      await _favoriteApi.setFavorite(entry.date, favorite);
+      if (Get.isRegistered<FavoriteController>()) {
+        Get.find<FavoriteController>().loadFavorites();
+      }
+    } catch (_) {
+      final i = memories.indexWhere((e) => AppDate.sameDay(e.date, entry.date));
+      if (i >= 0) memories[i] = memories[i].copyWith(isFavorite: !favorite);
+    }
+  }
+
+  /// Keeps the grid's hearts in sync when Favorites changes a day.
+  void setFavoriteFlag(DateTime date, bool favorite) {
+    final i = memories.indexWhere((e) => AppDate.sameDay(e.date, date));
+    if (i >= 0) memories[i] = memories[i].copyWith(isFavorite: favorite);
   }
 
   /// Opens the editor for [entry], or for [date] (default: today).
@@ -125,18 +159,21 @@ class MemoriesController extends GetxController {
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
           colorScheme: Theme.of(context).colorScheme.copyWith(
-                primary: AppColors.primary,
-                onPrimary: Colors.white,
-              ),
+            primary: AppColors.primary,
+            onPrimary: Colors.white,
+          ),
         ),
         child: child!,
       ),
     );
     if (picked == null) return;
-    if (picked.month != visibleMonth.value.month || picked.year != visibleMonth.value.year) {
+    if (picked.month != visibleMonth.value.month ||
+        picked.year != visibleMonth.value.year) {
       loadMonth(picked);
     }
-    final existing = memories.firstWhereOrNull((e) => AppDate.sameDay(e.date, picked));
+    final existing = memories.firstWhereOrNull(
+      (e) => AppDate.sameDay(e.date, picked),
+    );
     openMemoryDetail(entry: existing, date: picked);
   }
 
@@ -159,16 +196,31 @@ class MemoriesController extends GetxController {
   Future<void> _pickAndUpload(String kind) async {
     if (isUploading.value) return;
     final XFile? file = kind == 'video'
-        ? await _picker.pickVideo(source: ImageSource.gallery, maxDuration: const Duration(minutes: 2))
-        : await _picker.pickImage(source: ImageSource.gallery, maxWidth: 2400, imageQuality: 85);
+        ? await _picker.pickVideo(
+            source: ImageSource.gallery,
+            maxDuration: const Duration(minutes: 2),
+          )
+        : await _picker.pickImage(
+            source: ImageSource.gallery,
+            maxWidth: 2400,
+            imageQuality: 85,
+          );
     if (file == null) return;
     await _upload(kind, File(file.path));
   }
 
-  Future<void> _upload(String kind, File file, {bool deleteAfter = false}) async {
+  Future<void> _upload(
+    String kind,
+    File file, {
+    bool deleteAfter = false,
+  }) async {
     isUploading.value = true;
     try {
-      final entry = await _api.addMedia(editingDate.value, kind: kind, file: file);
+      final entry = await _api.addMedia(
+        editingDate.value,
+        kind: kind,
+        file: file,
+      );
       media.assignAll(entry.media);
       isNewMemory.value = false;
       _upsert(entry);
@@ -190,10 +242,16 @@ class MemoriesController extends GetxController {
         title: const Text('Remove from memory?'),
         content: Text('This ${item.kind} will be deleted.'),
         actions: [
-          TextButton(onPressed: () => Get.back(result: false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Get.back(result: false),
+            child: const Text('Cancel'),
+          ),
           TextButton(
             onPressed: () => Get.back(result: true),
-            child: const Text('Remove', style: TextStyle(color: AppColors.error)),
+            child: const Text(
+              'Remove',
+              style: TextStyle(color: AppColors.error),
+            ),
           ),
         ],
       ),
@@ -232,9 +290,12 @@ class MemoriesController extends GetxController {
 
   /// Keeps the grid in sync after a save / upload without a reload.
   void _upsert(EntryModel entry) {
-    final inMonth = entry.date.year == visibleMonth.value.year &&
+    final inMonth =
+        entry.date.year == visibleMonth.value.year &&
         entry.date.month == visibleMonth.value.month;
-    final index = memories.indexWhere((e) => AppDate.sameDay(e.date, entry.date));
+    final index = memories.indexWhere(
+      (e) => AppDate.sameDay(e.date, entry.date),
+    );
     if (index >= 0) {
       memories[index] = entry;
     } else if (inMonth) {

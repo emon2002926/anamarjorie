@@ -4,10 +4,10 @@ class MediaModel {
   const MediaModel({required this.id, required this.kind, required this.url});
 
   factory MediaModel.fromJson(Map<String, dynamic> json) => MediaModel(
-        id: (json['id'] as num?)?.toInt() ?? 0,
-        kind: json['kind'] as String? ?? 'photo',
-        url: json['url'] as String? ?? '',
-      );
+    id: (json['id'] as num?)?.toInt() ?? 0,
+    kind: json['kind'] as String? ?? 'photo',
+    url: json['url'] as String? ?? '',
+  );
 
   final int id;
 
@@ -29,20 +29,23 @@ class EntryModel {
     this.coverUrl = '',
     this.backgroundUrl = '',
     this.media = const [],
+    this.isFavorite = false,
   });
 
   factory EntryModel.fromJson(Map<String, dynamic> json) => EntryModel(
-        id: (json['id'] as num?)?.toInt() ?? 0,
-        date: AppDate.parse(json['date']) ?? AppDate.today(),
-        note: json['note'] as String? ?? '',
-        coverUrl: json['cover_url'] as String? ?? '',
-        backgroundUrl: json['background_url'] as String? ?? '',
-        media: (json['media'] as List?)
-                ?.whereType<Map<String, dynamic>>()
-                .map(MediaModel.fromJson)
-                .toList() ??
-            const [],
-      );
+    id: (json['id'] as num?)?.toInt() ?? 0,
+    date: AppDate.parse(json['date']) ?? AppDate.today(),
+    note: json['note'] as String? ?? '',
+    coverUrl: json['cover_url'] as String? ?? '',
+    backgroundUrl: json['background_url'] as String? ?? '',
+    media:
+        (json['media'] as List?)
+            ?.whereType<Map<String, dynamic>>()
+            .map(MediaModel.fromJson)
+            .toList() ??
+        const [],
+    isFavorite: json['is_favorite'] as bool? ?? false,
+  );
 
   final int id;
   final DateTime date;
@@ -54,6 +57,19 @@ class EntryModel {
   /// The day's diary background (region photo or the user's own).
   final String backgroundUrl;
   final List<MediaModel> media;
+
+  /// True when the user hearted this day (shown in the Favorite tab).
+  final bool isFavorite;
+
+  EntryModel copyWith({bool? isFavorite}) => EntryModel(
+    id: id,
+    date: date,
+    note: note,
+    coverUrl: coverUrl,
+    backgroundUrl: backgroundUrl,
+    media: media,
+    isFavorite: isFavorite ?? this.isFavorite,
+  );
 
   String get formattedDate => AppDate.long(date);
 
@@ -67,6 +83,7 @@ class DayModel {
     required this.date,
     this.quote = '',
     this.backgroundUrl = '',
+    this.bannerUrl = '',
     this.isFavorite = false,
     this.entry,
   });
@@ -77,6 +94,7 @@ class DayModel {
       date: AppDate.parse(json['date']) ?? AppDate.today(),
       quote: json['quote'] as String? ?? '',
       backgroundUrl: json['background_url'] as String? ?? '',
+      bannerUrl: json['banner_url'] as String? ?? '',
       isFavorite: json['is_favorite'] as bool? ?? false,
       entry: entry is Map<String, dynamic> ? EntryModel.fromJson(entry) : null,
     );
@@ -85,6 +103,9 @@ class DayModel {
   final DateTime date;
   final String quote;
   final String backgroundUrl;
+
+  /// Home-banner image set by the admin (falls back to the background).
+  final String bannerUrl;
   final bool isFavorite;
   final EntryModel? entry;
 

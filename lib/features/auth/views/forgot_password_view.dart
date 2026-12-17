@@ -28,10 +28,7 @@ class ForgotPasswordView extends GetView<AuthController> {
             keyboardType: TextInputType.emailAddress,
           ),
           SizedBox(height: context.h(26)),
-          AppPrimaryButton(
-            label: 'SEND OTP',
-            onPressed: controller.sendOtp,
-          ),
+          AppPrimaryButton(label: 'SEND OTP', onPressed: controller.sendOtp),
         ],
       ),
     );

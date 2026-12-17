@@ -31,9 +31,14 @@ class RecordVoiceRecorder implements VoiceRecorder {
   @override
   Future<void> start() async {
     final dir = await getTemporaryDirectory();
-    _path = '${dir.path}/memory_audio_${DateTime.now().millisecondsSinceEpoch}.m4a';
+    _path =
+        '${dir.path}/memory_audio_${DateTime.now().millisecondsSinceEpoch}.m4a';
     await _recorder.start(
-      const RecordConfig(encoder: AudioEncoder.aacLc, bitRate: 96000, sampleRate: 44100),
+      const RecordConfig(
+        encoder: AudioEncoder.aacLc,
+        bitRate: 96000,
+        sampleRate: 44100,
+      ),
       path: _path!,
     );
   }

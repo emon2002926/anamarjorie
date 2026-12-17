@@ -8,6 +8,7 @@ import '../../../core/widgets/snakbar/custom_snackbar.dart';
 import '../../../routes/app_routes.dart';
 import '../../onboarding/models/onboarding_draft.dart';
 import '../data/auth_api.dart';
+import '../../subscription/controllers/subscription_controller.dart';
 import '../models/plan_model.dart';
 
 /// Subscription tier model for the post-signup upgrade step.
@@ -52,7 +53,8 @@ class SubscriptionPlan {
 
 /// Manages authentication, password recovery, OTP, and plan selection state.
 class AuthController extends GetxController {
-  AuthController({AuthApi? api}) : _api = api ?? AuthApi(Get.find<ApiServices>());
+  AuthController({AuthApi? api})
+    : _api = api ?? AuthApi(Get.find<ApiServices>());
 
   final AuthApi _api;
 
@@ -96,6 +98,13 @@ class AuthController extends GetxController {
   // Kept between the forgot-password, OTP and reset screens.
   String _resetEmail = '';
   String _resetToken = '';
+
+  /// True while the OTP screen is verifying a new sign-up (not a password reset).
+  final RxBool otpForSignUp = false.obs;
+
+  /// Email the current OTP screen sent its code to.
+  String get otpEmail =>
+      otpForSignUp.value ? signUpEmailController.text.trim() : _resetEmail;
 
   void toggleSignInPasswordVisibility() =>
       obscureSignInPassword.value = !obscureSignInPassword.value;
@@ -176,6 +185,7 @@ class AuthController extends GetxController {
     await _submit(() async {
       final message = await _api.forgotPassword(email);
       _resetEmail = email;
+      otpForSignUp.value = false;
       for (final c in otpControllers) {
         c.clear();
       }
@@ -199,9 +209,26 @@ class AuthController extends GetxController {
       _showError('Please enter the 5-digit verification code');
       return;
     }
+    if (otpForSignUp.value) {
+      await _registerWithCode();
+      return;
+    }
     await _submit(() async {
       _resetToken = await _api.verifyOtp(email: _resetEmail, code: otpCode);
       Get.toNamed(AppRoutes.resetPassword);
+    });
+  }
+
+  /// Sends a fresh code to the email on the OTP screen.
+  Future<void> resendOtp() async {
+    await _submit(() async {
+      final message = otpForSignUp.value
+          ? await _api.sendSignUpCode(otpEmail)
+          : await _api.forgotPassword(otpEmail);
+      for (final c in otpControllers) {
+        c.clear();
+      }
+      if (message != null) CustomSnackBar.info(message);
     });
   }
 
@@ -226,7 +253,10 @@ class AuthController extends GetxController {
       resetConfirmPasswordController.clear();
       _resetToken = '';
       backToSignIn();
-      _showSuccess('Password Updated', 'You can now sign in with your new password.');
+      _showSuccess(
+        'Password Updated',
+        'You can now sign in with your new password.',
+      );
     });
   }
 
@@ -234,7 +264,9 @@ class AuthController extends GetxController {
   /// would remove the route that owns this controller, and GetX would then
   /// dispose the text fields the new Sign In screen is using.)
   void backToSignIn() {
-    Get.until((route) => route.settings.name == AppRoutes.signIn || route.isFirst);
+    Get.until(
+      (route) => route.settings.name == AppRoutes.signIn || route.isFirst,
+    );
     if (Get.currentRoute != AppRoutes.signIn) Get.offAllNamed(AppRoutes.signIn);
   }
 
@@ -260,11 +292,26 @@ class AuthController extends GetxController {
       _showError('Passwords do not match');
       return;
     }
+    // Step 1: email a code to prove the address is theirs.
+    await _submit(() async {
+      final message = await _api.sendSignUpCode(email);
+      otpForSignUp.value = true;
+      for (final c in otpControllers) {
+        c.clear();
+      }
+      if (message != null) CustomSnackBar.info(message);
+      Get.toNamed(AppRoutes.otp);
+    });
+  }
+
+  /// Step 2: create the account with the code from the email.
+  Future<void> _registerWithCode() async {
     await _submit(() async {
       final session = await _api.register(
-        fullName: name,
-        email: email,
-        password: password,
+        fullName: fullNameController.text.trim(),
+        email: signUpEmailController.text.trim(),
+        password: signUpPasswordController.text,
+        code: otpCode,
         regionId: OnboardingDraft.regionId,
         children: OnboardingDraft.childNames,
       );
@@ -272,7 +319,8 @@ class AuthController extends GetxController {
       OnboardingDraft.clear();
       signUpPasswordController.clear();
       signUpConfirmPasswordController.clear();
-      Get.toNamed(AppRoutes.subscription);
+      otpForSignUp.value = false;
+      Get.offNamed(AppRoutes.subscription);
     });
   }
 
@@ -280,13 +328,13 @@ class AuthController extends GetxController {
     selectedPlanId.value = planId;
   }
 
-  void continueWithPlan() {
+  Future<void> continueWithPlan() async {
     final plan = plans.firstWhereOrNull((p) => p.id == selectedPlanId.value);
     if (plan != null && !plan.isFree) {
-      // Payments are added after the Play Store release.
-      CustomSnackBar.info(
-        'Paid plans are coming soon. You are on the Free plan for now.',
-      );
+      // The purchase result is verified by the backend in the background; the
+      // user lands on Home either way and the plan updates when it is confirmed.
+      final started = await Get.find<SubscriptionController>().buy(plan.id);
+      if (!started) return;
     }
     Get.offAllNamed(AppRoutes.home);
   }

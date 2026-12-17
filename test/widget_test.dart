@@ -83,6 +83,10 @@ Object? _route(String method, String path) {
       return _regions;
     case ('GET', '/plans'):
       return _plans;
+    case ('POST', '/auth/register/send-code'):
+      return <String, dynamic>{};
+    case ('POST', '/auth/register'):
+      return {'access': 'test-access', 'refresh': 'test-refresh', 'user': _user};
     case ('POST', '/auth/login'):
       return {'access': 'test-access', 'refresh': 'test-refresh', 'user': _user};
     case ('GET', '/me'):
@@ -151,32 +155,14 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(const MyApp());
 
-    // Step 1: Welcome screen
+    // Welcome screen -> Sign In (no continent / child steps yet)
     expect(find.text('GET STARTED'), findsOneWidget);
     await tester.tap(find.text('GET STARTED'));
     await tester.pumpAndSettle();
-
-    // Step 2: regions come from GET /regions
-    expect(find.text('Select Your Continent'), findsOneWidget);
-    expect(find.text('Choose a region to inspire your daily diary pages.'), findsOneWidget);
-    await tester.tap(find.text('Europe'));
-    await tester.pump();
-    expect(Get.find<OnboardingController>().selectedContinent.value, 'Europe');
-
-    await tester.tap(find.text('CONTINUE'));
-    await tester.pumpAndSettle();
-
-    // Step 3: Child's Name -> Sign In
-    expect(find.text('Enter Your Child’s Name'), findsOneWidget);
-    await tester.tap(find.text('+ Add Child'));
-    await tester.pump();
-    expect(find.byType(TextField), findsNWidgets(2));
-
-    await tester.tap(find.text('CONTINUE'));
-    await tester.pumpAndSettle();
+    expect(find.text('Select Your Continent'), findsNothing);
+    expect(find.text('Sign In'), findsOneWidget);
 
     // Sign In screen -> Forgot Password -> OTP -> Reset Password
-    expect(find.text('Sign In'), findsOneWidget);
     await tester.tap(find.text('Forgot Password?'));
     await tester.pumpAndSettle();
     expect(find.text('Forget Password'), findsOneWidget);
@@ -189,13 +175,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Reset Your Password'), findsOneWidget);
 
-    // Sign Up -> Subscription (plans from GET /plans)
-    Get.toNamed(AppRoutes.signUp);
+    Get.find<AuthController>().backToSignIn();
+    await tester.pumpAndSettle();
+    expect(find.text('Sign In'), findsOneWidget);
+
+    // Sign Up -> step 1: regions come from GET /regions
+    await tester.tap(find.text('Sign Up'));
+    await tester.pumpAndSettle();
+    expect(find.text('Select Your Continent'), findsOneWidget);
+    expect(find.text('Choose a region to inspire your daily diary pages.'), findsOneWidget);
+    await tester.tap(find.text('Europe'));
+    await tester.pump();
+    expect(Get.find<OnboardingController>().selectedContinent.value, 'Europe');
+
+    await tester.tap(find.text('CONTINUE'));
+    await tester.pumpAndSettle();
+
+    // step 2: Child's Name -> Sign Up form
+    expect(find.text('Enter Your Child’s Name'), findsOneWidget);
+    await tester.tap(find.text('+ Add Child'));
+    await tester.pump();
+    expect(find.byType(TextField), findsNWidgets(2));
+
+    await tester.tap(find.text('CONTINUE'));
     await tester.pumpAndSettle();
     expect(find.text('Create Your Legacy'), findsOneWidget);
 
-    Get.toNamed(AppRoutes.subscription);
+    // Sign Up form -> email OTP -> Subscription (plans from GET /plans)
+    final signUpFields = find.byType(TextField);
+    await tester.enterText(signUpFields.at(0), 'Mama Test');
+    await tester.enterText(signUpFields.at(1), 'mama@example.com');
+    await tester.enterText(signUpFields.at(2), 'secret123');
+    await tester.enterText(signUpFields.at(3), 'secret123');
+    await tester.tap(find.byType(AppPrimaryButton));
     await tester.pumpAndSettle();
+    expect(find.text('Enter Your OTP'), findsOneWidget);
+    expect(find.textContaining('finish creating your account'), findsOneWidget);
+    final otpBoxes = find.byType(TextField);
+    for (var i = 0; i < 5; i++) {
+      await tester.enterText(otpBoxes.at(i), '${i + 1}');
+    }
+    await tester.tap(find.text('CONFIRM'));
+    await tester.pumpAndSettle();
+
     expect(find.text('Free'), findsWidgets);
     expect(find.text('Monthly'), findsOneWidget);
     expect(find.text('Yearly'), findsOneWidget);

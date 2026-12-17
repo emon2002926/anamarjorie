@@ -19,8 +19,9 @@ class LanguageController extends GetxController {
   void onInit() {
     super.onInit();
     final saved = _box.read<String>(_key);
-    final initial =
-        saved != null && supported.contains(saved) ? saved : _defaultCode;
+    final initial = saved != null && supported.contains(saved)
+        ? saved
+        : _defaultCode;
     _apply(initial, persist: false);
   }
 

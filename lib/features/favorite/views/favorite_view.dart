@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/util/screen_size.dart';
+import '../../../core/widgets/image/user_avatar.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/image/app_network_image.dart';
 import '../../base_screen/controllers/base_screen_controller.dart';
@@ -54,31 +55,18 @@ class FavoriteView extends GetView<FavoriteController> {
                         color: AppColors.textPrimary,
                       ),
                     ),
-                    CircleAvatar(
-                      radius: avatarSize / 2,
-                      backgroundColor: AppColors.iconSurface,
-                      child: ClipOval(
-                        child: Image.asset(
-                          'assets/avatar.png',
-                          width: avatarSize,
-                          height: avatarSize,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Icon(
-                            Icons.person_rounded,
-                            size: context.sp(22),
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      ),
-                    ),
+                    UserAvatar(size: avatarSize),
                   ],
                 ),
               ),
               Expanded(
                 child: Obx(() {
-                  if (controller.isLoading.value && controller.favorites.isEmpty) {
+                  if (controller.isLoading.value &&
+                      controller.favorites.isEmpty) {
                     return const Center(
-                      child: CircularProgressIndicator(color: AppColors.primary),
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                      ),
                     );
                   }
                   return RefreshIndicator(
@@ -98,7 +86,7 @@ class FavoriteView extends GetView<FavoriteController> {
                               Text(
                                 controller.loadFailed.value
                                     ? 'Could not load favorites. Pull to retry.'
-                                    : 'Tap the heart on a daily inspiration\nto keep it here.',
+                                    : 'Tap the heart on a memory\nto keep it here.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontFamily: 'Georgia',
@@ -118,18 +106,21 @@ class FavoriteView extends GetView<FavoriteController> {
                               context.h(24),
                             ),
                             itemCount: controller.favorites.length,
-                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: crossAxisCount,
-                              mainAxisSpacing: context.h(14),
-                              crossAxisSpacing: context.w(14),
-                              childAspectRatio: 1.25,
-                            ),
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: crossAxisCount,
+                                  mainAxisSpacing: context.h(14),
+                                  crossAxisSpacing: context.w(14),
+                                  childAspectRatio: 0.84,
+                                ),
                             itemBuilder: (context, index) {
                               final item = controller.favorites[index];
                               return _FavoriteCard(
                                 item: item,
-                                onTap: () => controller.openFavoriteDetail(item),
-                                onToggleFavorite: () => controller.toggleFavorite(index),
+                                onTap: () =>
+                                    controller.openFavoriteDetail(item),
+                                onToggleFavorite: () =>
+                                    controller.toggleFavorite(index),
                               );
                             },
                           ),
@@ -174,63 +165,75 @@ class _FavoriteCard extends StatelessWidget {
               url: item.backgroundUrl,
               fallbackAsset: 'assets/favBackground.png',
             ),
-            Container(
-              color: const Color(0xFFF7F0E6).withValues(alpha: 0.42),
-            ),
+            if (!item.hasPhoto)
+              Container(color: const Color(0xFFF7F0E6).withValues(alpha: 0.72)),
             Padding(
-              padding: EdgeInsets.fromLTRB(
-                context.w(12),
-                context.h(12),
-                context.w(10),
-                context.h(10),
-              ),
+              padding: EdgeInsets.all(context.w(12)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Flexible(
+                  if (!item.hasPhoto)
+                    Expanded(
+                      child: Text(
+                        item.previewText,
+                        maxLines: 5,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Georgia',
+                          fontSize: context.sp(13),
+                          fontStyle: FontStyle.italic,
+                          color: AppColors.textPrimary,
+                          height: 1.35,
+                        ),
+                      ),
+                    )
+                  else
+                    const Spacer(),
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: context.w(8),
+                      vertical: context.h(3),
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(context.w(10)),
+                    ),
                     child: Text(
-                      item.previewText,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                      item.date,
                       style: TextStyle(
                         fontFamily: 'Georgia',
-                        fontSize: context.sp(13.5),
-                        color: AppColors.textPrimary,
-                        height: 1.3,
+                        fontSize: context.sp(10.5),
+                        color: AppColors.textSecondary,
                       ),
                     ),
                   ),
-                  SizedBox(height: context.h(8)),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          item.date,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'Georgia',
-                            fontSize: context.sp(10),
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: context.w(4)),
-                      GestureDetector(
-                        onTap: onToggleFavorite,
-                        child: Obx(
-                          () => Icon(
-                            item.isFavorite.value
-                                ? Icons.favorite_rounded
-                                : Icons.favorite_border_rounded,
-                            size: context.sp(18),
-                            color: const Color(0xFFB5910D),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
                 ],
+              ),
+            ),
+            Positioned(
+              top: context.w(8),
+              right: context.w(8),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onToggleFavorite,
+                child: Container(
+                  padding: EdgeInsets.all(context.w(6)),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Obx(
+                    () => Icon(
+                      item.isFavorite.value
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      size: context.sp(18),
+                      color: item.isFavorite.value
+                          ? AppColors.error
+                          : AppColors.textSecondary,
+                    ),
+                  ),
+                ),
               ),
             ),
           ],

@@ -5,7 +5,6 @@ import '../../../constants/app_colors.dart';
 import '../../../util/screen_size.dart';
 import '../app_text.dart';
 
-
 class AppTextField extends StatefulWidget {
   final String? label;
   final String? label2;
@@ -102,12 +101,12 @@ class _AppTextFieldState extends State<AppTextField> {
     final effectiveSuffixTap = widget.suffixIconOnTap ?? widget.onSuffixIconTap;
 
     // ✅ All sizing via ScreenSize extension — clamped for tablets
-    final double inputFontSize     = context.sp(14);
-    final double iconSize          = context.sp(20);
+    final double inputFontSize = context.sp(14);
+    final double iconSize = context.sp(20);
     final double borderRadiusValue = context.w(10);
-    final double verticalPadding   = context.h(14);
+    final double verticalPadding = context.h(14);
     final double horizontalPadding = context.w(16);
-    final double spacing           = context.h(8);
+    final double spacing = context.h(8);
 
     final BorderRadius effectiveBorderRadius =
         widget.customBorderRadius ?? BorderRadius.circular(borderRadiusValue);
@@ -117,7 +116,9 @@ class _AppTextFieldState extends State<AppTextField> {
         : (widget.borderColor ?? AppColors.inputBorder);
 
     final borderSide = BorderSide(
-        color: activeBorderColor, width: _isFocused ? 1.5 : 1.0);
+      color: activeBorderColor,
+      width: _isFocused ? 1.5 : 1.0,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -131,7 +132,7 @@ class _AppTextFieldState extends State<AppTextField> {
                 fontWeight: FontWeight.w600,
                 color: _isFocused
                     ? (widget.focusedErrorBorderColor ??
-                        AppColors.inputFocusBorder)
+                          AppColors.inputFocusBorder)
                     : AppColors.inputLabel,
                 fontSize: 14,
               ),
@@ -184,15 +185,16 @@ class _AppTextFieldState extends State<AppTextField> {
                   : AppColors.neutralFill,
               prefixIcon: widget.prefixIcon != null
                   ? Icon(
-                widget.prefixIcon,
-                color: _isFocused
-                    ? (widget.focusedErrorBorderColor ??
-                        AppColors.inputFocusBorder)
-                    : AppColors.inputIcon,
-                size: iconSize,
-              )
+                      widget.prefixIcon,
+                      color: _isFocused
+                          ? (widget.focusedErrorBorderColor ??
+                                AppColors.inputFocusBorder)
+                          : AppColors.inputIcon,
+                      size: iconSize,
+                    )
                   : null,
-              suffixIcon: widget.suffixWidget ??
+              suffixIcon:
+                  widget.suffixWidget ??
                   (widget.onToggleObscure != null
                       ? IconButton(
                           onPressed: widget.onToggleObscure,
@@ -207,27 +209,30 @@ class _AppTextFieldState extends State<AppTextField> {
                       : null) ??
                   (widget.suffixIcon != null
                       ? GestureDetector(
-                    onTap: effectiveSuffixTap,
-                    child: Icon(
-                      widget.suffixIcon,
-                      color: AppColors.inputIcon,
-                      size: iconSize,
-                    ),
-                  )
+                          onTap: effectiveSuffixTap,
+                          child: Icon(
+                            widget.suffixIcon,
+                            color: AppColors.inputIcon,
+                            size: iconSize,
+                          ),
+                        )
                       : null),
               contentPadding: EdgeInsets.symmetric(
                 vertical: verticalPadding,
                 horizontal: horizontalPadding,
               ),
               border: OutlineInputBorder(
-                  borderRadius: effectiveBorderRadius,
-                  borderSide: borderSide),
+                borderRadius: effectiveBorderRadius,
+                borderSide: borderSide,
+              ),
               enabledBorder: OutlineInputBorder(
-                  borderRadius: effectiveBorderRadius,
-                  borderSide: borderSide),
+                borderRadius: effectiveBorderRadius,
+                borderSide: borderSide,
+              ),
               focusedBorder: OutlineInputBorder(
-                  borderRadius: effectiveBorderRadius,
-                  borderSide: borderSide),
+                borderRadius: effectiveBorderRadius,
+                borderSide: borderSide,
+              ),
             ),
           ),
         ),

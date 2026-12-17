@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/feature/pull_to_refresh.dart';
 import '../../../core/util/screen_size.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/util/app_date.dart';
@@ -20,98 +21,104 @@ class _LegalDocumentView extends StatelessWidget {
     required this.title,
     this.lastUpdated,
     required this.sections,
+    required this.onRefresh,
   });
 
   final String title;
   final String? lastUpdated;
   final List<_DocumentSection> sections;
+  final Future<void> Function() onRefresh;
 
   @override
   Widget build(BuildContext context) {
     return MoreSubpageScaffold(
       title: title,
-      body: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          context.pagePadding,
-          context.h(8),
-          context.pagePadding,
-          context.h(28),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (lastUpdated != null) ...[
-              Text(
-                lastUpdated!,
-                style: TextStyle(
-                  fontFamily: 'Georgia',
-                  fontSize: context.sp(13.5),
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              SizedBox(height: context.h(18)),
-            ],
-            for (final section in sections) ...[
-              if (section.heading != null) ...[
+      body: PullToRefresh(
+        onRefresh: onRefresh,
+        child: SingleChildScrollView(
+          physics: PullToRefresh.physics,
+          padding: EdgeInsets.fromLTRB(
+            context.pagePadding,
+            context.h(8),
+            context.pagePadding,
+            context.h(28),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (lastUpdated != null) ...[
                 Text(
-                  section.heading!,
-                  style: TextStyle(
-                    fontFamily: 'Georgia',
-                    fontSize: context.sp(14.5),
-                    fontWeight: FontWeight.w700,
-                    fontStyle: FontStyle.italic,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                SizedBox(height: context.h(8)),
-              ],
-              if (section.body != null) ...[
-                Text(
-                  section.body!,
+                  lastUpdated!,
                   style: TextStyle(
                     fontFamily: 'Georgia',
                     fontSize: context.sp(13.5),
                     color: AppColors.textPrimary,
-                    height: 1.5,
                   ),
                 ),
-                SizedBox(height: context.h(16)),
+                SizedBox(height: context.h(18)),
               ],
-              if (section.bullets.isNotEmpty) ...[
-                for (final bullet in section.bullets)
-                  Padding(
-                    padding: EdgeInsets.only(
-                      left: context.w(10),
-                      bottom: context.h(4),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '•  ',
-                          style: TextStyle(
-                            fontSize: context.sp(14),
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        Expanded(
-                          child: Text(
-                            bullet,
-                            style: TextStyle(
-                              fontFamily: 'Georgia',
-                              fontSize: context.sp(13.5),
-                              color: AppColors.textPrimary,
-                              height: 1.45,
-                            ),
-                          ),
-                        ),
-                      ],
+              for (final section in sections) ...[
+                if (section.heading != null) ...[
+                  Text(
+                    section.heading!,
+                    style: TextStyle(
+                      fontFamily: 'Georgia',
+                      fontSize: context.sp(14.5),
+                      fontWeight: FontWeight.w700,
+                      fontStyle: FontStyle.italic,
+                      color: AppColors.textPrimary,
                     ),
                   ),
-                SizedBox(height: context.h(14)),
+                  SizedBox(height: context.h(8)),
+                ],
+                if (section.body != null) ...[
+                  Text(
+                    section.body!,
+                    style: TextStyle(
+                      fontFamily: 'Georgia',
+                      fontSize: context.sp(13.5),
+                      color: AppColors.textPrimary,
+                      height: 1.5,
+                    ),
+                  ),
+                  SizedBox(height: context.h(16)),
+                ],
+                if (section.bullets.isNotEmpty) ...[
+                  for (final bullet in section.bullets)
+                    Padding(
+                      padding: EdgeInsets.only(
+                        left: context.w(10),
+                        bottom: context.h(4),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '•  ',
+                            style: TextStyle(
+                              fontSize: context.sp(14),
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          Expanded(
+                            child: Text(
+                              bullet,
+                              style: TextStyle(
+                                fontFamily: 'Georgia',
+                                fontSize: context.sp(13.5),
+                                color: AppColors.textPrimary,
+                                height: 1.45,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  SizedBox(height: context.h(14)),
+                ],
               ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -158,13 +165,15 @@ class _RemoteLegalPage extends GetView<MoreController> {
 
   @override
   Widget build(BuildContext context) {
+    Future<void> refresh() => controller.loadPage(slug);
     return Obx(() {
       final page = controller.pages[slug];
       if (page == null) {
         final failed = controller.failedPages.contains(slug);
         return MoreSubpageScaffold(
           title: title,
-          body: Center(
+          body: PullToRefresh.centered(
+            onRefresh: refresh,
             child: failed
                 ? TextButton(
                     onPressed: () => controller.loadPage(slug),
@@ -183,6 +192,7 @@ class _RemoteLegalPage extends GetView<MoreController> {
             ? 'Last Updated: ${AppDate.long(updated.toLocal())}'
             : null,
         sections: _parseBody(page.body),
+        onRefresh: refresh,
       );
     });
   }

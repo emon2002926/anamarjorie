@@ -59,8 +59,8 @@ class AppText extends StatelessWidget {
     this.fontFamily,
     this.googleFontFamily,
     this.style,
-  })  : _displayConfig = null,
-        _bodyConfig = null;
+  }) : _displayConfig = null,
+       _bodyConfig = null;
 
   // Private constructor used by named factories.
   const AppText._internal({
@@ -72,8 +72,21 @@ class AppText extends StatelessWidget {
     this.textAlign,
     _DisplayConfig? displayConfig,
     _BodyConfig? bodyConfig,
-  })  : fontSize = 16, color = null, fontWeight = FontWeight.w400, height = null, decoration = null, decorationColor = null, translate = false, frosted = false, letterSpacing = null, useResponsiveFontSize = true, fontFamily = null, googleFontFamily = null, style = null, _displayConfig = displayConfig,
-        _bodyConfig = bodyConfig;
+  }) : fontSize = 16,
+       color = null,
+       fontWeight = FontWeight.w400,
+       height = null,
+       decoration = null,
+       decorationColor = null,
+       translate = false,
+       frosted = false,
+       letterSpacing = null,
+       useResponsiveFontSize = true,
+       fontFamily = null,
+       googleFontFamily = null,
+       style = null,
+       _displayConfig = displayConfig,
+       _bodyConfig = bodyConfig;
 
   // ─── Named constructors ───────────────────────────────────────────────────
 
@@ -158,6 +171,7 @@ class AppText extends StatelessWidget {
   final bool frosted;
   final double? letterSpacing;
   final bool useResponsiveFontSize;
+
   /// Bundled font family name, e.g. `AppFonts.outfit`.
   final String? fontFamily;
   final TextStyle Function({TextStyle? textStyle})? googleFontFamily;
@@ -237,7 +251,6 @@ class AppText extends StatelessWidget {
       letterSpacing: letterSpacing,
     );
   }
-
 
   @override
   Widget build(BuildContext context) {

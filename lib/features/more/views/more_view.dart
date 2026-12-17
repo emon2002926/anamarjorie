@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/feature/pull_to_refresh.dart';
 import '../../../routes/app_routes.dart';
 import '../../../core/util/screen_size.dart';
 import '../../../core/constants/app_colors.dart';
@@ -19,128 +20,130 @@ class MoreView extends GetView<MoreController> {
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: context.maxContentWidth),
-          child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(
-              context.pagePadding,
-              context.h(12),
-              context.pagePadding,
-              context.h(28),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'More',
-                  style: TextStyle(
-                    fontFamily: 'Georgia',
-                    fontSize: context.sp(20),
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+          child: PullToRefresh(
+            onRefresh: controller.loadProfile,
+            child: SingleChildScrollView(
+              physics: PullToRefresh.physics,
+              padding: EdgeInsets.fromLTRB(
+                context.pagePadding,
+                context.h(12),
+                context.pagePadding,
+                context.h(28),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'More',
+                    style: TextStyle(
+                      fontFamily: 'Georgia',
+                      fontSize: context.sp(20),
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
-                ),
-                SizedBox(height: context.h(16)),
-                _ProfileHeaderCard(controller: controller),
-                SizedBox(height: context.h(16)),
-                _SectionCard(
-                  title: 'Profile',
-                  children: [
-                    _MoreTile(
-                      icon: Icons.person_outline_rounded,
-                      title: 'Personal Details',
-                      subtitle: 'Name, email and profile information',
-                      onTap: () {
-                        controller.prepareProfileForm();
-                        Get.toNamed(AppRoutes.profileUpdate);
-                      },
-                    ),
-                    SizedBox(height: context.h(10)),
-                    _MoreTile(
-                      icon: Icons.public_rounded,
-                      title: 'Change Region',
-                      subtitle: 'Choose the region for your daily pages',
-                      onTap: () {
-                        controller.loadRegions();
-                        Get.toNamed(AppRoutes.selectContinental);
-                      },
-                    ),
-                    SizedBox(height: context.h(10)),
-                    _MoreTile(
-                      icon: Icons.person_outline_rounded,
-                      title: 'Children',
-                      subtitle: 'Enter your children name',
-                      onTap: () => Get.toNamed(AppRoutes.yourChildren),
-                    ),
-                  ],
-                ),
-                SizedBox(height: context.h(16)),
-                _SectionCard(
-                  title: 'Account',
-                  children: [
-                    _MoreTile(
-                      icon: Icons.sync_rounded,
-                      title: 'Change Password',
-                      subtitle: 'Update your sign-in password',
-                      onTap: () => Get.toNamed(AppRoutes.changePassword),
-                    ),
-                    SizedBox(height: context.h(10)),
-                    _MoreTile(
-                      icon: Icons.delete_outline_rounded,
-                      title: 'Delete Account',
-                      subtitle: 'Permanently remove your account',
-                      onTap: controller.confirmDeleteAccount,
-                    ),
-                  ],
-                ),
-                SizedBox(height: context.h(16)),
-                _SectionCard(
-                  title: 'More',
-                  children: [
-                    _NotificationTile(controller: controller),
-                    SizedBox(height: context.h(10)),
-                    _MoreTile(
-                      icon: Icons.description_outlined,
-                      title: 'About Us',
-                      subtitle: 'Discover our story and mission.',
-                      onTap: () {
-                        controller.loadPage(AboutUsView.slug);
-                        Get.toNamed(AppRoutes.aboutUs);
-                      },
-                    ),
-                    SizedBox(height: context.h(10)),
-                    _MoreTile(
-                      icon: Icons.assignment_outlined,
-                      title: 'Terms & Conditions',
-                      subtitle: 'The rules for using the app',
-                      onTap: () {
-                        controller.loadPage(TermsConditionsView.slug);
-                        Get.toNamed(AppRoutes.termsConditions);
-                      },
-                    ),
-                    SizedBox(height: context.h(10)),
-                    _MoreTile(
-                      icon: Icons.privacy_tip_outlined,
-                      title: 'Privacy Policy',
-                      subtitle: 'How we protect your memories',
-                      onTap: () {
-                        controller.loadPage(PrivacyPolicyView.slug);
-                        Get.toNamed(AppRoutes.privacyPolicy);
-                      },
-                    ),
-                    SizedBox(height: context.h(10)),
-                    _MoreTile(
-                      icon: Icons.help_outline_rounded,
-                      title: "Faq's",
-                      subtitle: 'Answers to common questions',
-                      onTap: () {
-                        controller.loadFaqs();
-                        Get.toNamed(AppRoutes.faqs);
-                      },
-                    ),
-                  ],
-                ),
-                SizedBox(height: context.h(16)),
-                _LogoutButton(onTap: controller.logOut),
-              ],
+                  SizedBox(height: context.h(16)),
+                  _ProfileHeaderCard(controller: controller),
+                  SizedBox(height: context.h(16)),
+                  _SectionCard(
+                    title: 'Profile',
+                    children: [
+                      _MoreTile(
+                        icon: Icons.person_outline_rounded,
+                        title: 'Personal Details',
+                        subtitle: 'Name, email and profile information',
+                        onTap: () {
+                          controller.prepareProfileForm();
+                          Get.toNamed(AppRoutes.profileUpdate);
+                        },
+                      ),
+                      SizedBox(height: context.h(10)),
+                      _MoreTile(
+                        icon: Icons.public_rounded,
+                        title: 'Change Region',
+                        subtitle: 'Choose the region for your daily pages',
+                        onTap: () {
+                          controller.loadRegions();
+                          Get.toNamed(AppRoutes.selectContinental);
+                        },
+                      ),
+                      SizedBox(height: context.h(10)),
+                      _MoreTile(
+                        icon: Icons.person_outline_rounded,
+                        title: 'Children',
+                        subtitle: 'Enter your children name',
+                        onTap: () => Get.toNamed(AppRoutes.yourChildren),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: context.h(16)),
+                  _SectionCard(
+                    title: 'Account',
+                    children: [
+                      _MoreTile(
+                        icon: Icons.sync_rounded,
+                        title: 'Change Password',
+                        subtitle: 'Update your sign-in password',
+                        onTap: () => Get.toNamed(AppRoutes.changePassword),
+                      ),
+                      SizedBox(height: context.h(10)),
+                      _MoreTile(
+                        icon: Icons.delete_outline_rounded,
+                        title: 'Delete Account',
+                        subtitle: 'Permanently remove your account',
+                        onTap: controller.confirmDeleteAccount,
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: context.h(16)),
+                  _SectionCard(
+                    title: 'More',
+                    children: [
+                      _MoreTile(
+                        icon: Icons.description_outlined,
+                        title: 'About Us',
+                        subtitle: 'Discover our story and mission.',
+                        onTap: () {
+                          controller.loadPage(AboutUsView.slug);
+                          Get.toNamed(AppRoutes.aboutUs);
+                        },
+                      ),
+                      SizedBox(height: context.h(10)),
+                      _MoreTile(
+                        icon: Icons.assignment_outlined,
+                        title: 'Terms & Conditions',
+                        subtitle: 'The rules for using the app',
+                        onTap: () {
+                          controller.loadPage(TermsConditionsView.slug);
+                          Get.toNamed(AppRoutes.termsConditions);
+                        },
+                      ),
+                      SizedBox(height: context.h(10)),
+                      _MoreTile(
+                        icon: Icons.privacy_tip_outlined,
+                        title: 'Privacy Policy',
+                        subtitle: 'How we protect your memories',
+                        onTap: () {
+                          controller.loadPage(PrivacyPolicyView.slug);
+                          Get.toNamed(AppRoutes.privacyPolicy);
+                        },
+                      ),
+                      SizedBox(height: context.h(10)),
+                      _MoreTile(
+                        icon: Icons.help_outline_rounded,
+                        title: "Faq's",
+                        subtitle: 'Answers to common questions',
+                        onTap: () {
+                          controller.loadFaqs();
+                          Get.toNamed(AppRoutes.faqs);
+                        },
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: context.h(16)),
+                  _LogoutButton(onTap: controller.logOut),
+                ],
+              ),
             ),
           ),
         ),
@@ -348,72 +351,6 @@ class _MoreTile extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _NotificationTile extends StatelessWidget {
-  const _NotificationTile({required this.controller});
-
-  final MoreController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: context.w(12),
-        vertical: context.h(10),
-      ),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF9F7F4),
-        borderRadius: BorderRadius.circular(context.w(12)),
-      ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: context.w(18),
-            backgroundColor: const Color(0xFFEDEAE3),
-            child: Icon(
-              Icons.notifications_none_rounded,
-              size: context.sp(18),
-              color: AppColors.primary,
-            ),
-          ),
-          SizedBox(width: context.w(12)),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Notification Preferences',
-                  style: TextStyle(
-                    fontFamily: 'Georgia',
-                    fontSize: context.sp(13.5),
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                SizedBox(height: context.h(2)),
-                Text(
-                  'Daily reminder to write your page',
-                  style: TextStyle(
-                    fontFamily: 'Georgia',
-                    fontSize: context.sp(11.5),
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Obx(
-            () => Switch(
-              value: controller.notificationsEnabled.value,
-              onChanged: controller.toggleNotifications,
-              activeThumbColor: AppColors.primary,
-            ),
-          ),
-        ],
       ),
     );
   }

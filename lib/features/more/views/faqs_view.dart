@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/feature/pull_to_refresh.dart';
 import '../../../core/util/screen_size.dart';
 import '../../../core/constants/app_colors.dart';
 import '../controllers/more_controller.dart';
@@ -16,13 +17,16 @@ class FaqsView extends GetView<MoreController> {
     return MoreSubpageScaffold(
       title: "FAQ's",
       body: Obx(() {
+        Future<void> refresh() => controller.loadFaqs(force: true);
         if (controller.isLoadingFaqs.value && controller.faqs.isEmpty) {
-          return const Center(
-            child: CircularProgressIndicator(color: AppColors.primary),
+          return PullToRefresh.centered(
+            onRefresh: refresh,
+            child: const CircularProgressIndicator(color: AppColors.primary),
           );
         }
         if (controller.faqs.isEmpty) {
-          return Center(
+          return PullToRefresh.centered(
+            onRefresh: refresh,
             child: Text(
               'No questions yet.',
               style: TextStyle(
@@ -33,75 +37,79 @@ class FaqsView extends GetView<MoreController> {
             ),
           );
         }
-        return ListView.separated(
-          padding: EdgeInsets.fromLTRB(
-            context.pagePadding,
-            context.h(12),
-            context.pagePadding,
-            context.h(28),
-          ),
-          itemCount: controller.faqs.length,
-          separatorBuilder: (_, _) => SizedBox(height: context.h(12)),
-          itemBuilder: (context, index) {
-            final item = controller.faqs[index];
-            return Obx(() {
-              final expanded = item.isExpanded.value;
-              return Material(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(radius),
-                child: InkWell(
-                  onTap: () => controller.toggleFaq(index),
+        return PullToRefresh(
+          onRefresh: refresh,
+          child: ListView.separated(
+            physics: PullToRefresh.physics,
+            padding: EdgeInsets.fromLTRB(
+              context.pagePadding,
+              context.h(12),
+              context.pagePadding,
+              context.h(28),
+            ),
+            itemCount: controller.faqs.length,
+            separatorBuilder: (_, _) => SizedBox(height: context.h(12)),
+            itemBuilder: (context, index) {
+              final item = controller.faqs[index];
+              return Obx(() {
+                final expanded = item.isExpanded.value;
+                return Material(
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(radius),
-                  child: Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: context.w(16),
-                      vertical: context.h(16),
-                    ),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(radius),
-                      border: Border.all(color: AppColors.cardBorder),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                item.question,
-                                style: TextStyle(
-                                  fontFamily: 'Georgia',
-                                  fontSize: context.sp(14.5),
-                                  color: AppColors.textPrimary,
+                  child: InkWell(
+                    onTap: () => controller.toggleFaq(index),
+                    borderRadius: BorderRadius.circular(radius),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: context.w(16),
+                        vertical: context.h(16),
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(radius),
+                        border: Border.all(color: AppColors.cardBorder),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  item.question,
+                                  style: TextStyle(
+                                    fontFamily: 'Georgia',
+                                    fontSize: context.sp(14.5),
+                                    color: AppColors.textPrimary,
+                                  ),
                                 ),
                               ),
-                            ),
-                            Icon(
-                              expanded ? Icons.remove : Icons.add,
-                              size: context.sp(20),
-                              color: AppColors.textPrimary,
+                              Icon(
+                                expanded ? Icons.remove : Icons.add,
+                                size: context.sp(20),
+                                color: AppColors.textPrimary,
+                              ),
+                            ],
+                          ),
+                          if (expanded) ...[
+                            SizedBox(height: context.h(10)),
+                            Text(
+                              item.answer,
+                              style: TextStyle(
+                                fontFamily: 'Georgia',
+                                fontSize: context.sp(13),
+                                color: AppColors.textSecondary,
+                                height: 1.45,
+                              ),
                             ),
                           ],
-                        ),
-                        if (expanded) ...[
-                          SizedBox(height: context.h(10)),
-                          Text(
-                            item.answer,
-                            style: TextStyle(
-                              fontFamily: 'Georgia',
-                              fontSize: context.sp(13),
-                              color: AppColors.textSecondary,
-                              height: 1.45,
-                            ),
-                          ),
                         ],
-                      ],
+                      ),
                     ),
                   ),
-                ),
-              );
-            });
-          },
+                );
+              });
+            },
+          ),
         );
       }),
     );

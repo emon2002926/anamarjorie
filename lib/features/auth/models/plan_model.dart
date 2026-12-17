@@ -13,16 +13,17 @@ class PlanModel {
   });
 
   factory PlanModel.fromJson(Map<String, dynamic> json) => PlanModel(
-        id: json['id'] as String? ?? 'Free',
-        name: json['name'] as String? ?? 'Free',
-        price: (json['price'] as num?)?.toDouble() ?? 0,
-        currency: json['currency'] as String? ?? 'USD',
-        interval: json['interval'] as String?,
-        features: (json['features'] as List?)?.whereType<String>().toList() ?? const [],
-        maxPhotos: (json['max_photos'] as num?)?.toInt() ?? 1,
-        maxVideos: (json['max_videos'] as num?)?.toInt() ?? 0,
-        ownBackgrounds: json['own_backgrounds'] as bool? ?? false,
-      );
+    id: json['id'] as String? ?? 'Free',
+    name: json['name'] as String? ?? 'Free',
+    price: (json['price'] as num?)?.toDouble() ?? 0,
+    currency: json['currency'] as String? ?? 'USD',
+    interval: json['interval'] as String?,
+    features:
+        (json['features'] as List?)?.whereType<String>().toList() ?? const [],
+    maxPhotos: (json['max_photos'] as num?)?.toInt() ?? 1,
+    maxVideos: (json['max_videos'] as num?)?.toInt() ?? 0,
+    ownBackgrounds: json['own_backgrounds'] as bool? ?? false,
+  );
 
   static const free = PlanModel(id: 'Free', name: 'Free', price: 0);
 

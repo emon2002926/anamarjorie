@@ -27,10 +27,7 @@ class AppPrimaryButton extends StatelessWidget {
           gradient: const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              AppColors.primaryLight,
-              AppColors.primaryDark,
-            ],
+            colors: [AppColors.primaryLight, AppColors.primaryDark],
           ),
           boxShadow: [
             BoxShadow(

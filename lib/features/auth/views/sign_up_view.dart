@@ -87,7 +87,7 @@ class SignUpView extends GetView<AuthController> {
                 ),
               ),
               GestureDetector(
-                onTap: Get.back,
+                onTap: controller.backToSignIn,
                 child: Text(
                   'Sign In',
                   style: TextStyle(

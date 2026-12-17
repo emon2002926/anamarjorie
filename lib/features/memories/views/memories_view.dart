@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/util/screen_size.dart';
+import '../../../core/widgets/image/user_avatar.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../core/util/app_date.dart';
 import '../../base_screen/controllers/base_screen_controller.dart';
 import '../controllers/memories_controller.dart';
 import '../widgets/memory_card.dart';
+import '../widgets/mini_calendar.dart';
 
 /// Stateless Memories tab view matching the Memories design.
 class MemoriesView extends GetView<MemoriesController> {
@@ -67,23 +68,7 @@ class MemoriesView extends GetView<MemoriesController> {
                             color: AppColors.textPrimary,
                           ),
                         ),
-                        CircleAvatar(
-                          radius: avatarSize / 2,
-                          backgroundColor: AppColors.iconSurface,
-                          child: ClipOval(
-                            child: Image.asset(
-                              'assets/avatar.png',
-                              width: avatarSize,
-                              height: avatarSize,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => Icon(
-                                Icons.person_rounded,
-                                size: context.sp(22),
-                                color: AppColors.primary,
-                              ),
-                            ),
-                          ),
-                        ),
+                        UserAvatar(size: avatarSize),
                       ],
                     ),
                   ],
@@ -102,44 +87,78 @@ class MemoriesView extends GetView<MemoriesController> {
                 ),
               ),
               Expanded(
-                child: Obx(() {
-                  if (controller.memories.isEmpty) {
-                    return _EmptyMemories(
-                      isLoading: controller.isLoading.value,
-                      failed: controller.loadFailed.value,
-                      onRetry: controller.loadMonth,
-                      onCreate: () => controller.openMemoryDetail(),
-                    );
-                  }
-                  return RefreshIndicator(
-                    color: AppColors.primary,
-                    onRefresh: controller.loadMonth,
-                    child: GridView.builder(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: EdgeInsets.fromLTRB(
-                        context.pagePadding,
-                        context.h(4),
-                        context.pagePadding,
-                        context.h(24),
+                child: RefreshIndicator(
+                  color: AppColors.primary,
+                  onRefresh: controller.loadMonth,
+                  child: CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: Obx(
+                          () => AnimatedSize(
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOut,
+                            alignment: Alignment.topCenter,
+                            child: controller.calendarOpen.value
+                                ? Padding(
+                                    padding: EdgeInsets.fromLTRB(
+                                      context.pagePadding,
+                                      context.h(4),
+                                      context.pagePadding,
+                                      context.h(12),
+                                    ),
+                                    child: MiniCalendar(controller: controller),
+                                  )
+                                : const SizedBox(width: double.infinity),
+                          ),
+                        ),
                       ),
-                      itemCount: controller.memories.length,
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: crossAxisCount,
-                        mainAxisSpacing: context.h(14),
-                        crossAxisSpacing: context.w(14),
-                        childAspectRatio: 0.84,
-                      ),
-                      itemBuilder: (context, index) {
-                        final entry = controller.memories[index];
-                        return GestureDetector(
-                          onTap: () =>
-                              controller.openMemoryDetail(entry: entry),
-                          child: MemoryCard(entry: entry),
+                      Obx(() {
+                        if (controller.memories.isEmpty) {
+                          return SliverFillRemaining(
+                            hasScrollBody: false,
+                            child: _EmptyMemories(
+                              isLoading: controller.isLoading.value,
+                              failed: controller.loadFailed.value,
+                              onRetry: controller.loadMonth,
+                              onCreate: () => controller.openMemoryDetail(),
+                            ),
+                          );
+                        }
+                        return SliverPadding(
+                          padding: EdgeInsets.fromLTRB(
+                            context.pagePadding,
+                            context.h(4),
+                            context.pagePadding,
+                            context.h(24),
+                          ),
+                          sliver: SliverGrid.builder(
+                            itemCount: controller.memories.length,
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: crossAxisCount,
+                                  mainAxisSpacing: context.h(14),
+                                  crossAxisSpacing: context.w(14),
+                                  childAspectRatio: 0.84,
+                                ),
+                            itemBuilder: (context, index) {
+                              final entry = controller.memories[index];
+                              return GestureDetector(
+                                onTap: () =>
+                                    controller.openMemoryDetail(entry: entry),
+                                child: MemoryCard(
+                                  entry: entry,
+                                  onFavoriteTap: () =>
+                                      controller.toggleFavorite(entry),
+                                ),
+                              );
+                            },
+                          ),
                         );
-                      },
-                    ),
-                  );
-                }),
+                      }),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
@@ -149,7 +168,7 @@ class MemoriesView extends GetView<MemoriesController> {
   }
 }
 
-/// "December 2026 ▾" — opens a menu of months to jump to.
+/// "December 2026 ▾" — expands / collapses the calendar under it.
 class _MonthDropdown extends StatelessWidget {
   const _MonthDropdown({required this.controller});
 
@@ -162,61 +181,31 @@ class _MonthDropdown extends StatelessWidget {
       fontSize: context.sp(14),
       color: AppColors.textSecondary,
     );
-    return Obx(() {
-      final selected = controller.visibleMonth.value;
-      return PopupMenuButton<DateTime>(
-        tooltip: 'Choose month',
-        position: PopupMenuPosition.under,
-        color: Colors.white,
-        elevation: 4,
-        constraints: BoxConstraints(
-          minWidth: context.w(180),
-          maxHeight: context.h(320),
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(context.w(12)),
-        ),
-        onSelected: controller.loadMonth,
-        itemBuilder: (_) => [
-          for (final m in controller.availableMonths)
-            PopupMenuItem<DateTime>(
-              value: m,
-              height: context.h(40),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      AppDate.monthTitle(m),
-                      style: style.copyWith(
-                        color: m == selected
-                            ? AppColors.primary
-                            : AppColors.textPrimary,
-                        fontWeight:
-                            m == selected ? FontWeight.w600 : FontWeight.w400,
-                      ),
-                    ),
-                  ),
-                  if (m == selected)
-                    Icon(Icons.check_rounded,
-                        size: context.sp(18), color: AppColors.primary),
-                ],
-              ),
-            ),
-        ],
+    return Builder(
+      builder: (anchor) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: controller.calendarOpen.toggle,
         child: Padding(
           padding: EdgeInsets.symmetric(vertical: context.h(4)),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(controller.monthTitle, style: style),
-              SizedBox(width: context.w(2)),
-              Icon(Icons.keyboard_arrow_down_rounded,
-                  size: context.sp(20), color: AppColors.textSecondary),
-            ],
+          child: Obx(
+            () => Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(controller.monthTitle, style: style),
+                SizedBox(width: context.w(2)),
+                Icon(
+                  controller.calendarOpen.value
+                      ? Icons.keyboard_arrow_up_rounded
+                      : Icons.keyboard_arrow_down_rounded,
+                  size: context.sp(20),
+                  color: AppColors.textSecondary,
+                ),
+              ],
+            ),
           ),
         ),
-      );
-    });
+      ),
+    );
   }
 }
 

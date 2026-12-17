@@ -8,9 +8,12 @@ import '../models/day_model.dart';
 /// Grid card for one saved day: its photo, or — when there is no photo —
 /// the diary background with the start of the note. Date along the bottom.
 class MemoryCard extends StatelessWidget {
-  const MemoryCard({super.key, required this.entry});
+  const MemoryCard({super.key, required this.entry, this.onFavoriteTap});
 
   final EntryModel entry;
+
+  /// Tapping the heart; when null the heart is not shown.
+  final VoidCallback? onFavoriteTap;
 
   @override
   Widget build(BuildContext context) {
@@ -38,16 +41,21 @@ class MemoryCard extends StatelessWidget {
               children: [
                 if (!hasPhoto)
                   Expanded(
-                    child: Text(
-                      entry.note,
-                      maxLines: 5,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Georgia',
-                        fontSize: context.sp(13),
-                        fontStyle: FontStyle.italic,
-                        color: AppColors.textPrimary,
-                        height: 1.35,
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        right: onFavoriteTap != null ? context.w(24) : 0,
+                      ),
+                      child: Text(
+                        entry.note,
+                        maxLines: 5,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Georgia',
+                          fontSize: context.sp(13),
+                          fontStyle: FontStyle.italic,
+                          color: AppColors.textPrimary,
+                          height: 1.35,
+                        ),
                       ),
                     ),
                   )
@@ -74,6 +82,31 @@ class MemoryCard extends StatelessWidget {
               ],
             ),
           ),
+          if (onFavoriteTap != null)
+            Positioned(
+              top: context.w(8),
+              right: context.w(8),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onFavoriteTap,
+                child: Container(
+                  padding: EdgeInsets.all(context.w(6)),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    entry.isFavorite
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded,
+                    size: context.sp(18),
+                    color: entry.isFavorite
+                        ? AppColors.error
+                        : AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

@@ -76,11 +76,7 @@ class FeatureAppBar extends StatelessWidget {
 }
 
 class FeatureIconButton extends StatelessWidget {
-  const FeatureIconButton({
-    super.key,
-    required this.icon,
-    required this.onTap,
-  });
+  const FeatureIconButton({super.key, required this.icon, required this.onTap});
 
   final IconData icon;
   final VoidCallback onTap;

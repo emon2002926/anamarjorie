@@ -86,7 +86,8 @@ class AppButton extends StatefulWidget {
                           width: context.w(40),
                           child: const CircularProgressIndicator(
                             valueColor: AlwaysStoppedAnimation(
-                                AppColors.loadingOverlayPurple),
+                              AppColors.loadingOverlayPurple,
+                            ),
                             strokeWidth: 3,
                           ),
                         ),
@@ -140,7 +141,8 @@ class _AppButtonState extends State<AppButton> {
 
     final bool isDisabled = widget.onPressed == null || widget.isLoading;
     final Color baseFill = widget.fillColor ?? AppColors.buttonFillColor;
-    final bool isRoseFill = baseFill == AppColors.buttonFillColor ||
+    final bool isRoseFill =
+        baseFill == AppColors.buttonFillColor ||
         baseFill == AppColors.buttonFillColor ||
         baseFill == AppColors.blue2_50;
     final Color resolvedFill = (!isDisabled && _pressed && isRoseFill)
@@ -201,7 +203,8 @@ class _AppButtonState extends State<AppButton> {
                               width: context.w(20),
                               child: CircularProgressIndicator(
                                 valueColor: AlwaysStoppedAnimation(
-                                    widget.textColor ?? Colors.white),
+                                  widget.textColor ?? Colors.white,
+                                ),
                                 strokeWidth: 2.5,
                               ),
                             ),
@@ -224,24 +227,27 @@ class _AppButtonState extends State<AppButton> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             if (widget.prefixIcon != null) ...[
-                              Icon(widget.prefixIcon,
-                                  color: widget.textColor ?? Colors.white,
-                                  size: resolvedIconSize),
+                              Icon(
+                                widget.prefixIcon,
+                                color: widget.textColor ?? Colors.white,
+                                size: resolvedIconSize,
+                              ),
                               SizedBox(width: context.w(8)),
                             ],
                             AppText(
                               data: widget.buttonText,
                               color: widget.textColor ?? Colors.white,
                               fontSize: widget.fontSize ?? 15,
-                              fontWeight:
-                                  widget.fontWeight ?? FontWeight.w600,
+                              fontWeight: widget.fontWeight ?? FontWeight.w600,
                               useResponsiveFontSize: widget.useResponsiveSize,
                             ),
                             if (widget.suffixIcon != null) ...[
                               SizedBox(width: context.w(8)),
-                              Icon(widget.suffixIcon,
-                                  color: widget.textColor ?? Colors.white,
-                                  size: resolvedIconSize),
+                              Icon(
+                                widget.suffixIcon,
+                                color: widget.textColor ?? Colors.white,
+                                size: resolvedIconSize,
+                              ),
                             ],
                           ],
                         ),

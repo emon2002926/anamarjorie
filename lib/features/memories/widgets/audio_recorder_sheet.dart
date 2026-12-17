@@ -149,7 +149,9 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
         ),
         decoration: BoxDecoration(
           color: AppColors.background,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(context.w(24))),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(context.w(24)),
+          ),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -207,7 +209,9 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
                   Expanded(
                     child: FilledButton(
                       key: const Key('audio_use'),
-                      style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                      ),
                       onPressed: _use,
                       child: const Text('Add to memory'),
                     ),
@@ -238,7 +242,10 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
               onPressed: _cancel,
               child: Text(
                 'Cancel',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: context.sp(14)),
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: context.sp(14),
+                ),
               ),
             ),
           ],

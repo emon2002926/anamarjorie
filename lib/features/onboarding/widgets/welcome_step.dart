@@ -5,7 +5,7 @@ import '../../../core/util/screen_size.dart';
 import '../../../core/widgets/buttons/app_primary_button.dart';
 import '../controllers/onboarding_controller.dart';
 
-/// First onboarding screen using the full-bleed Welcome1 artwork asset.
+/// The onboarding screen using the full-bleed Welcome1 artwork asset.
 class WelcomeStep extends GetView<OnboardingController> {
   const WelcomeStep({super.key});
 
@@ -14,10 +14,7 @@ class WelcomeStep extends GetView<OnboardingController> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        Image.asset(
-          'assets/Welcome1.png',
-          fit: BoxFit.cover,
-        ),
+        Image.asset('assets/Welcome1.png', fit: BoxFit.cover),
         SafeArea(
           child: Align(
             alignment: Alignment.bottomCenter,
@@ -32,7 +29,7 @@ class WelcomeStep extends GetView<OnboardingController> {
                 ),
                 child: AppPrimaryButton(
                   label: 'GET STARTED',
-                  onPressed: controller.nextPage,
+                  onPressed: controller.finishWelcome,
                 ),
               ),
             ),

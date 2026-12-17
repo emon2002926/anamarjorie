@@ -15,7 +15,6 @@ import 'core/util/storage_service.dart';
 import 'routes/app_pages.dart';
 import 'routes/app_routes.dart';
 
-
 String get baseUrl {
   const fromEnv = String.fromEnvironment('BASE_URL');
   if (fromEnv.isNotEmpty) return fromEnv;
@@ -27,14 +26,17 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await GetStorage.init();
-  Get.put(ApiServices(
-    baseUrl: baseUrl,
-    userAgent: 'DiarioDeMama/1.0',
-    onUnauthorized: () async {
-      await StorageService.logout();
-      if (Get.currentRoute != AppRoutes.signIn) Get.offAllNamed(AppRoutes.signIn);
-    },
-  ));
+  Get.put(
+    ApiServices(
+      baseUrl: baseUrl,
+      userAgent: 'DiarioDeMama/1.0',
+      onUnauthorized: () async {
+        await StorageService.logout();
+        if (Get.currentRoute != AppRoutes.signIn)
+          Get.offAllNamed(AppRoutes.signIn);
+      },
+    ),
+  );
   AppBindings.init();
   runApp(const MyApp());
 }

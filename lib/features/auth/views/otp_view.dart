@@ -18,8 +18,9 @@ class OtpView extends GetView<AuthController> {
     final boxRadius = context.w(8);
     return AuthScaffold(
       title: 'Enter Your OTP',
-      subtitle:
-          "We've sent a verification code to your email. Enter it below to\ncontinue securely.",
+      subtitle: controller.otpForSignUp.value
+          ? "We've sent a verification code to your email. Enter it below to\nfinish creating your account."
+          : "We've sent a verification code to your email. Enter it below to\ncontinue securely.",
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -42,55 +43,67 @@ class OtpView extends GetView<AuthController> {
                   child: SizedBox(
                     width: boxSize,
                     height: boxSize,
-                child: TextField(
-                  controller: controller.otpControllers[index],
-                  focusNode: controller.otpFocusNodes[index],
-                  textAlign: TextAlign.center,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [
-                    LengthLimitingTextInputFormatter(1),
-                    FilteringTextInputFormatter.digitsOnly,
-                  ],
-                  onChanged: (value) =>
-                      controller.onOtpDigitChanged(index, value),
-                  style: TextStyle(
-                    fontFamily: 'Georgia',
-                    fontSize: context.sp(18),
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: '-',
-                    hintStyle: TextStyle(
-                      fontFamily: 'Georgia',
-                      fontSize: context.sp(18),
-                      color: AppColors.textHint,
-                    ),
-                    filled: true,
-                    fillColor: Colors.white,
-                    contentPadding: EdgeInsets.zero,
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(boxRadius),
-                      borderSide: const BorderSide(color: AppColors.border),
-                    ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(boxRadius),
-                        borderSide: const BorderSide(
-                          color: AppColors.primary,
-                          width: 1.5,
+                    child: TextField(
+                      controller: controller.otpControllers[index],
+                      focusNode: controller.otpFocusNodes[index],
+                      textAlign: TextAlign.center,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        LengthLimitingTextInputFormatter(1),
+                        FilteringTextInputFormatter.digitsOnly,
+                      ],
+                      onChanged: (value) =>
+                          controller.onOtpDigitChanged(index, value),
+                      style: TextStyle(
+                        fontFamily: 'Georgia',
+                        fontSize: context.sp(18),
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: '-',
+                        hintStyle: TextStyle(
+                          fontFamily: 'Georgia',
+                          fontSize: context.sp(18),
+                          color: AppColors.textHint,
+                        ),
+                        filled: true,
+                        fillColor: Colors.white,
+                        contentPadding: EdgeInsets.zero,
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(boxRadius),
+                          borderSide: const BorderSide(color: AppColors.border),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(boxRadius),
+                          borderSide: const BorderSide(
+                            color: AppColors.primary,
+                            width: 1.5,
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            );
+              );
             }),
           ),
           SizedBox(height: context.h(28)),
-          AppPrimaryButton(
-            label: 'CONFIRM',
-            onPressed: controller.confirmOtp,
+          AppPrimaryButton(label: 'CONFIRM', onPressed: controller.confirmOtp),
+          SizedBox(height: context.h(18)),
+          Center(
+            child: GestureDetector(
+              onTap: controller.resendOtp,
+              child: Text(
+                'Resend code',
+                style: TextStyle(
+                  fontFamily: 'Georgia',
+                  fontSize: context.sp(14),
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
           ),
         ],
       ),

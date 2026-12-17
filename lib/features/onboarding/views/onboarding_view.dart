@@ -1,29 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../controllers/onboarding_controller.dart';
-import '../widgets/child_name_step.dart';
-import '../widgets/continent_step.dart';
 import '../widgets/welcome_step.dart';
 
-/// Stateless onboarding screen driven by [OnboardingController].
-class OnboardingView extends GetView<OnboardingController> {
+/// First-launch screen: the Welcome artwork. GET STARTED goes to Sign In; the
+/// continent and child-name steps come later, when the user taps Sign Up
+/// (see [SignUpSetupView]).
+class OnboardingView extends StatelessWidget {
   const OnboardingView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return const Scaffold(
       backgroundColor: AppColors.background,
-      body: PageView(
-        controller: controller.pageController,
-        onPageChanged: controller.onPageChanged,
-        children: const [
-          WelcomeStep(),
-          ContinentStep(),
-          ChildNameStep(),
-        ],
-      ),
+      body: WelcomeStep(),
     );
   }
 }

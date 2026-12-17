@@ -4,9 +4,9 @@ class ChildModel {
   const ChildModel({required this.id, required this.name});
 
   factory ChildModel.fromJson(Map<String, dynamic> json) => ChildModel(
-        id: (json['id'] as num?)?.toInt() ?? 0,
-        name: json['name'] as String? ?? '',
-      );
+    id: (json['id'] as num?)?.toInt() ?? 0,
+    name: json['name'] as String? ?? '',
+  );
 
   final int id;
   final String name;
@@ -40,7 +40,8 @@ class UserModel {
       regionName: region?['name'] as String? ?? '',
       notificationsEnabled: json['notifications_enabled'] as bool? ?? false,
       plan: plan == null ? PlanModel.free : PlanModel.fromJson(plan),
-      children: (json['children'] as List?)
+      children:
+          (json['children'] as List?)
               ?.whereType<Map<String, dynamic>>()
               .map(ChildModel.fromJson)
               .toList() ??

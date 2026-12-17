@@ -8,9 +8,7 @@ class NavStrings {
   }
 
   static String get(String key) {
-    return _strings[_currentLangCode]?[key] ??
-        _strings['en']![key] ??
-        key;
+    return _strings[_currentLangCode]?[key] ?? _strings['en']![key] ?? key;
   }
 
   static const Map<String, Map<String, String>> _strings = {

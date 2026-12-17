@@ -28,25 +28,41 @@ class MemoriesApi {
   }
 
   /// Memories saved in [month] (newest first).
-  Future<List<EntryModel>> fetchMonth(DateTime month, {bool silent = true}) async {
-    final res = await _api.get('$_entries?month=${AppDate.month(month)}', silent: silent);
+  Future<List<EntryModel>> fetchMonth(
+    DateTime month, {
+    bool silent = true,
+  }) async {
+    final res = await _api.get(
+      '$_entries?month=${AppDate.month(month)}',
+      silent: silent,
+    );
     return _entryList(res);
   }
 
   /// The most recent memories, across months.
-  Future<List<EntryModel>> fetchRecent({int limit = 4, bool silent = true}) async {
+  Future<List<EntryModel>> fetchRecent({
+    int limit = 4,
+    bool silent = true,
+  }) async {
     final res = await _api.get('$_entries?limit=$limit', silent: silent);
     return _entryList(res);
   }
 
   Future<EntryModel> saveNote(DateTime date, String note) async {
-    final res = await _api.put('$_entries/${AppDate.iso(date)}', body: {'note': note});
+    final res = await _api.put(
+      '$_entries/${AppDate.iso(date)}',
+      body: {'note': note},
+    );
     return EntryModel.fromJson(res.asMap ?? const {});
   }
 
   /// [kind] is photo / video / audio. Plan limits are enforced by the server,
   /// which answers 403 with a message (shown as a snackbar by ApiServices).
-  Future<EntryModel> addMedia(DateTime date, {required String kind, required File file}) async {
+  Future<EntryModel> addMedia(
+    DateTime date, {
+    required String kind,
+    required File file,
+  }) async {
     final res = await _api.postFormData(
       '$_entries/${AppDate.iso(date)}/media',
       fields: {'kind': kind},

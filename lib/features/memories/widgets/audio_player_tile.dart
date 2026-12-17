@@ -12,13 +12,39 @@ final ValueNotifier<int?> _nowPlaying = ValueNotifier<int?>(null);
 
 /// Fixed bar heights (0..1) for the decorative waveform.
 const List<double> _wave = [
-  .35, .6, .45, .8, .5, .3, .7, .95, .55, .4, .75, .6, .35, .85, .5, .3, .65, .9, .45, .7, .4, .55,
+  .35,
+  .6,
+  .45,
+  .8,
+  .5,
+  .3,
+  .7,
+  .95,
+  .55,
+  .4,
+  .75,
+  .6,
+  .35,
+  .85,
+  .5,
+  .3,
+  .65,
+  .9,
+  .45,
+  .7,
+  .4,
+  .55,
 ];
 
 /// A saved voice memory: play / pause, a waveform that fills as it plays,
 /// the duration and a mute toggle.
 class AudioPlayerTile extends StatefulWidget {
-  const AudioPlayerTile({super.key, required this.id, required this.url, this.onLongPress});
+  const AudioPlayerTile({
+    super.key,
+    required this.id,
+    required this.url,
+    this.onLongPress,
+  });
 
   final int id;
   final String url;
@@ -43,17 +69,32 @@ class _AudioPlayerTileState extends State<AudioPlayerTile> {
   void initState() {
     super.initState();
     _subs
-      ..add(_player.positionStream.listen((p) => mounted ? setState(() => _position = p) : null))
-      ..add(_player.durationStream.listen((d) => mounted ? setState(() => _duration = d) : null))
-      ..add(_player.playerStateStream.listen((state) async {
-        if (!mounted) return;
-        if (state.processingState == ProcessingState.completed) {
-          await _player.pause();
-          await _player.seek(Duration.zero);
-          if (_nowPlaying.value == widget.id) _nowPlaying.value = null;
-        }
-        if (mounted) setState(() => _playing = state.playing && state.processingState != ProcessingState.completed);
-      }));
+      ..add(
+        _player.positionStream.listen(
+          (p) => mounted ? setState(() => _position = p) : null,
+        ),
+      )
+      ..add(
+        _player.durationStream.listen(
+          (d) => mounted ? setState(() => _duration = d) : null,
+        ),
+      )
+      ..add(
+        _player.playerStateStream.listen((state) async {
+          if (!mounted) return;
+          if (state.processingState == ProcessingState.completed) {
+            await _player.pause();
+            await _player.seek(Duration.zero);
+            if (_nowPlaying.value == widget.id) _nowPlaying.value = null;
+          }
+          if (mounted)
+            setState(
+              () => _playing =
+                  state.playing &&
+                  state.processingState != ProcessingState.completed,
+            );
+        }),
+      );
     _nowPlaying.addListener(_onOtherStarted);
   }
 
@@ -111,7 +152,10 @@ class _AudioPlayerTileState extends State<AudioPlayerTile> {
     return GestureDetector(
       onLongPress: widget.onLongPress,
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: context.w(8), vertical: context.h(7)),
+        padding: EdgeInsets.symmetric(
+          horizontal: context.w(8),
+          vertical: context.h(7),
+        ),
         decoration: BoxDecoration(
           color: const Color(0xFFF1EEEC),
           borderRadius: BorderRadius.circular(context.w(22)),
@@ -125,14 +169,22 @@ class _AudioPlayerTileState extends State<AudioPlayerTile> {
               child: Container(
                 width: context.w(32),
                 height: context.w(32),
-                decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.primaryLight),
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.primaryLight,
+                ),
                 child: _loading
                     ? Padding(
                         padding: EdgeInsets.all(context.w(8)),
-                        child: const CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: const CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
                       )
                     : Icon(
-                        _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                        _playing
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
                         color: Colors.white,
                         size: context.sp(20),
                       ),
@@ -147,7 +199,10 @@ class _AudioPlayerTileState extends State<AudioPlayerTile> {
                         alignment: Alignment.centerLeft,
                         child: Text(
                           'Could not play',
-                          style: TextStyle(fontSize: context.sp(11), color: AppColors.error),
+                          style: TextStyle(
+                            fontSize: context.sp(11),
+                            color: AppColors.error,
+                          ),
                         ),
                       )
                     : Row(
@@ -162,7 +217,9 @@ class _AudioPlayerTileState extends State<AudioPlayerTile> {
                                 borderRadius: BorderRadius.circular(1),
                                 color: i / _wave.length < progress
                                     ? AppColors.primary
-                                    : AppColors.textSecondary.withValues(alpha: 0.55),
+                                    : AppColors.textSecondary.withValues(
+                                        alpha: 0.55,
+                                      ),
                               ),
                             ),
                         ],

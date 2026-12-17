@@ -10,7 +10,10 @@ class DailyInspirationApi {
   static const _inspirations = '/inspirations';
 
   /// Daily pages of [month] up to today, newest first.
-  Future<List<DayModel>> fetchMonth(DateTime month, {bool silent = true}) async {
+  Future<List<DayModel>> fetchMonth(
+    DateTime month, {
+    bool silent = true,
+  }) async {
     final res = await _api.get(
       '$_inspirations?month=${AppDate.month(month)}',
       silent: silent,

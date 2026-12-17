@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/util/screen_size.dart';
+import '../../../core/widgets/image/user_avatar.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/image/app_network_image.dart';
 import '../../memories/widgets/memory_card.dart';
@@ -38,7 +39,7 @@ class HomeView extends GetView<HomeController> {
                   Obx(
                     () => _DailyInspirationBanner(
                       quote: controller.todayQuote,
-                      backgroundUrl: controller.todayBackground,
+                      backgroundUrl: controller.todayBanner,
                       dateLabel: controller.todayLabel,
                       onTap: controller.openDailyInspiration,
                     ),
@@ -143,23 +144,7 @@ class _Header extends StatelessWidget {
             ),
           ],
         ),
-        CircleAvatar(
-          radius: avatarSize / 2,
-          backgroundColor: AppColors.iconSurface,
-          child: ClipOval(
-            child: Image.asset(
-              'assets/avatar.png',
-              width: avatarSize,
-              height: avatarSize,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Icon(
-                Icons.person_rounded,
-                size: context.sp(22),
-                color: AppColors.primary,
-              ),
-            ),
-          ),
-        ),
+        UserAvatar(size: avatarSize),
       ],
     );
   }

@@ -6,7 +6,6 @@ import '../../../util/app_log.dart';
 import '../../../util/storage_service.dart';
 import '../../../widgets/snakbar/custom_snackbar.dart';
 
-
 class ApiServices {
   final String baseUrl;
   final http.Client _httpClient;
@@ -24,8 +23,8 @@ class ApiServices {
     http.Client? httpClient,
     String userAgent = 'NiyogJatra/1.0.2',
     this.onUnauthorized,
-  })  : _httpClient = httpClient ?? http.Client(),
-        _userAgent = userAgent;
+  }) : _httpClient = httpClient ?? http.Client(),
+       _userAgent = userAgent;
 
   static const Duration defaultTimeout = Duration(seconds: 15);
 
@@ -45,22 +44,38 @@ class ApiServices {
   List<String> _mimeType(String extension) {
     switch (extension.toLowerCase()) {
       case 'jpg':
-      case 'jpeg': return ['image', 'jpeg'];
-      case 'png':  return ['image', 'png'];
-      case 'webp': return ['image', 'webp'];
-      case 'gif':  return ['image', 'gif'];
-      case 'mp4':  return ['video', 'mp4'];
-      case 'mpeg': return ['video', 'mpeg'];
-      case 'mov':  return ['video', 'quicktime'];
-      case 'webm': return ['video', 'webm'];
-      case 'heic': return ['image', 'heic'];
-      case 'm4v':  return ['video', 'x-m4v'];
-      case '3gp':  return ['video', '3gpp'];
-      case 'm4a':  return ['audio', 'mp4'];
-      case 'aac':  return ['audio', 'aac'];
-      case 'mp3':  return ['audio', 'mpeg'];
-      case 'wav':  return ['audio', 'wav'];
-      default:     return ['application', 'octet-stream'];
+      case 'jpeg':
+        return ['image', 'jpeg'];
+      case 'png':
+        return ['image', 'png'];
+      case 'webp':
+        return ['image', 'webp'];
+      case 'gif':
+        return ['image', 'gif'];
+      case 'mp4':
+        return ['video', 'mp4'];
+      case 'mpeg':
+        return ['video', 'mpeg'];
+      case 'mov':
+        return ['video', 'quicktime'];
+      case 'webm':
+        return ['video', 'webm'];
+      case 'heic':
+        return ['image', 'heic'];
+      case 'm4v':
+        return ['video', 'x-m4v'];
+      case '3gp':
+        return ['video', '3gpp'];
+      case 'm4a':
+        return ['audio', 'mp4'];
+      case 'aac':
+        return ['audio', 'aac'];
+      case 'mp3':
+        return ['audio', 'mpeg'];
+      case 'wav':
+        return ['audio', 'wav'];
+      default:
+        return ['application', 'octet-stream'];
     }
   }
 
@@ -74,7 +89,8 @@ class ApiServices {
     return _execute(
       endpoints: endpoints,
       silent: silent,
-      request: () => _httpClient.get(url, headers: {..._defaultHeader, ...?headers}),
+      request: () =>
+          _httpClient.get(url, headers: {..._defaultHeader, ...?headers}),
     );
   }
 
@@ -97,7 +113,11 @@ class ApiServices {
     );
   }
 
-  Future<ApiResponse> delete(String endpoints, {Map<String, String>? headers, dynamic body}) async {
+  Future<ApiResponse> delete(
+    String endpoints, {
+    Map<String, String>? headers,
+    dynamic body,
+  }) async {
     final url = Uri.parse('$baseUrl$endpoints');
     AppLog.request(endpoints, method: 'DELETE', body: body);
     return _execute(
@@ -110,7 +130,11 @@ class ApiServices {
     );
   }
 
-  Future<ApiResponse> patch(String endpoints, {Map<String, String>? headers, dynamic body}) async {
+  Future<ApiResponse> patch(
+    String endpoints, {
+    Map<String, String>? headers,
+    dynamic body,
+  }) async {
     final url = Uri.parse('$baseUrl$endpoints');
     AppLog.request(endpoints, method: 'PATCH', body: body);
     return _execute(
@@ -123,7 +147,11 @@ class ApiServices {
     );
   }
 
-  Future<ApiResponse> put(String endpoints, {Map<String, String>? headers, dynamic body}) async {
+  Future<ApiResponse> put(
+    String endpoints, {
+    Map<String, String>? headers,
+    dynamic body,
+  }) async {
     final url = Uri.parse('$baseUrl$endpoints');
     AppLog.request(endpoints, method: 'PUT', body: body);
     return _execute(
@@ -137,14 +165,14 @@ class ApiServices {
   }
 
   Future<ApiResponse> postFormData(
-      String endpoints, {
-        Map<String, String>? headers,
-        required Map<String, String> fields,
-        File? imageFile,
-        String imageFieldName = "image",
-        Duration timeout = defaultTimeout,
-        bool silent = false,
-      }) async {
+    String endpoints, {
+    Map<String, String>? headers,
+    required Map<String, String> fields,
+    File? imageFile,
+    String imageFieldName = "image",
+    Duration timeout = defaultTimeout,
+    bool silent = false,
+  }) async {
     final url = Uri.parse('$baseUrl$endpoints');
     AppLog.request(endpoints, method: 'POST [form-data]', body: fields);
     return _execute(
@@ -158,11 +186,13 @@ class ApiServices {
         if (imageFile != null) {
           final ext = imageFile.path.split('.').last;
           final mime = _mimeType(ext);
-          request.files.add(await http.MultipartFile.fromPath(
-            imageFieldName,
-            imageFile.path,
-            contentType: http.MediaType(mime[0], mime[1]),
-          ));
+          request.files.add(
+            await http.MultipartFile.fromPath(
+              imageFieldName,
+              imageFile.path,
+              contentType: http.MediaType(mime[0], mime[1]),
+            ),
+          );
         }
         final streamed = await _httpClient.send(request);
         return http.Response.fromStream(streamed);
@@ -171,12 +201,12 @@ class ApiServices {
   }
 
   Future<ApiResponse> putFormData(
-      String endpoints, {
-        Map<String, String>? headers,
-        required Map<String, String> fields,
-        File? imageFile,
-        String imageFieldName = "image",
-      }) async {
+    String endpoints, {
+    Map<String, String>? headers,
+    required Map<String, String> fields,
+    File? imageFile,
+    String imageFieldName = "image",
+  }) async {
     final url = Uri.parse('$baseUrl$endpoints');
     AppLog.request(endpoints, method: 'PUT [form-data]', body: fields);
     return _execute(
@@ -188,11 +218,13 @@ class ApiServices {
         if (imageFile != null) {
           final ext = imageFile.path.split('.').last;
           final mime = _mimeType(ext);
-          request.files.add(await http.MultipartFile.fromPath(
-            imageFieldName,
-            imageFile.path,
-            contentType: http.MediaType(mime[0], mime[1]),
-          ));
+          request.files.add(
+            await http.MultipartFile.fromPath(
+              imageFieldName,
+              imageFile.path,
+              contentType: http.MediaType(mime[0], mime[1]),
+            ),
+          );
         }
         final streamed = await _httpClient.send(request);
         return http.Response.fromStream(streamed);
@@ -200,15 +232,13 @@ class ApiServices {
     );
   }
 
-
-
   Future<ApiResponse> patchFormData(
-      String endpoints, {
-        Map<String, String>? headers,
-        required Map<String, String> fields,
-        File? imageFile,
-        String imageFieldName = "image",
-      }) async {
+    String endpoints, {
+    Map<String, String>? headers,
+    required Map<String, String> fields,
+    File? imageFile,
+    String imageFieldName = "image",
+  }) async {
     final url = Uri.parse('$baseUrl$endpoints');
     AppLog.request(endpoints, method: 'PATCH [form-data]', body: fields);
     return _execute(
@@ -218,23 +248,21 @@ class ApiServices {
         request.headers.addAll({..._defaultHeader, ...?headers});
         request.fields.addAll(fields);
         if (imageFile != null) {
-          final ext  = imageFile.path.split('.').last;
+          final ext = imageFile.path.split('.').last;
           final mime = _mimeType(ext);
-          request.files.add(await http.MultipartFile.fromPath(
-            imageFieldName,
-            imageFile.path,
-            contentType: http.MediaType(mime[0], mime[1]),
-          ));
+          request.files.add(
+            await http.MultipartFile.fromPath(
+              imageFieldName,
+              imageFile.path,
+              contentType: http.MediaType(mime[0], mime[1]),
+            ),
+          );
         }
         final streamed = await _httpClient.send(request);
         return http.Response.fromStream(streamed);
       },
     );
   }
-
-
-
-
 
   Future<ApiResponse> _execute({
     required String endpoints,
@@ -257,7 +285,9 @@ class ApiServices {
     } on SocketException {
       AppLog.error(endpoints, 'No internet connection');
       if (!silent) {
-        CustomSnackBar.error('No internet connection. Please check your network.');
+        CustomSnackBar.error(
+          'No internet connection. Please check your network.',
+        );
       }
       rethrow;
     } on http.ClientException catch (e) {
@@ -281,7 +311,8 @@ class ApiServices {
     String endpoint, {
     bool silent = false,
   }) {
-    final bool isHttpSuccess = response.statusCode >= 200 && response.statusCode < 300;
+    final bool isHttpSuccess =
+        response.statusCode >= 200 && response.statusCode < 300;
 
     dynamic decoded;
     if (response.body.isNotEmpty) {
@@ -292,10 +323,12 @@ class ApiServices {
       }
     }
 
-    final Map<String, dynamic>? decodedMap =
-        decoded is Map<String, dynamic> ? decoded : null;
+    final Map<String, dynamic>? decodedMap = decoded is Map<String, dynamic>
+        ? decoded
+        : null;
 
-    final bool isServerSuccess = decodedMap != null && decodedMap.containsKey('success')
+    final bool isServerSuccess =
+        decodedMap != null && decodedMap.containsKey('success')
         ? (decodedMap['success'] == true)
         : isHttpSuccess;
 
@@ -304,7 +337,8 @@ class ApiServices {
         : null;
     final String? code = decodedMap?['code']?.toString();
 
-    final dynamic payloadData = decodedMap != null && decodedMap.containsKey('data')
+    final dynamic payloadData =
+        decodedMap != null && decodedMap.containsKey('data')
         ? decodedMap['data']
         : decoded;
 
@@ -320,7 +354,8 @@ class ApiServices {
     }
 
     // --- Error path ---
-    final String errorMessage = message ?? 'Something went wrong. Please try again.';
+    final String errorMessage =
+        message ?? 'Something went wrong. Please try again.';
     AppLog.error(endpoint, response.body, statusCode: response.statusCode);
     if (!silent) CustomSnackBar.error(errorMessage);
 
@@ -360,8 +395,7 @@ class ApiResponse {
       data is Map<String, dynamic> ? data as Map<String, dynamic> : null;
 
   /// Returns [data] as List<dynamic> if it is an array/list, or null otherwise.
-  List<dynamic>? get asList =>
-      data is List ? data as List<dynamic> : null;
+  List<dynamic>? get asList => data is List ? data as List<dynamic> : null;
 
   /// Convenience: pull a key out of map data if data is a Map.
   /// e.g. response.get<String>('token') or response.get<Map<String, dynamic>>('user_info')
@@ -372,7 +406,6 @@ class ApiResponse {
       'ApiResponse(statusCode: $statusCode, isSuccess: $isSuccess, '
       'message: $message, data: $data)';
 }
-
 
 class HttpException implements Exception {
   final String message;

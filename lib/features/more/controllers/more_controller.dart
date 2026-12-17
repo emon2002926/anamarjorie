@@ -11,6 +11,7 @@ import '../../../core/widgets/snakbar/custom_snackbar.dart';
 import '../../../routes/app_routes.dart';
 import '../../auth/data/auth_api.dart';
 import '../../auth/models/plan_model.dart';
+import '../../subscription/controllers/subscription_controller.dart';
 import '../../auth/models/user_model.dart';
 import '../../onboarding/data/onboarding_api.dart';
 import '../../onboarding/models/region_model.dart';
@@ -177,22 +178,15 @@ class MoreController extends GetxController {
     }
   }
 
-  // ── Preferences ─────────────────────────────────────────────────────────
-
-  Future<void> toggleNotifications(bool value) async {
-    notificationsEnabled.value = value;
-    try {
-      await _api.updateProfile(notificationsEnabled: value);
-    } catch (_) {
-      notificationsEnabled.value = !value;
-    }
-  }
-
   // ── Region ──────────────────────────────────────────────────────────────
 
-  Future<void> loadRegions() async {
-    selectedContinent.value = user.value?.regionName ?? selectedContinent.value;
-    if (continents.isNotEmpty) return;
+  Future<void> loadRegions({bool force = false}) async {
+    // A pull-to-refresh keeps whatever region the user has tapped but not saved.
+    if (!force) {
+      selectedContinent.value =
+          user.value?.regionName ?? selectedContinent.value;
+    }
+    if (continents.isNotEmpty && !force) return;
     isLoadingRegions.value = true;
     try {
       continents.assignAll(await _regionsApi.fetchRegions());
@@ -327,7 +321,9 @@ class MoreController extends GetxController {
               decoration: InputDecoration(
                 hintText: 'Password',
                 suffixIcon: IconButton(
-                  icon: Icon(obscure.value ? Icons.visibility_off : Icons.visibility),
+                  icon: Icon(
+                    obscure.value ? Icons.visibility_off : Icons.visibility,
+                  ),
                   onPressed: () => obscure.toggle(),
                 ),
               ),
@@ -371,8 +367,8 @@ class MoreController extends GetxController {
 
   // ── FAQs ────────────────────────────────────────────────────────────────
 
-  Future<void> loadFaqs() async {
-    if (faqs.isNotEmpty) return;
+  Future<void> loadFaqs({bool force = false}) async {
+    if (faqs.isNotEmpty && !force) return;
     isLoadingFaqs.value = true;
     try {
       final items = await _api.fetchFaqs();
@@ -402,8 +398,8 @@ class MoreController extends GetxController {
 
   // ── Plans ───────────────────────────────────────────────────────────────
 
-  Future<void> loadPlans() async {
-    if (plans.isNotEmpty || isLoadingPlans.value) return;
+  Future<void> loadPlans({bool force = false}) async {
+    if ((plans.isNotEmpty && !force) || isLoadingPlans.value) return;
     isLoadingPlans.value = true;
     try {
       plans.assignAll(await _authApi.fetchPlans());
@@ -428,10 +424,22 @@ class MoreController extends GetxController {
     return saving > 0 ? 'Save \$${saving.toStringAsFixed(2)}' : null;
   }
 
-  /// Paid plans unlock after the store release (no payment gateway yet).
-  void selectSubscriptionPlan(PlanModel plan) {
-    if (plan.id == currentPlanId.value) return;
-    CustomSnackBar.info('${plan.name} plan is coming soon.');
+  /// Starts the store purchase for a paid plan.
+  Future<void> selectSubscriptionPlan(PlanModel plan) async {
+    if (plan.id == currentPlanId.value || plan.isFree) return;
+    await Get.find<SubscriptionController>().buy(plan.id);
+  }
+
+  Future<void> restorePurchases() =>
+      Get.find<SubscriptionController>().restore();
+
+  /// Store-localised price when the store knows the plan, else the server price.
+  String planPriceLabel(PlanModel plan) {
+    final storePrice = Get.find<SubscriptionController>().storePrice(plan.id);
+    if (storePrice == null) return plan.priceWithInterval;
+    return plan.interval == null
+        ? storePrice
+        : '$storePrice / ${plan.interval}';
   }
 
   @override

@@ -4,20 +4,18 @@ class AppNavigation {
   AppNavigation._();
 
   static final GlobalKey<NavigatorState> navigatorKey =
-  GlobalKey<NavigatorState>();
+      GlobalKey<NavigatorState>();
 
   static NavigatorState get _navigator => navigatorKey.currentState!;
 
   /// Push using NESTED navigator (keeps bottom navbar visible) ✅
   static Future<T?> push<T>(Widget page, {BuildContext? context}) {
     if (context != null) {
-      return Navigator.of(context).push<T>(
-        MaterialPageRoute(builder: (_) => page),
-      );
+      return Navigator.of(
+        context,
+      ).push<T>(MaterialPageRoute(builder: (_) => page));
     }
-    return _navigator.push<T>(
-      MaterialPageRoute(builder: (_) => page),
-    );
+    return _navigator.push<T>(MaterialPageRoute(builder: (_) => page));
   }
 
   /// Pop using NESTED navigator (keeps bottom navbar visible) ✅
@@ -30,11 +28,14 @@ class AppNavigation {
   }
 
   /// Replace using NESTED navigator ✅
-  static Future<T?> pushReplacement<T, TO>(Widget page, {BuildContext? context}) {
+  static Future<T?> pushReplacement<T, TO>(
+    Widget page, {
+    BuildContext? context,
+  }) {
     if (context != null) {
-      return Navigator.of(context).pushReplacement<T, TO>(
-        MaterialPageRoute(builder: (_) => page),
-      );
+      return Navigator.of(
+        context,
+      ).pushReplacement<T, TO>(MaterialPageRoute(builder: (_) => page));
     }
     return _navigator.pushReplacement<T, TO>(
       MaterialPageRoute(builder: (_) => page),
@@ -45,7 +46,7 @@ class AppNavigation {
   static Future<T?> pushAndClear<T>(Widget page) {
     return _navigator.pushAndRemoveUntil<T>(
       MaterialPageRoute(builder: (_) => page),
-          (route) => false,
+      (route) => false,
     );
   }
 }

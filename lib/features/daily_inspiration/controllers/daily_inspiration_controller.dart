@@ -18,11 +18,11 @@ class DailyInspirationItem {
   }) : isLiked = initialLiked.obs;
 
   factory DailyInspirationItem.fromDay(DayModel day) => DailyInspirationItem(
-        date: day.date,
-        backgroundUrl: day.backgroundUrl,
-        quote: day.quote,
-        initialLiked: day.isFavorite,
-      );
+    date: day.date,
+    backgroundUrl: day.backgroundUrl,
+    quote: day.quote,
+    initialLiked: day.isFavorite,
+  );
 
   final DateTime date;
   final String backgroundUrl;
@@ -35,9 +35,11 @@ class DailyInspirationItem {
 /// Route arguments: `closeLabel` (SKIP / CLOSE) and an optional `date`
 /// (yyyy-MM-dd) to show a single day, e.g. when opened from Favorites.
 class DailyInspirationController extends GetxController {
-  DailyInspirationController({DailyInspirationApi? api, FavoriteApi? favoriteApi})
-      : _api = api ?? DailyInspirationApi(Get.find<ApiServices>()),
-        _favoriteApi = favoriteApi ?? FavoriteApi(Get.find<ApiServices>());
+  DailyInspirationController({
+    DailyInspirationApi? api,
+    FavoriteApi? favoriteApi,
+  }) : _api = api ?? DailyInspirationApi(Get.find<ApiServices>()),
+       _favoriteApi = favoriteApi ?? FavoriteApi(Get.find<ApiServices>());
 
   final DailyInspirationApi _api;
   final FavoriteApi _favoriteApi;
@@ -48,6 +50,7 @@ class DailyInspirationController extends GetxController {
   final RxBool isLoading = false.obs;
 
   late final String closeLabel;
+  DateTime? _singleDay;
 
   @override
   void onInit() {
@@ -55,6 +58,7 @@ class DailyInspirationController extends GetxController {
     final args = Get.arguments as Map<String, dynamic>?;
     closeLabel = (args?['closeLabel'] as String?) ?? 'SKIP';
     final date = AppDate.parse(args?['date']);
+    _singleDay = date;
     final initial = args?['day'];
     if (initial is DayModel) {
       items.assignAll([DailyInspirationItem.fromDay(initial)]);
@@ -62,8 +66,11 @@ class DailyInspirationController extends GetxController {
     _load(singleDay: date);
   }
 
-  Future<void> _load({DateTime? singleDay}) async {
-    if (singleDay != null && items.isNotEmpty) return;
+  /// Pull-to-refresh: reloads the pages from the server.
+  Future<void> refreshItems() => _load(singleDay: _singleDay, force: true);
+
+  Future<void> _load({DateTime? singleDay, bool force = false}) async {
+    if (singleDay != null && items.isNotEmpty && !force) return;
     isLoading.value = true;
     try {
       final days = await _api.fetchMonth(singleDay ?? AppDate.today());
@@ -72,7 +79,7 @@ class DailyInspirationController extends GetxController {
           : days.where((d) => AppDate.sameDay(d.date, singleDay)).toList();
       items.assignAll(pages.map(DailyInspirationItem.fromDay));
     } catch (_) {
-      // Empty state is shown.
+      // Empty state is shown (or the previous pages stay on a refresh).
     } finally {
       isLoading.value = false;
     }

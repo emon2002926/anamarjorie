@@ -20,6 +20,7 @@ import '../features/more/views/select_continental_view.dart';
 import '../features/more/views/subscription_pricing_view.dart';
 import '../features/more/views/your_children_view.dart';
 import '../features/onboarding/views/onboarding_view.dart';
+import '../features/onboarding/views/sign_up_setup_view.dart';
 import 'app_routes.dart';
 
 /// Named GetX pages. Controllers come from [AppBindings.init], not per page.
@@ -31,6 +32,7 @@ abstract final class AppPages {
   static final List<GetPage<dynamic>> pages = [
     GetPage(name: AppRoutes.onboarding, page: () => const OnboardingView()),
     GetPage(name: AppRoutes.signIn, page: () => const SignInView()),
+    GetPage(name: AppRoutes.signUpSetup, page: () => const SignUpSetupView()),
     GetPage(name: AppRoutes.signUp, page: () => const SignUpView()),
     GetPage(
       name: AppRoutes.forgotPassword,
