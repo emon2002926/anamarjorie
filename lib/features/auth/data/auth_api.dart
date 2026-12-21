@@ -1,5 +1,4 @@
 import '../../../core/services/api/services/api_services.dart';
-import '../models/plan_model.dart';
 import '../models/user_model.dart';
 
 class AuthSession {
@@ -31,7 +30,6 @@ class AuthApi {
   static const _forgot = '/auth/forgot-password';
   static const _verifyOtp = '/auth/verify-otp';
   static const _reset = '/auth/reset-password';
-  static const _plans = '/plans';
 
   Future<AuthSession> login({
     required String email,
@@ -99,13 +97,5 @@ class AuthApi {
       body: {'email': email, 'reset_token': resetToken, 'password': password},
     );
     return res.message;
-  }
-
-  Future<List<PlanModel>> fetchPlans({bool silent = true}) async {
-    final res = await _api.get(_plans, silent: silent);
-    return (res.asList ?? const [])
-        .whereType<Map<String, dynamic>>()
-        .map(PlanModel.fromJson)
-        .toList();
   }
 }

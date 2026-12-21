@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: ^3.11.1
@@ -30,19 +30,25 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   get: ^4.7.2
   http: ^1.6.0
+  cached_network_image: ^3.4.1
+  flutter_cache_manager: ^3.4.1
+  crypto: ^3.0.6
+  shimmer: ^3.0.0
   get_storage: ^2.1.1
   google_fonts: ^8.2.0
   image_picker: ^1.2.4
   record: ^7.2.0
   just_audio: ^0.10.6
   path_provider: ^2.1.6
-  in_app_purchase: ^3.3.2
+  visibility_detector: ^0.4.0+2
 
 dev_dependencies:
   flutter_test:

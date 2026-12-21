@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/feature/pull_to_refresh.dart';
+
 import '../../../core/util/screen_size.dart';
 import '../../../core/widgets/image/user_avatar.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/image/app_network_image.dart';
+import '../../../core/constants/strings/home_strings.dart';
 import '../../memories/widgets/memory_card.dart';
 import '../controllers/home_controller.dart';
 
@@ -20,11 +23,10 @@ class HomeView extends GetView<HomeController> {
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: context.maxContentWidth),
-          child: RefreshIndicator(
-            color: AppColors.primary,
+          child: PullToRefresh(
             onRefresh: controller.refreshHome,
             child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
+              physics: PullToRefresh.physics,
               padding: EdgeInsets.fromLTRB(
                 context.pagePadding,
                 context.h(12),
@@ -35,6 +37,19 @@ class HomeView extends GetView<HomeController> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _Header(userName: controller.userName),
+                  Obx(
+                    () =>
+                        (controller.loadFailed.value ||
+                                controller.recentFailed.value) &&
+                            !controller.isLoading.value
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: RefreshError(
+                              onRetry: controller.refreshHome,
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
                   SizedBox(height: context.h(16)),
                   Obx(
                     () => _DailyInspirationBanner(
@@ -46,7 +61,7 @@ class HomeView extends GetView<HomeController> {
                   ),
                   SizedBox(height: context.h(22)),
                   Text(
-                    'My Memories',
+                    HomeStrings.get('my_memories'),
                     style: TextStyle(
                       fontFamily: 'Georgia',
                       fontSize: context.sp(18),
@@ -57,6 +72,15 @@ class HomeView extends GetView<HomeController> {
                   SizedBox(height: context.h(12)),
                   Obx(() {
                     if (controller.memories.isEmpty) {
+                      if (controller.isLoading.value) {
+                        return const Padding(
+                          padding: EdgeInsets.all(24),
+                          child: DiaryLoading(),
+                        );
+                      }
+                      if (controller.recentFailed.value) {
+                        return const SizedBox.shrink();
+                      }
                       return GestureDetector(
                         onTap: controller.onCreateMemory,
                         child: Container(
@@ -68,9 +92,7 @@ class HomeView extends GetView<HomeController> {
                             border: Border.all(color: AppColors.cardBorder),
                           ),
                           child: Text(
-                            controller.isLoading.value
-                                ? 'Loading your memories…'
-                                : 'No memories yet. Tap here to write today\'s page.',
+                            HomeStrings.get('no_memories'),
                             style: TextStyle(
                               fontFamily: 'Georgia',
                               fontSize: context.sp(14),
@@ -119,30 +141,34 @@ class _Header extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Hello,',
-              style: TextStyle(
-                fontFamily: 'Georgia',
-                fontSize: context.sp(13),
-                color: AppColors.textSecondary,
-              ),
-            ),
-            SizedBox(height: context.h(2)),
-            Obx(
-              () => Text(
-                userName.value,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                HomeStrings.get('hello'),
                 style: TextStyle(
                   fontFamily: 'Georgia',
-                  fontSize: context.sp(22),
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textPrimary,
+                  fontSize: context.sp(13),
+                  color: AppColors.textSecondary,
                 ),
               ),
-            ),
-          ],
+              SizedBox(height: context.h(2)),
+              Obx(
+                () => Text(
+                  userName.value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Georgia',
+                    fontSize: context.sp(22),
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         UserAvatar(size: avatarSize),
       ],
@@ -205,7 +231,7 @@ class _DailyInspirationBanner extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Daily Inspiration',
+                    HomeStrings.get('daily_inspiration'),
                     style: TextStyle(
                       fontFamily: 'Georgia',
                       fontSize: context.sp(12),

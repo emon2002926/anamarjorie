@@ -17,6 +17,7 @@ import 'package:anamarjorie/features/auth/controllers/auth_controller.dart';
 import 'package:anamarjorie/features/onboarding/controllers/onboarding_controller.dart';
 import 'package:anamarjorie/main.dart';
 import 'package:anamarjorie/routes/app_routes.dart';
+import 'package:anamarjorie/features/more/views/subscription_pricing_view.dart';
 
 // ── Canned API (same envelope and shapes as the Django /api/v1) ────────────
 
@@ -36,24 +37,6 @@ const _freePlan = {
   'interval': null,
   'features': ['1 photo per day'],
 };
-
-final _plans = [
-  _freePlan,
-  {
-    'id': 'Monthly',
-    'name': 'Monthly',
-    'price': 4.99,
-    'interval': 'month',
-    'features': ['5 photos per day', '1 video per day'],
-  },
-  {
-    'id': 'Yearly',
-    'name': 'Yearly',
-    'price': 49.99,
-    'interval': 'year',
-    'features': ['5 photos per day', '1 video per day'],
-  },
-];
 
 final _user = {
   'id': 1,
@@ -81,8 +64,6 @@ Object? _route(String method, String path) {
   switch ((method, path)) {
     case ('GET', '/regions'):
       return _regions;
-    case ('GET', '/plans'):
-      return _plans;
     case ('POST', '/auth/register/send-code'):
       return <String, dynamic>{};
     case ('POST', '/auth/register'):
@@ -148,6 +129,23 @@ void main() {
     Get.reset();
   });
 
+  testWidgets('Pricing displays static plans without purchase actions', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(430, 932));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      const GetMaterialApp(home: SubscriptionPricingView()),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Subscription & Pricing'), findsOneWidget);
+    expect(find.text('Monthly'), findsOneWidget);
+    expect(find.text('Yearly'), findsOneWidget);
+    expect(find.text('Paid plans are currently unavailable.'), findsOneWidget);
+    expect(find.text('Restore Purchases'), findsNothing);
+  });
+
   testWidgets('Onboarding, auth, home, inspiration, favorites and more', (
     WidgetTester tester,
   ) async {
@@ -201,7 +199,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Create Your Legacy'), findsOneWidget);
 
-    // Sign Up form -> email OTP -> Subscription (plans from GET /plans)
+    // Sign Up form -> email OTP -> Subscription (static plans)
     final signUpFields = find.byType(TextField);
     await tester.enterText(signUpFields.at(0), 'Mama Test');
     await tester.enterText(signUpFields.at(1), 'mama@example.com');
@@ -221,6 +219,7 @@ void main() {
     expect(find.text('Free'), findsWidgets);
     expect(find.text('Monthly'), findsOneWidget);
     expect(find.text('Yearly'), findsOneWidget);
+    expect(find.text('Paid plans are currently unavailable.'), findsOneWidget);
 
     // Back to Sign In (same way the app returns after a reset) -> Home
     Get.find<AuthController>().backToSignIn();
@@ -313,7 +312,7 @@ void main() {
     Get.back();
     await tester.pumpAndSettle();
 
-    // Plan badge -> Subscription & Pricing (plans from GET /plans)
+    // Plan badge -> Subscription & Pricing (static plans)
     final planBadge = find.text('Free').first;
     await tester.ensureVisible(planBadge);
     await tester.pumpAndSettle();
@@ -321,6 +320,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Subscription & Pricing'), findsOneWidget);
     expect(find.text('Yearly'), findsOneWidget);
+    expect(find.text('Paid plans are currently unavailable.'), findsOneWidget);
     expect(find.textContaining('Save'), findsOneWidget);
   });
 }

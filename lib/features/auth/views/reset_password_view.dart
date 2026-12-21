@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/constants/strings/auth_strings.dart';
+
 import '../../../core/util/screen_size.dart';
 import '../../../core/widgets/buttons/app_primary_button.dart';
 import '../../../core/widgets/text/text_field/AppTextFiled.dart';
@@ -14,15 +16,14 @@ class ResetPasswordView extends GetView<AuthController> {
   @override
   Widget build(BuildContext context) {
     return AuthScaffold(
-      title: 'Reset Your Password',
-      subtitle:
-          'Create a new password to keep your personal memories,\nletters, and stories safe.',
+      title: AuthStrings.get('reset_title'),
+      subtitle: AuthStrings.get('reset_subtitle'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Obx(
             () => AppTextField(
-              label: 'Password',
+              label: AuthStrings.get('password'),
               hintText: '********',
               controller: controller.resetPasswordController,
               prefixIcon: Icons.lock_outline_rounded,
@@ -33,7 +34,7 @@ class ResetPasswordView extends GetView<AuthController> {
           SizedBox(height: context.h(18)),
           Obx(
             () => AppTextField(
-              label: 'Re Type Password',
+              label: AuthStrings.get('reset_retype_password'),
               hintText: '********',
               controller: controller.resetConfirmPasswordController,
               prefixIcon: Icons.lock_outline_rounded,
@@ -43,7 +44,7 @@ class ResetPasswordView extends GetView<AuthController> {
           ),
           SizedBox(height: context.h(28)),
           AppPrimaryButton(
-            label: 'CONFIRM',
+            label: AuthStrings.get('reset_confirm'),
             onPressed: controller.confirmResetPassword,
           ),
         ],

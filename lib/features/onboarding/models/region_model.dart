@@ -5,7 +5,10 @@ class RegionModel {
   factory RegionModel.fromJson(Map<String, dynamic> json) => RegionModel(
     id: (json['id'] as num?)?.toInt() ?? 0,
     name: json['name'] as String? ?? '',
-    imageUrl: json['image_url'] as String? ?? '',
+    imageUrl:
+        json['image_thumbnail_url'] as String? ??
+        json['image_url'] as String? ??
+        '',
   );
 
   final int id;
@@ -17,7 +20,7 @@ class RegionModel {
     'europe' => 'assets/eurupe.png',
     'asia' => 'assets/asia.png',
     'africa' => 'assets/africa.png',
-    'america' || 'south america' || 'north america' => 'assets/america.png',
+    'serenity' || 'america' || 'south america' || 'north america' => 'assets/america.png',
     _ => 'assets/appIcon.png',
   };
 }

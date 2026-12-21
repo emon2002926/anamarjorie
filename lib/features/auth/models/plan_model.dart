@@ -1,4 +1,6 @@
-/// A subscription plan (Free / Monthly / Yearly) as served by GET /plans.
+import '../../../core/constants/strings/auth_strings.dart';
+
+/// A subscription plan (Free / Monthly / Yearly).
 class PlanModel {
   const PlanModel({
     required this.id,
@@ -25,7 +27,47 @@ class PlanModel {
     ownBackgrounds: json['own_backgrounds'] as bool? ?? false,
   );
 
-  static const free = PlanModel(id: 'Free', name: 'Free', price: 0);
+  static const free = PlanModel(
+    id: 'Free',
+    name: 'Free',
+    price: 0,
+    features: [
+      'One diary page every day',
+      '1 photo per day',
+      'Daily inspiration from your region',
+    ],
+  );
+
+  static const catalog = [
+    free,
+    PlanModel(
+      id: 'Monthly',
+      name: 'Monthly',
+      price: 4.99,
+      interval: 'month',
+      maxPhotos: 5,
+      maxVideos: 1,
+      ownBackgrounds: true,
+      features: [
+        'Up to 5 photos per day',
+        'Video and audio memories',
+        'Use your own photos as diary backgrounds',
+      ],
+    ),
+    PlanModel(
+      id: 'Yearly',
+      name: 'Yearly',
+      price: 49.99,
+      interval: 'year',
+      maxPhotos: 5,
+      maxVideos: 1,
+      ownBackgrounds: true,
+      features: [
+        'Everything in Monthly',
+        'Two months free compared to monthly',
+      ],
+    ),
+  ];
 
   final String id;
   final String name;
@@ -39,10 +81,48 @@ class PlanModel {
 
   bool get isFree => price <= 0;
 
-  /// "$4.99", or "Free".
-  String get priceLabel => isFree ? 'Free' : '\$${price.toStringAsFixed(2)}';
+  static const _nameKeys = {
+    'Free': 'plan_free',
+    'Monthly': 'plan_monthly',
+    'Yearly': 'plan_yearly',
+  };
 
-  /// "$4.99 / month"
-  String get priceWithInterval =>
-      interval == null ? priceLabel : '$priceLabel / $interval';
+  static const _featureKeys = {
+    'One diary page every day': 'feature_free_1',
+    '1 photo per day': 'feature_free_2',
+    'Daily inspiration from your region': 'feature_free_3',
+    'Up to 5 photos per day': 'feature_monthly_1',
+    'Video and audio memories': 'feature_monthly_2',
+    'Use your own photos as diary backgrounds': 'feature_monthly_3',
+    'Everything in Monthly': 'feature_yearly_1',
+    'Two months free compared to monthly': 'feature_yearly_2',
+  };
+
+  static const _intervalKeys = {
+    'month': 'interval_month',
+    'year': 'interval_year',
+  };
+
+  /// Plan name in the current language (unknown/server names pass through).
+  String get localizedName {
+    final key = _nameKeys[name];
+    return key == null ? name : AuthStrings.get(key);
+  }
+
+  /// Features in the current language (unknown/server text passes through).
+  List<String> get localizedFeatures => [
+    for (final f in features)
+      if (_featureKeys[f] case final key?) AuthStrings.get(key) else f,
+  ];
+
+  /// "$4.99", or "Free" (localized).
+  String get priceLabel =>
+      isFree ? AuthStrings.get('plan_free') : '\$${price.toStringAsFixed(2)}';
+
+  /// "$4.99 / month" (localized).
+  String get priceWithInterval {
+    if (interval == null) return priceLabel;
+    final key = _intervalKeys[interval];
+    return '$priceLabel / ${key == null ? interval : AuthStrings.get(key)}';
+  }
 }

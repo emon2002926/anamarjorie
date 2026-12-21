@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../core/services/api/services/api_services.dart';
 import '../../../core/util/app_date.dart';
+import '../../../core/constants/strings/daily_inspiration_strings.dart';
 import '../../favorite/controllers/favorite_controller.dart';
 import '../../favorite/data/favorite_api.dart';
 import '../../memories/models/day_model.dart';
@@ -51,6 +52,11 @@ class DailyInspirationController extends GetxController {
 
   late final String closeLabel;
   DateTime? _singleDay;
+
+  /// Translated label of the bottom button (looked up at call time).
+  String get closeText => closeLabel == 'CLOSE'
+      ? DailyInspirationStrings.get('close')
+      : DailyInspirationStrings.get('skip');
 
   @override
   void onInit() {

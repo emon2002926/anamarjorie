@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
+import '../../../constants/strings/strings_base.dart';
 import '../../../util/app_log.dart';
 import '../../../util/storage_service.dart';
 import '../../../widgets/snakbar/custom_snackbar.dart';
@@ -33,6 +34,8 @@ class ApiServices {
       "Accept": "application/json",
       "Content-Type": "application/json",
       "User-Agent": _userAgent,
+      // The app language (en / es): the server picks that language's backgrounds.
+      "Accept-Language": StringsBase.code,
     };
     final token = StorageService.accessToken;
     if (token != null && token.isNotEmpty) {

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/constants/strings/auth_strings.dart';
+
 import '../../../routes/app_routes.dart';
 import '../../../core/util/screen_size.dart';
 import '../../../core/constants/app_colors.dart';
@@ -17,15 +19,14 @@ class SignInView extends GetView<AuthController> {
   @override
   Widget build(BuildContext context) {
     return AuthScaffold(
-      title: 'Sign In',
-      subtitle:
-          'Welcome back. Your precious memories and heartfelt stories\nare waiting for you.',
+      title: AuthStrings.get('sign_in_title'),
+      subtitle: AuthStrings.get('sign_in_subtitle'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppTextField(
-            label: 'Email Address',
-            hintText: 'Rhebhek@gmail.com',
+            label: AuthStrings.get('email_address'),
+            hintText: AuthStrings.get('email_hint'),
             controller: controller.signInEmailController,
             prefixIcon: Icons.mail_outline_rounded,
             keyboardType: TextInputType.emailAddress,
@@ -33,7 +34,7 @@ class SignInView extends GetView<AuthController> {
           SizedBox(height: context.h(18)),
           Obx(
             () => AppTextField(
-              label: 'Password',
+              label: AuthStrings.get('password'),
               hintText: '********',
               controller: controller.signInPasswordController,
               prefixIcon: Icons.lock_outline_rounded,
@@ -42,7 +43,7 @@ class SignInView extends GetView<AuthController> {
               trailingLabelWidget: GestureDetector(
                 onTap: () => Get.toNamed(AppRoutes.forgotPassword),
                 child: Text(
-                  'Forgot Password?',
+                  AuthStrings.get('sign_in_forgot_password'),
                   style: TextStyle(
                     fontFamily: 'Georgia',
                     fontSize: context.sp(12.5),
@@ -82,13 +83,16 @@ class SignInView extends GetView<AuthController> {
               ),
             );
           }),
-          AppPrimaryButton(label: 'LOGIN', onPressed: controller.signIn),
+          AppPrimaryButton(
+            label: AuthStrings.get('sign_in_login'),
+            onPressed: controller.signIn,
+          ),
           SizedBox(height: context.h(20)),
           Wrap(
             alignment: WrapAlignment.center,
             children: [
               Text(
-                "Don't have an account? ",
+                AuthStrings.get('sign_in_no_account'),
                 style: TextStyle(
                   fontFamily: 'Georgia',
                   fontSize: context.sp(13.5),
@@ -98,7 +102,7 @@ class SignInView extends GetView<AuthController> {
               GestureDetector(
                 onTap: OnboardingController.startSignUp,
                 child: Text(
-                  'Sign Up',
+                  AuthStrings.get('sign_in_sign_up'),
                   style: TextStyle(
                     fontFamily: 'Georgia',
                     fontSize: context.sp(13.5),

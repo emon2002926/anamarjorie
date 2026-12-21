@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/constants/strings/memories_strings.dart';
+
 import '../../../core/util/screen_size.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/image/app_network_image.dart';
@@ -41,7 +43,7 @@ class MemoryDetailView extends GetView<MemoriesController> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       _TopActionPill(
-                        label: 'SKIP',
+                        label: MemoriesStrings.get('detail_skip'),
                         filled: false,
                         onTap: controller.skip,
                       ),
@@ -75,7 +77,9 @@ class MemoryDetailView extends GetView<MemoriesController> {
                       SizedBox(width: context.w(6)),
                       Obx(
                         () => _TopActionPill(
-                          label: controller.isSaving.value ? 'SAVING' : 'SAVE',
+                          label: controller.isSaving.value
+                              ? MemoriesStrings.get('detail_saving')
+                              : MemoriesStrings.get('detail_save'),
                           filled: true,
                           onTap: controller.saveMemory,
                         ),
@@ -99,7 +103,7 @@ class MemoryDetailView extends GetView<MemoriesController> {
                             style: _noteStyle(context),
                             strutStyle: _noteStrut(context),
                             decoration: InputDecoration(
-                              hintText: 'Type Here...',
+                              hintText: MemoriesStrings.get('detail_hint'),
                               hintStyle: _noteStyle(
                                 context,
                               ).copyWith(color: AppColors.textSecondary),
@@ -287,7 +291,7 @@ class _MediaStrip extends StatelessWidget {
         if (audio.isNotEmpty) ...[
           _SectionCard(
             icon: Icons.graphic_eq_rounded,
-            title: 'Audio',
+            title: MemoriesStrings.get('detail_audio'),
             child: Column(
               children: [
                 for (final item in audio)
@@ -305,7 +309,7 @@ class _MediaStrip extends StatelessWidget {
         if (photos.isNotEmpty) ...[
           _SectionCard(
             icon: Icons.image_outlined,
-            title: 'Photos',
+            title: MemoriesStrings.get('detail_photos'),
             onViewAll: photos.length > _visiblePhotos
                 ? () => _showAllPhotos(context, photos)
                 : null,
@@ -333,7 +337,10 @@ class _MediaStrip extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text('+', style: _hint(context)),
-                          Text('Add Image', style: _hint(context)),
+                          Text(
+                            MemoriesStrings.get('detail_add_image'),
+                            style: _hint(context),
+                          ),
                         ],
                       ),
                     ),
@@ -347,7 +354,7 @@ class _MediaStrip extends StatelessWidget {
         if (videos.isNotEmpty) ...[
           _SectionCard(
             icon: Icons.play_circle_outline_rounded,
-            title: 'Video',
+            title: MemoriesStrings.get('detail_video'),
             child: Column(
               children: [
                 for (final item in videos)
@@ -451,11 +458,31 @@ class _PhotoThumb extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onLongPress: () => onRemove(item),
+      onTap: () => showDialog<void>(
+        context: context,
+        builder: (context) => Dialog.fullscreen(
+          backgroundColor: Colors.black,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              InteractiveViewer(
+                child: AppNetworkImage(url: item.url, fit: BoxFit.contain),
+              ),
+              const SafeArea(
+                child: Align(
+                  alignment: Alignment.topRight,
+                  child: CloseButton(color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
       child: AspectRatio(
         aspectRatio: 0.9,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(context.w(5)),
-          child: AppNetworkImage(url: item.url),
+          child: AppNetworkImage(url: item.previewUrl ?? item.url),
         ),
       ),
     );
@@ -520,7 +547,7 @@ class _SectionCard extends StatelessWidget {
                   GestureDetector(
                     onTap: onViewAll,
                     child: Text(
-                      'View all',
+                      MemoriesStrings.get('detail_view_all'),
                       style: TextStyle(
                         fontFamily: 'Georgia',
                         fontSize: context.sp(11),

@@ -8,6 +8,10 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/image/app_network_image.dart';
 import '../controllers/more_controller.dart';
 import 'legal_info_view.dart';
+import '../../../core/constants/strings/more_strings.dart';
+import '../../../core/constants/strings/common_strings.dart';
+import '../../../core/constants/language_controller.dart';
+import '../../../core/widgets/language_selector.dart';
 
 /// Stateless More tab view with Profile, Account, More, and Log Out sections.
 class MoreView extends GetView<MoreController> {
@@ -33,8 +37,13 @@ class MoreView extends GetView<MoreController> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Obx(
+                    () => controller.profileLoadFailed.value
+                        ? RefreshError(onRetry: controller.loadProfile)
+                        : const SizedBox.shrink(),
+                  ),
                   Text(
-                    'More',
+                    MoreStrings.get('more_title'),
                     style: TextStyle(
                       fontFamily: 'Georgia',
                       fontSize: context.sp(20),
@@ -46,12 +55,12 @@ class MoreView extends GetView<MoreController> {
                   _ProfileHeaderCard(controller: controller),
                   SizedBox(height: context.h(16)),
                   _SectionCard(
-                    title: 'Profile',
+                    title: MoreStrings.get('more_section_profile'),
                     children: [
                       _MoreTile(
                         icon: Icons.person_outline_rounded,
-                        title: 'Personal Details',
-                        subtitle: 'Name, email and profile information',
+                        title: MoreStrings.get('more_personal_details'),
+                        subtitle: MoreStrings.get('more_personal_details_sub'),
                         onTap: () {
                           controller.prepareProfileForm();
                           Get.toNamed(AppRoutes.profileUpdate);
@@ -60,49 +69,62 @@ class MoreView extends GetView<MoreController> {
                       SizedBox(height: context.h(10)),
                       _MoreTile(
                         icon: Icons.public_rounded,
-                        title: 'Change Region',
-                        subtitle: 'Choose the region for your daily pages',
+                        title: MoreStrings.get('more_change_region'),
+                        subtitle: MoreStrings.get('more_change_region_sub'),
                         onTap: () {
                           controller.loadRegions();
                           Get.toNamed(AppRoutes.selectContinental);
                         },
                       ),
                       SizedBox(height: context.h(10)),
+                      Obx(
+                        () => _MoreTile(
+                          icon: Icons.language_rounded,
+                          title: CommonStrings.get('language'),
+                          subtitle: CommonStrings.get(
+                            Get.find<LanguageController>().code.value == 'es'
+                                ? 'spanish'
+                                : 'english',
+                          ),
+                          onTap: showLanguageSelector,
+                        ),
+                      ),
+                      SizedBox(height: context.h(10)),
                       _MoreTile(
                         icon: Icons.person_outline_rounded,
-                        title: 'Children',
-                        subtitle: 'Enter your children name',
+                        title: MoreStrings.get('more_children'),
+                        subtitle: MoreStrings.get('more_children_sub'),
                         onTap: () => Get.toNamed(AppRoutes.yourChildren),
                       ),
                     ],
                   ),
                   SizedBox(height: context.h(16)),
                   _SectionCard(
-                    title: 'Account',
+                    title: MoreStrings.get('more_section_account'),
                     children: [
                       _MoreTile(
                         icon: Icons.sync_rounded,
-                        title: 'Change Password',
-                        subtitle: 'Update your sign-in password',
+                        title: MoreStrings.get('more_change_password'),
+                        subtitle: MoreStrings.get('more_change_password_sub'),
                         onTap: () => Get.toNamed(AppRoutes.changePassword),
                       ),
                       SizedBox(height: context.h(10)),
                       _MoreTile(
                         icon: Icons.delete_outline_rounded,
-                        title: 'Delete Account',
-                        subtitle: 'Permanently remove your account',
+                        title: MoreStrings.get('more_delete_account'),
+                        subtitle: MoreStrings.get('more_delete_account_sub'),
                         onTap: controller.confirmDeleteAccount,
                       ),
                     ],
                   ),
                   SizedBox(height: context.h(16)),
                   _SectionCard(
-                    title: 'More',
+                    title: MoreStrings.get('more_section_more'),
                     children: [
                       _MoreTile(
                         icon: Icons.description_outlined,
-                        title: 'About Us',
-                        subtitle: 'Discover our story and mission.',
+                        title: MoreStrings.get('more_about_us'),
+                        subtitle: MoreStrings.get('more_about_us_sub'),
                         onTap: () {
                           controller.loadPage(AboutUsView.slug);
                           Get.toNamed(AppRoutes.aboutUs);
@@ -111,8 +133,8 @@ class MoreView extends GetView<MoreController> {
                       SizedBox(height: context.h(10)),
                       _MoreTile(
                         icon: Icons.assignment_outlined,
-                        title: 'Terms & Conditions',
-                        subtitle: 'The rules for using the app',
+                        title: MoreStrings.get('more_terms'),
+                        subtitle: MoreStrings.get('more_terms_sub'),
                         onTap: () {
                           controller.loadPage(TermsConditionsView.slug);
                           Get.toNamed(AppRoutes.termsConditions);
@@ -121,8 +143,8 @@ class MoreView extends GetView<MoreController> {
                       SizedBox(height: context.h(10)),
                       _MoreTile(
                         icon: Icons.privacy_tip_outlined,
-                        title: 'Privacy Policy',
-                        subtitle: 'How we protect your memories',
+                        title: MoreStrings.get('more_privacy'),
+                        subtitle: MoreStrings.get('more_privacy_sub'),
                         onTap: () {
                           controller.loadPage(PrivacyPolicyView.slug);
                           Get.toNamed(AppRoutes.privacyPolicy);
@@ -131,8 +153,8 @@ class MoreView extends GetView<MoreController> {
                       SizedBox(height: context.h(10)),
                       _MoreTile(
                         icon: Icons.help_outline_rounded,
-                        title: "Faq's",
-                        subtitle: 'Answers to common questions',
+                        title: MoreStrings.get('more_faqs'),
+                        subtitle: MoreStrings.get('more_faqs_sub'),
                         onTap: () {
                           controller.loadFaqs();
                           Get.toNamed(AppRoutes.faqs);
@@ -213,7 +235,6 @@ class _ProfileHeaderCard extends StatelessWidget {
           ),
           GestureDetector(
             onTap: () {
-              controller.loadPlans();
               Get.toNamed(AppRoutes.subscriptionPricing);
             },
             child: Obx(
@@ -392,7 +413,7 @@ class _LogoutButton extends StatelessWidget {
               ),
               SizedBox(width: context.w(12)),
               Text(
-                'Log Out',
+                MoreStrings.get('more_log_out'),
                 style: TextStyle(
                   fontFamily: 'Georgia',
                   fontSize: context.sp(14),

@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/feature/pull_to_refresh.dart';
+
+import '../../../core/constants/strings/memories_strings.dart';
+
 import '../../../core/util/screen_size.dart';
 import '../../../core/widgets/image/user_avatar.dart';
 import '../../../core/constants/app_colors.dart';
@@ -48,7 +52,7 @@ class MemoriesView extends GetView<MemoriesController> {
                       ),
                     ),
                     Text(
-                      'Memories',
+                      MemoriesStrings.get('memories_title'),
                       style: TextStyle(
                         fontFamily: 'Georgia',
                         fontSize: context.sp(20),
@@ -60,7 +64,7 @@ class MemoriesView extends GetView<MemoriesController> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          tooltip: 'Open a day',
+                          tooltip: MemoriesStrings.get('memories_open_day'),
                           onPressed: () => controller.pickDate(context),
                           icon: Icon(
                             Icons.calendar_month_outlined,
@@ -87,12 +91,27 @@ class MemoriesView extends GetView<MemoriesController> {
                 ),
               ),
               Expanded(
-                child: RefreshIndicator(
-                  color: AppColors.primary,
+                child: PullToRefresh(
                   onRefresh: controller.loadMonth,
                   child: CustomScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
+                    physics: PullToRefresh.physics,
                     slivers: [
+                      Obx(
+                        () => SliverToBoxAdapter(
+                          child:
+                              controller.loadFailed.value &&
+                                  controller.memories.isNotEmpty
+                              ? Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: context.pagePadding,
+                                  ),
+                                  child: RefreshError(
+                                    onRetry: controller.loadMonth,
+                                  ),
+                                )
+                              : null,
+                        ),
+                      ),
                       SliverToBoxAdapter(
                         child: Obx(
                           () => AnimatedSize(
@@ -225,9 +244,7 @@ class _EmptyMemories extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
-      );
+      return const DiaryLoading();
     }
     return Center(
       child: Padding(
@@ -243,8 +260,8 @@ class _EmptyMemories extends StatelessWidget {
             SizedBox(height: context.h(12)),
             Text(
               failed
-                  ? 'Could not load your memories.'
-                  : 'No memories this month yet.\nUse the calendar to open another day.',
+                  ? MemoriesStrings.get('memories_load_failed')
+                  : MemoriesStrings.get('memories_empty'),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'Georgia',
@@ -257,7 +274,9 @@ class _EmptyMemories extends StatelessWidget {
             TextButton(
               onPressed: failed ? onRetry : onCreate,
               child: Text(
-                failed ? 'Try again' : 'Write today\'s memory',
+                failed
+                    ? MemoriesStrings.get('memories_try_again')
+                    : MemoriesStrings.get('memories_write_today'),
                 style: TextStyle(
                   fontFamily: 'Georgia',
                   fontSize: context.sp(14),

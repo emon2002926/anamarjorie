@@ -1,15 +1,10 @@
+import 'strings_base.dart';
+
 class NavStrings {
   NavStrings._();
 
-  static String _currentLangCode = 'en';
-
-  static void setLanguage(String langCode) {
-    _currentLangCode = langCode;
-  }
-
-  static String get(String key) {
-    return _strings[_currentLangCode]?[key] ?? _strings['en']![key] ?? key;
-  }
+  static String get(String key, [Map<String, String>? args]) =>
+      StringsBase.pick(_strings, key, args);
 
   static const Map<String, Map<String, String>> _strings = {
     'en': {
@@ -18,11 +13,11 @@ class NavStrings {
       'profile': 'Profile',
       'settings': 'Settings',
     },
-    'bn': {
-      'home': 'হোম',
-      'results': 'ফলাফল',
-      'profile': 'প্রোফাইল',
-      'settings': 'সেটিংস',
+    'es': {
+      'home': 'Inicio',
+      'results': 'Resultados',
+      'profile': 'Perfil',
+      'settings': 'Ajustes',
     },
   };
 }

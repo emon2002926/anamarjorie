@@ -8,6 +8,8 @@ import '../../../core/widgets/image/app_network_image.dart';
 import '../../../core/widgets/buttons/app_primary_button.dart';
 import '../controllers/more_controller.dart';
 import '../widgets/more_subpage_scaffold.dart';
+import '../../../core/constants/strings/more_strings.dart';
+import '../../../core/constants/strings/common_strings.dart';
 
 /// Stateless Select Region screen driven by [MoreController].
 class SelectContinentalView extends GetView<MoreController> {
@@ -17,7 +19,7 @@ class SelectContinentalView extends GetView<MoreController> {
   Widget build(BuildContext context) {
     final radius = context.w(8);
     return MoreSubpageScaffold(
-      title: 'Select Region',
+      title: MoreStrings.get('region_title'),
       body: Padding(
         padding: EdgeInsets.fromLTRB(
           context.pagePadding,
@@ -31,7 +33,7 @@ class SelectContinentalView extends GetView<MoreController> {
               controller.continents.isEmpty) {
             return PullToRefresh.centered(
               onRefresh: refresh,
-              child: const CircularProgressIndicator(color: AppColors.primary),
+              child: const DiaryLoading(),
             );
           }
           if (controller.continents.isEmpty) {
@@ -39,7 +41,7 @@ class SelectContinentalView extends GetView<MoreController> {
               onRefresh: refresh,
               child: TextButton(
                 onPressed: controller.loadRegions,
-                child: const Text('Could not load regions. Tap to retry.'),
+                child: Text(MoreStrings.get('region_load_failed')),
               ),
             );
           }
@@ -128,7 +130,9 @@ class SelectContinentalView extends GetView<MoreController> {
                     ),
                   SizedBox(height: context.h(16)),
                   AppPrimaryButton(
-                    label: controller.isSaving.value ? 'SAVING…' : 'SAVE',
+                    label: controller.isSaving.value
+                        ? MoreStrings.get('more_saving')
+                        : CommonStrings.get('save').toUpperCase(),
                     onPressed: controller.saveContinent,
                   ),
                 ],

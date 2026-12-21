@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../../../core/constants/strings/memories_strings.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -198,7 +200,7 @@ class _AudioPlayerTileState extends State<AudioPlayerTile> {
                     ? Align(
                         alignment: Alignment.centerLeft,
                         child: Text(
-                          'Could not play',
+                          MemoriesStrings.get('audio_could_not_play'),
                           style: TextStyle(
                             fontSize: context.sp(11),
                             color: AppColors.error,

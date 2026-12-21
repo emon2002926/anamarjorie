@@ -6,9 +6,9 @@ import '../../../core/util/screen_size.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../routes/app_routes.dart';
 import '../../auth/models/plan_model.dart';
-import '../../subscription/controllers/subscription_controller.dart';
 import '../controllers/more_controller.dart';
 import '../widgets/more_subpage_scaffold.dart';
+import '../../../core/constants/strings/more_strings.dart';
 
 /// Stateless Subscription & Pricing screen driven by [MoreController].
 class SubscriptionPricingView extends GetView<MoreController> {
@@ -17,12 +17,9 @@ class SubscriptionPricingView extends GetView<MoreController> {
   @override
   Widget build(BuildContext context) {
     return MoreSubpageScaffold(
-      title: 'Subscription & Pricing',
+      title: MoreStrings.get('sub_title'),
       body: PullToRefresh(
-        onRefresh: () => Future.wait([
-          controller.loadProfile(),
-          controller.loadPlans(force: true),
-        ]),
+        onRefresh: controller.loadProfile,
         child: SingleChildScrollView(
           physics: PullToRefresh.physics,
           padding: EdgeInsets.fromLTRB(
@@ -34,16 +31,6 @@ class SubscriptionPricingView extends GetView<MoreController> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Obx(
-                () => Get.find<SubscriptionController>().isBusy.value
-                    ? Padding(
-                        padding: EdgeInsets.only(bottom: context.h(12)),
-                        child: const LinearProgressIndicator(
-                          color: AppColors.primary,
-                        ),
-                      )
-                    : const SizedBox.shrink(),
-              ),
               Obx(
                 () => Container(
                   padding: EdgeInsets.all(context.w(18)),
@@ -76,7 +63,7 @@ class SubscriptionPricingView extends GetView<MoreController> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'CURRENT PLAN',
+                              MoreStrings.get('sub_current_plan'),
                               style: TextStyle(
                                 fontFamily: 'Georgia',
                                 fontSize: context.sp(10.5),
@@ -121,7 +108,7 @@ class SubscriptionPricingView extends GetView<MoreController> {
               ),
               SizedBox(height: context.h(22)),
               Text(
-                'Upgrade to access premium features',
+                MoreStrings.get('sub_unavailable'),
                 style: TextStyle(
                   fontFamily: 'Georgia',
                   fontSize: context.sp(17),
@@ -130,81 +117,30 @@ class SubscriptionPricingView extends GetView<MoreController> {
                 ),
               ),
               SizedBox(height: context.h(16)),
-              Obx(
-                () => Column(
-                  children: [
-                    if (controller.plans.isEmpty)
-                      Padding(
-                        padding: EdgeInsets.only(top: context.h(24)),
-                        child: controller.isLoadingPlans.value
-                            ? const CircularProgressIndicator(
-                                color: AppColors.primary,
-                              )
-                            : TextButton(
-                                onPressed: controller.loadPlans,
-                                child: const Text(
-                                  'Could not load plans. Tap to retry.',
-                                ),
-                              ),
-                      ),
-                    for (final plan in controller.plans)
-                      Padding(
-                        padding: EdgeInsets.only(bottom: context.h(18)),
-                        child: _PricingOptionCard(
-                          plan: plan,
-                          icon: switch (plan.id) {
-                            'Monthly' => Icons.emoji_events_rounded,
-                            'Yearly' => Icons.workspace_premium_rounded,
-                            _ => Icons.star_rounded,
-                          },
-                          badgeText: controller.savingsBadge(plan),
-                          controller: controller,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              Center(
-                child: TextButton(
-                  onPressed: controller.restorePurchases,
-                  child: Text(
-                    'Restore Purchases',
-                    style: TextStyle(
-                      fontFamily: 'Georgia',
-                      fontSize: context.sp(14),
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primary,
-                    ),
+              for (final plan in PlanModel.catalog)
+                Padding(
+                  padding: EdgeInsets.only(bottom: context.h(18)),
+                  child: _PricingOptionCard(
+                    plan: plan,
+                    icon: switch (plan.id) {
+                      'Monthly' => Icons.emoji_events_rounded,
+                      'Yearly' => Icons.workspace_premium_rounded,
+                      _ => Icons.star_rounded,
+                    },
+                    badgeText: controller.savingsBadge(plan),
+                    controller: controller,
                   ),
                 ),
-              ),
-              SizedBox(height: context.h(8)),
-              Text(
-                'Payment is charged to your Apple ID or Google Play account at '
-                'confirmation of purchase. Subscriptions renew automatically at '
-                'the price shown unless cancelled at least 24 hours before the '
-                'end of the current period. New subscribers may be eligible for a '
-                'free trial. Manage or cancel anytime in your store account '
-                'settings.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'Georgia',
-                  fontSize: context.sp(11),
-                  height: 1.4,
-                  color: AppColors.textPrimary.withValues(alpha: 0.7),
-                ),
-              ),
-              SizedBox(height: context.h(6)),
               Wrap(
                 alignment: WrapAlignment.center,
                 children: [
                   TextButton(
                     onPressed: () => Get.toNamed(AppRoutes.termsConditions),
-                    child: const Text('Terms of Service'),
+                    child: Text(MoreStrings.get('sub_terms_of_service')),
                   ),
                   TextButton(
                     onPressed: () => Get.toNamed(AppRoutes.privacyPolicy),
-                    child: const Text('Privacy Policy'),
+                    child: Text(MoreStrings.get('sub_privacy_policy')),
                   ),
                 ],
               ),
@@ -242,112 +178,106 @@ class _PricingOptionCard extends StatelessWidget {
           Material(
             color: Colors.white,
             borderRadius: BorderRadius.circular(radius),
-            child: InkWell(
-              onTap: () => controller.selectSubscriptionPlan(plan),
-              borderRadius: BorderRadius.circular(radius),
-              child: Container(
-                padding: EdgeInsets.all(context.w(16)),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(radius),
-                  border: Border.all(
-                    color: isSelected
-                        ? AppColors.primary
-                        : AppColors.cardBorder,
-                    width: isSelected ? 1.8 : 1,
-                  ),
+            child: Container(
+              padding: EdgeInsets.all(context.w(16)),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(radius),
+                border: Border.all(
+                  color: isSelected ? AppColors.primary : AppColors.cardBorder,
+                  width: isSelected ? 1.8 : 1,
                 ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: iconBox,
-                      height: iconBox,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.background,
-                        border: Border.all(color: AppColors.cardBorder),
-                      ),
-                      child: Icon(
-                        icon,
-                        color: const Color(0xFFE0B422),
-                        size: context.sp(22),
-                      ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: iconBox,
+                    height: iconBox,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.background,
+                      border: Border.all(color: AppColors.cardBorder),
                     ),
-                    SizedBox(width: context.w(14)),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  plan.name,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontFamily: 'Georgia',
-                                    fontSize: context.sp(16),
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.textPrimary,
-                                  ),
+                    child: Icon(
+                      icon,
+                      color: const Color(0xFFE0B422),
+                      size: context.sp(22),
+                    ),
+                  ),
+                  SizedBox(width: context.w(14)),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                plan.localizedName,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: 'Georgia',
+                                  fontSize: context.sp(16),
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textPrimary,
                                 ),
-                              ),
-                              SizedBox(width: context.w(8)),
-                              Flexible(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    controller.planPriceLabel(plan),
-                                    style: TextStyle(
-                                      fontFamily: 'Georgia',
-                                      fontSize: context.sp(15),
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.primary,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          SizedBox(height: context.h(10)),
-                          for (final f in plan.features)
-                            Padding(
-                              padding: EdgeInsets.only(bottom: context.h(6)),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: checkSize,
-                                    height: checkSize,
-                                    decoration: const BoxDecoration(
-                                      color: AppColors.primary,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Icon(
-                                      Icons.check,
-                                      size: context.sp(11),
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                  SizedBox(width: context.w(8)),
-                                  Expanded(
-                                    child: Text(
-                                      f,
-                                      style: TextStyle(
-                                        fontFamily: 'Georgia',
-                                        fontSize: context.sp(13),
-                                        color: AppColors.textPrimary,
-                                      ),
-                                    ),
-                                  ),
-                                ],
                               ),
                             ),
-                        ],
-                      ),
+                            SizedBox(width: context.w(8)),
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  plan.priceWithInterval,
+                                  style: TextStyle(
+                                    fontFamily: 'Georgia',
+                                    fontSize: context.sp(15),
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: context.h(10)),
+                        for (final f in plan.localizedFeatures)
+                          Padding(
+                            padding: EdgeInsets.only(bottom: context.h(6)),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: checkSize,
+                                  height: checkSize,
+                                  decoration: const BoxDecoration(
+                                    color: AppColors.primary,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    Icons.check,
+                                    size: context.sp(11),
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                SizedBox(width: context.w(8)),
+                                Expanded(
+                                  child: Text(
+                                    f,
+                                    style: TextStyle(
+                                      fontFamily: 'Georgia',
+                                      fontSize: context.sp(13),
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

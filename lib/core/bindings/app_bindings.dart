@@ -9,7 +9,6 @@ import '../../features/home/di/home_binding.dart';
 import '../../features/memories/di/memories_binding.dart';
 import '../../features/more/di/more_binding.dart';
 import '../../features/onboarding/di/onboarding_binding.dart';
-import '../../features/subscription/di/subscription_binding.dart';
 
 /// Registers app-wide dependencies and every feature's binding.
 class AppBindings {
@@ -27,6 +26,5 @@ class AppBindings {
     MemoriesBinding.dependencies();
     MoreBinding.dependencies();
     DailyInspirationBinding.dependencies();
-    SubscriptionBinding.dependencies();
   }
 }

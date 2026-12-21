@@ -1,4 +1,11 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:shimmer/shimmer.dart';
+import 'package:visibility_detector/visibility_detector.dart';
+
+import '../../constants/strings/common_strings.dart';
+import '../../util/storage_service.dart';
+import 'diary_image_cache.dart';
 
 import '../../constants/app_colors.dart';
 
@@ -70,14 +77,103 @@ class AppNetworkImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final src = url ?? '';
     if (src.isEmpty) return _fallback();
-    return Image.network(
-      src,
-      fit: fit,
-      width: width,
-      height: height,
-      loadingBuilder: (context, child, progress) =>
-          progress == null ? child : _fill(),
-      errorBuilder: (_, _, _) => _fallback(),
+    return _VisibleImage(key: ValueKey(src), config: this);
+  }
+}
+
+/// IndexedStack and scroll caches build children that have never been painted.
+class _VisibleImage extends StatefulWidget {
+  const _VisibleImage({super.key, required this.config});
+  final AppNetworkImage config;
+
+  @override
+  State<_VisibleImage> createState() => _VisibleImageState();
+}
+
+class _VisibleImageState extends State<_VisibleImage> {
+  final _detector = UniqueKey();
+  bool _visible = false;
+  int _attempt = 0;
+
+  Widget _loading() {
+    final image = widget.config;
+    final fill = Container(
+      width: image.width,
+      height: image.height,
+      color: AppColors.creamDark,
+    );
+    if (MediaQuery.disableAnimationsOf(context)) return fill;
+    return Shimmer.fromColors(
+      baseColor: AppColors.creamDark,
+      highlightColor: AppColors.cream,
+      period: const Duration(milliseconds: 1250),
+      child: fill,
     );
   }
+
+  Widget _image(BuildContext context, BoxConstraints box) {
+    final image = widget.config;
+    final src = image.url!;
+    final cacheKey = DiaryImageCache.key(StorageService.accessToken, src);
+    final provider = CachedNetworkImageProvider(
+      src,
+      cacheKey: cacheKey,
+      cacheManager: DiaryImageCache.files,
+    );
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+    final width = image.width ?? box.maxWidth;
+    final height = image.height ?? box.maxHeight;
+    int? pixels(double size) =>
+        size.isFinite && size > 0 ? (size * ratio).ceil() : null;
+    final resized = ResizeImage(
+      provider,
+      width: pixels(width) ?? 1600,
+      height: pixels(height) ?? 2400,
+      policy: ResizeImagePolicy.fit,
+    );
+    return Image(
+      key: ValueKey(_attempt),
+      image: resized,
+      fit: image.fit,
+      width: image.width,
+      height: image.height,
+      frameBuilder: (_, child, frame, sync) =>
+          sync || frame != null ? child : _loading(),
+      errorBuilder: (_, error, stack) => SizedBox(
+        width: image.width,
+        height: image.height,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            image._fallback(),
+            Center(
+              child: IconButton.filledTonal(
+                tooltip: CommonStrings.get('retry'),
+                icon: const Icon(Icons.refresh_rounded),
+                onPressed: () async {
+                  await resized.evict();
+                  try {
+                    await DiaryImageCache.files.removeFile(cacheKey);
+                  } catch (_) {
+                    // A failed request may have no disk entry.
+                  }
+                  if (mounted) setState(() => _attempt++);
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => VisibilityDetector(
+    key: _detector,
+    onVisibilityChanged: (info) {
+      final visible = info.visibleFraction > 0;
+      if (mounted && visible != _visible) setState(() => _visible = visible);
+    },
+    child: _visible ? LayoutBuilder(builder: _image) : widget.config._fill(),
+  );
 }

@@ -1,6 +1,8 @@
+import '../constants/strings/strings_base.dart';
+
 /// Date helpers shared by features (no `intl` dependency).
 abstract final class AppDate {
-  static const _months = [
+  static const _monthsEn = [
     'January',
     'February',
     'March',
@@ -15,6 +17,26 @@ abstract final class AppDate {
     'December',
   ];
 
+  static const _monthsEs = [
+    'enero',
+    'febrero',
+    'marzo',
+    'abril',
+    'mayo',
+    'junio',
+    'julio',
+    'agosto',
+    'septiembre',
+    'octubre',
+    'noviembre',
+    'diciembre',
+  ];
+
+  static bool get _es => StringsBase.code == 'es';
+
+  static String _monthName(int month) =>
+      (_es ? _monthsEs : _monthsEn)[month - 1];
+
   /// 2026-12-07 — the format the API uses for days.
   static String iso(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${_two(d.month)}-${_two(d.day)}';
@@ -22,12 +44,17 @@ abstract final class AppDate {
   /// 2026-12 — the format the API uses for months.
   static String month(DateTime d) => '${d.year}-${_two(d.month)}';
 
-  /// "7 December, 2026"
-  static String long(DateTime d) =>
-      '${d.day} ${_months[d.month - 1]}, ${d.year}';
+  /// "7 December, 2026" / "7 de diciembre de 2026"
+  static String long(DateTime d) => _es
+      ? '${d.day} de ${_monthName(d.month)} de ${d.year}'
+      : '${d.day} ${_monthName(d.month)}, ${d.year}';
 
-  /// "December 2026"
-  static String monthTitle(DateTime d) => '${_months[d.month - 1]} ${d.year}';
+  /// "December 2026" / "Diciembre 2026"
+  static String monthTitle(DateTime d) {
+    final name = _monthName(d.month);
+    final shown = _es ? name[0].toUpperCase() + name.substring(1) : name;
+    return '$shown ${d.year}';
+  }
 
   /// Parses "2026-12-07" (or a full ISO timestamp); null when invalid.
   static DateTime? parse(Object? value) {

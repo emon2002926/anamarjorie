@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../core/util/screen_size.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/strings/onboarding_strings.dart';
 import '../controllers/onboarding_controller.dart';
 import 'onboarding_step_scaffold.dart';
 
@@ -13,10 +14,9 @@ class ChildNameStep extends GetView<OnboardingController> {
   @override
   Widget build(BuildContext context) {
     return OnboardingStepScaffold(
-      title: 'Enter Your Child’s Name',
-      subtitle:
-          'Let’s get to know your little one! Enter your child’s name to\npersonalize their experience.',
-      buttonLabel: 'CONTINUE',
+      title: OnboardingStrings.get('child_title'),
+      subtitle: OnboardingStrings.get('child_subtitle'),
+      buttonLabel: OnboardingStrings.get('child_continue'),
       onButtonPressed: controller.nextPage,
       body: SingleChildScrollView(
         child: Obx(
@@ -40,8 +40,10 @@ class ChildNameStep extends GetView<OnboardingController> {
                     ),
                     decoration: InputDecoration(
                       hintText: i == 0
-                          ? "Eleanor's Journal"
-                          : "Child ${i + 1}'s Journal",
+                          ? OnboardingStrings.get('child_hint_first')
+                          : OnboardingStrings.get('child_hint_other', {
+                              'number': '${i + 1}',
+                            }),
                       hintStyle: TextStyle(
                         fontFamily: 'Georgia',
                         fontSize: context.sp(15),
@@ -85,7 +87,7 @@ class ChildNameStep extends GetView<OnboardingController> {
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 child: Text(
-                  '+ Add Child',
+                  OnboardingStrings.get('child_add'),
                   style: TextStyle(
                     fontFamily: 'Georgia',
                     fontSize: context.sp(15),

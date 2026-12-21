@@ -9,13 +9,13 @@ import '../../../core/services/api/services/api_services.dart';
 import '../../../core/util/storage_service.dart';
 import '../../../core/widgets/snakbar/custom_snackbar.dart';
 import '../../../routes/app_routes.dart';
-import '../../auth/data/auth_api.dart';
 import '../../auth/models/plan_model.dart';
-import '../../subscription/controllers/subscription_controller.dart';
 import '../../auth/models/user_model.dart';
 import '../../onboarding/data/onboarding_api.dart';
 import '../../onboarding/models/region_model.dart';
 import '../data/more_api.dart';
+import '../../../core/constants/strings/more_strings.dart';
+import '../../../core/constants/strings/common_strings.dart';
 
 /// FAQ accordion item model.
 class FaqItem {
@@ -28,19 +28,13 @@ class FaqItem {
 
 /// Manages profile, account settings, preferences, and legal/FAQ state.
 class MoreController extends GetxController {
-  MoreController({
-    MoreApi? api,
-    OnboardingApi? regionsApi,
-    AuthApi? authApi,
-    ImagePicker? picker,
-  }) : _api = api ?? MoreApi(Get.find<ApiServices>()),
-       _regionsApi = regionsApi ?? OnboardingApi(Get.find<ApiServices>()),
-       _authApi = authApi ?? AuthApi(Get.find<ApiServices>()),
-       _picker = picker ?? ImagePicker();
+  MoreController({MoreApi? api, OnboardingApi? regionsApi, ImagePicker? picker})
+    : _api = api ?? MoreApi(Get.find<ApiServices>()),
+      _regionsApi = regionsApi ?? OnboardingApi(Get.find<ApiServices>()),
+      _picker = picker ?? ImagePicker();
 
   final MoreApi _api;
   final OnboardingApi _regionsApi;
-  final AuthApi _authApi;
   final ImagePicker _picker;
 
   // User profile
@@ -85,10 +79,6 @@ class MoreController extends GetxController {
   final RxList<FaqItem> faqs = <FaqItem>[].obs;
   final RxBool isLoadingFaqs = false.obs;
 
-  // Plans
-  final RxList<PlanModel> plans = <PlanModel>[].obs;
-  final RxBool isLoadingPlans = false.obs;
-
   // Legal pages, by slug (about / terms / privacy).
   final RxMap<String, PageModel> pages = <String, PageModel>{}.obs;
   final RxSet<String> failedPages = <String>{}.obs;
@@ -101,10 +91,15 @@ class MoreController extends GetxController {
 
   // ── Profile ─────────────────────────────────────────────────────────────
 
+  final profileLoadFailed = false.obs;
+
   Future<void> loadProfile() async {
+    profileLoadFailed.value = false;
     try {
       _applyUser(await _api.fetchMe(), resetChildren: true);
-    } catch (_) {}
+    } catch (_) {
+      profileLoadFailed.value = true;
+    }
   }
 
   void _applyUser(UserModel me, {bool resetChildren = false}) {
@@ -137,7 +132,7 @@ class MoreController extends GetxController {
     if (isSaving.value) return;
     final name = profileNameController.text.trim();
     if (name.isEmpty) {
-      CustomSnackBar.warning('Please enter your name.');
+      CustomSnackBar.warning(MoreStrings.get('profile_name_warning'));
       return;
     }
     isSaving.value = true;
@@ -149,7 +144,7 @@ class MoreController extends GetxController {
         ),
       );
       Get.back();
-      CustomSnackBar.success('Profile updated successfully.');
+      CustomSnackBar.success(MoreStrings.get('profile_updated'));
     } catch (_) {
     } finally {
       isSaving.value = false;
@@ -170,7 +165,7 @@ class MoreController extends GetxController {
     try {
       _applyUser(await _api.uploadAvatar(File(file.path)));
       selectedImageName.value = file.name;
-      CustomSnackBar.success('Profile photo updated.');
+      CustomSnackBar.success(MoreStrings.get('profile_photo_updated'));
     } catch (_) {
       selectedImageName.value = '';
     } finally {
@@ -206,14 +201,16 @@ class MoreController extends GetxController {
       (r) => r.name == selectedContinent.value,
     );
     if (region == null) {
-      CustomSnackBar.warning('Please choose a region.');
+      CustomSnackBar.warning(MoreStrings.get('region_choose_warning'));
       return;
     }
     isSaving.value = true;
     try {
       _applyUser(await _api.updateProfile(regionId: region.id));
       Get.back();
-      CustomSnackBar.success('Region updated to ${region.name}.');
+      CustomSnackBar.success(
+        MoreStrings.get('region_updated', {'region': region.name}),
+      );
     } catch (_) {
     } finally {
       isSaving.value = false;
@@ -251,7 +248,7 @@ class MoreController extends GetxController {
     try {
       await _api.saveChildren(names);
       Get.back();
-      CustomSnackBar.success('Children profiles saved.');
+      CustomSnackBar.success(MoreStrings.get('children_saved'));
     } catch (_) {
     } finally {
       isSaving.value = false;
@@ -263,14 +260,12 @@ class MoreController extends GetxController {
   Future<void> saveChangedPassword() async {
     if (isSaving.value) return;
     if (oldPasswordController.text.isEmpty) {
-      CustomSnackBar.warning('Please enter your current password.');
+      CustomSnackBar.warning(MoreStrings.get('password_enter_current'));
       return;
     }
     if (newPasswordController.text.length < 6 ||
         newPasswordController.text != confirmPasswordController.text) {
-      CustomSnackBar.warning(
-        'Please make sure your new passwords match (min 6 characters).',
-      );
+      CustomSnackBar.warning(MoreStrings.get('password_mismatch'));
       return;
     }
     isSaving.value = true;
@@ -283,7 +278,7 @@ class MoreController extends GetxController {
       newPasswordController.clear();
       confirmPasswordController.clear();
       Get.back();
-      CustomSnackBar.success('Password changed successfully.');
+      CustomSnackBar.success(MoreStrings.get('password_changed'));
     } catch (_) {
     } finally {
       isSaving.value = false;
@@ -295,7 +290,7 @@ class MoreController extends GetxController {
     final obscure = true.obs;
     final deleting = false.obs;
     Get.defaultDialog(
-      title: 'Delete Account',
+      title: MoreStrings.get('delete_title'),
       titleStyle: const TextStyle(
         fontFamily: 'Georgia',
         fontWeight: FontWeight.w600,
@@ -305,10 +300,10 @@ class MoreController extends GetxController {
         () => Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              'Your diary, photos and videos will be removed. This action cannot be undone. Enter your password to confirm.',
+            Text(
+              MoreStrings.get('delete_message'),
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 fontFamily: 'Georgia',
                 fontSize: 13.5,
                 color: AppColors.textSecondary,
@@ -319,7 +314,7 @@ class MoreController extends GetxController {
               controller: passwordController,
               obscureText: obscure.value,
               decoration: InputDecoration(
-                hintText: 'Password',
+                hintText: MoreStrings.get('delete_password_hint'),
                 suffixIcon: IconButton(
                   icon: Icon(
                     obscure.value ? Icons.visibility_off : Icons.visibility,
@@ -331,15 +326,15 @@ class MoreController extends GetxController {
           ],
         ),
       ),
-      textConfirm: 'Delete',
-      textCancel: 'Cancel',
+      textConfirm: CommonStrings.get('delete'),
+      textCancel: CommonStrings.get('cancel'),
       confirmTextColor: Colors.white,
       buttonColor: AppColors.error,
       cancelTextColor: AppColors.textPrimary,
       onConfirm: () async {
         final password = passwordController.text;
         if (password.isEmpty) {
-          CustomSnackBar.warning('Please enter your password.');
+          CustomSnackBar.warning(MoreStrings.get('delete_enter_password'));
           return;
         }
         if (deleting.value) return;
@@ -348,7 +343,7 @@ class MoreController extends GetxController {
           await _api.deleteAccount(password);
           Get.back();
           await _signOut();
-          CustomSnackBar.info('Your account has been deleted.');
+          CustomSnackBar.info(MoreStrings.get('delete_done'));
         } catch (_) {
           // Wrong password or network error: keep the dialog open to retry.
         } finally {
@@ -398,48 +393,33 @@ class MoreController extends GetxController {
 
   // ── Plans ───────────────────────────────────────────────────────────────
 
-  Future<void> loadPlans({bool force = false}) async {
-    if ((plans.isNotEmpty && !force) || isLoadingPlans.value) return;
-    isLoadingPlans.value = true;
-    try {
-      plans.assignAll(await _authApi.fetchPlans());
-    } catch (_) {
-    } finally {
-      isLoadingPlans.value = false;
-    }
-  }
-
   String get currentPlanSubtitle {
     final plan = user.value?.plan;
-    if (plan == null || plan.isFree) return 'Basic diary features';
-    return plan.interval == null ? 'Active' : 'Billed every ${plan.interval}';
+    if (plan == null || plan.isFree) {
+      return MoreStrings.get('sub_basic_features');
+    }
+    if (plan.interval == null) return MoreStrings.get('sub_active');
+    final interval = switch (plan.interval) {
+      'month' => MoreStrings.get('sub_interval_month'),
+      'year' => MoreStrings.get('sub_interval_year'),
+      final other => other!,
+    };
+    return MoreStrings.get('sub_billed_every', {'interval': interval});
   }
 
   /// "Save $9.89" on the yearly card, compared with 12 monthly payments.
   String? savingsBadge(PlanModel plan) {
     if (plan.interval != 'year') return null;
-    final monthly = plans.firstWhereOrNull((p) => p.interval == 'month');
+    final monthly = PlanModel.catalog.firstWhereOrNull(
+      (p) => p.interval == 'month',
+    );
     if (monthly == null) return null;
     final saving = monthly.price * 12 - plan.price;
-    return saving > 0 ? 'Save \$${saving.toStringAsFixed(2)}' : null;
-  }
-
-  /// Starts the store purchase for a paid plan.
-  Future<void> selectSubscriptionPlan(PlanModel plan) async {
-    if (plan.id == currentPlanId.value || plan.isFree) return;
-    await Get.find<SubscriptionController>().buy(plan.id);
-  }
-
-  Future<void> restorePurchases() =>
-      Get.find<SubscriptionController>().restore();
-
-  /// Store-localised price when the store knows the plan, else the server price.
-  String planPriceLabel(PlanModel plan) {
-    final storePrice = Get.find<SubscriptionController>().storePrice(plan.id);
-    if (storePrice == null) return plan.priceWithInterval;
-    return plan.interval == null
-        ? storePrice
-        : '$storePrice / ${plan.interval}';
+    return saving > 0
+        ? MoreStrings.get('sub_save_badge', {
+            'amount': saving.toStringAsFixed(2),
+          })
+        : null;
   }
 
   @override

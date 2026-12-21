@@ -1,12 +1,19 @@
+import '../../../core/constants/strings/memories_strings.dart';
 import '../../../core/util/app_date.dart';
 
 class MediaModel {
-  const MediaModel({required this.id, required this.kind, required this.url});
+  const MediaModel({
+    required this.id,
+    required this.kind,
+    required this.url,
+    this.previewUrl,
+  });
 
   factory MediaModel.fromJson(Map<String, dynamic> json) => MediaModel(
     id: (json['id'] as num?)?.toInt() ?? 0,
     kind: json['kind'] as String? ?? 'photo',
-    url: json['url'] as String? ?? '',
+    url: json['photo_display_url'] as String? ?? json['url'] as String? ?? '',
+    previewUrl: json['photo_thumbnail_url'] as String?,
   );
 
   final int id;
@@ -14,6 +21,7 @@ class MediaModel {
   /// photo / video / audio
   final String kind;
   final String url;
+  final String? previewUrl;
 
   bool get isPhoto => kind == 'photo';
   bool get isVideo => kind == 'video';
@@ -27,6 +35,7 @@ class EntryModel {
     required this.date,
     this.note = '',
     this.coverUrl = '',
+    this.previewUrl,
     this.backgroundUrl = '',
     this.media = const [],
     this.isFavorite = false,
@@ -36,8 +45,17 @@ class EntryModel {
     id: (json['id'] as num?)?.toInt() ?? 0,
     date: AppDate.parse(json['date']) ?? AppDate.today(),
     note: json['note'] as String? ?? '',
-    coverUrl: json['cover_url'] as String? ?? '',
-    backgroundUrl: json['background_url'] as String? ?? '',
+    coverUrl:
+        json['cover_display_url'] as String? ??
+        json['cover_url'] as String? ??
+        '',
+    previewUrl: (json['cover_url'] as String? ?? '').isNotEmpty
+        ? json['cover_thumbnail_url'] as String?
+        : json['background_thumbnail_url'] as String?,
+    backgroundUrl:
+        json['background_display_url'] as String? ??
+        json['background_url'] as String? ??
+        '',
     media:
         (json['media'] as List?)
             ?.whereType<Map<String, dynamic>>()
@@ -53,6 +71,7 @@ class EntryModel {
 
   /// First photo of the day ('' when none).
   final String coverUrl;
+  final String? previewUrl;
 
   /// The day's diary background (region photo or the user's own).
   final String backgroundUrl;
@@ -66,15 +85,17 @@ class EntryModel {
     date: date,
     note: note,
     coverUrl: coverUrl,
+    previewUrl: previewUrl,
     backgroundUrl: backgroundUrl,
     media: media,
     isFavorite: isFavorite ?? this.isFavorite,
   );
 
-  String get formattedDate => AppDate.long(date);
+  String get formattedDate => MemoriesStrings.longDate(date);
 
   /// Photo if there is one, otherwise the diary background.
-  String get thumbnailUrl => coverUrl.isNotEmpty ? coverUrl : backgroundUrl;
+  String get thumbnailUrl =>
+      previewUrl ?? (coverUrl.isNotEmpty ? coverUrl : backgroundUrl);
 }
 
 /// One calendar day: its quote, background, favorite flag and saved memory.
@@ -84,6 +105,7 @@ class DayModel {
     this.quote = '',
     this.backgroundUrl = '',
     this.bannerUrl = '',
+    this.previewUrl,
     this.isFavorite = false,
     this.entry,
   });
@@ -93,8 +115,15 @@ class DayModel {
     return DayModel(
       date: AppDate.parse(json['date']) ?? AppDate.today(),
       quote: json['quote'] as String? ?? '',
-      backgroundUrl: json['background_url'] as String? ?? '',
-      bannerUrl: json['banner_url'] as String? ?? '',
+      backgroundUrl:
+          json['background_display_url'] as String? ??
+          json['background_url'] as String? ??
+          '',
+      bannerUrl:
+          json['banner_display_url'] as String? ??
+          json['banner_url'] as String? ??
+          '',
+      previewUrl: json['background_thumbnail_url'] as String?,
       isFavorite: json['is_favorite'] as bool? ?? false,
       entry: entry is Map<String, dynamic> ? EntryModel.fromJson(entry) : null,
     );
@@ -104,10 +133,11 @@ class DayModel {
   final String quote;
   final String backgroundUrl;
 
-  /// Home-banner image set by the admin (falls back to the background).
+  /// Home-banner image set by the admin (empty: the app shows its bundled default).
   final String bannerUrl;
+  final String? previewUrl;
   final bool isFavorite;
   final EntryModel? entry;
 
-  String get formattedDate => AppDate.long(date);
+  String get formattedDate => MemoriesStrings.longDate(date);
 }

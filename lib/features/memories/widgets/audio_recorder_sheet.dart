@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/constants/strings/memories_strings.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/util/screen_size.dart';
 import '../../../core/widgets/snakbar/custom_snackbar.dart';
@@ -69,9 +71,7 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
     setState(() => _busy = true);
     try {
       if (!await widget.recorder.requestPermission()) {
-        CustomSnackBar.warning(
-          'Microphone access is needed to record. You can allow it in your phone settings.',
-        );
+        CustomSnackBar.warning(MemoriesStrings.get('audio_mic_needed'));
         return;
       }
       await widget.recorder.start();
@@ -82,7 +82,7 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
       });
       if (mounted) setState(() => _phase = _Phase.recording);
     } catch (_) {
-      CustomSnackBar.error('Could not start recording. Please try again.');
+      CustomSnackBar.error(MemoriesStrings.get('audio_start_failed'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -96,14 +96,14 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
       final file = await widget.recorder.stop();
       if (file == null || _elapsed.inSeconds < 1) {
         _discard(file);
-        CustomSnackBar.warning('That recording was too short.');
+        CustomSnackBar.warning(MemoriesStrings.get('audio_too_short'));
         if (mounted) setState(() => _phase = _Phase.idle);
         return;
       }
       _file = file;
       if (mounted) setState(() => _phase = _Phase.recorded);
     } catch (_) {
-      CustomSnackBar.error('Could not save the recording. Please try again.');
+      CustomSnackBar.error(MemoriesStrings.get('audio_save_failed'));
       if (mounted) setState(() => _phase = _Phase.idle);
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -167,9 +167,11 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
             SizedBox(height: context.h(18)),
             Text(
               switch (_phase) {
-                _Phase.idle => 'Record a voice memory',
-                _Phase.recording => 'Recording…',
-                _Phase.recorded => 'Keep this recording?',
+                _Phase.idle => MemoriesStrings.get('audio_title_idle'),
+                _Phase.recording => MemoriesStrings.get(
+                  'audio_title_recording',
+                ),
+                _Phase.recorded => MemoriesStrings.get('audio_title_recorded'),
               },
               style: TextStyle(
                 fontFamily: 'Georgia',
@@ -181,7 +183,9 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
             SizedBox(height: context.h(6)),
             Text(
               _phase == _Phase.idle
-                  ? 'Up to ${kMaxAudioSeconds ~/ 60} minutes'
+                  ? MemoriesStrings.get('audio_up_to', {
+                      'minutes': '${kMaxAudioSeconds ~/ 60}',
+                    })
                   : formatAudioDuration(_elapsed),
               key: const Key('audio_timer'),
               style: TextStyle(
@@ -202,7 +206,7 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
                         foregroundColor: AppColors.primary,
                         side: const BorderSide(color: AppColors.primary),
                       ),
-                      child: const Text('Retake'),
+                      child: Text(MemoriesStrings.get('audio_retake')),
                     ),
                   ),
                   SizedBox(width: context.w(12)),
@@ -213,7 +217,7 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
                         backgroundColor: AppColors.primary,
                       ),
                       onPressed: _use,
-                      child: const Text('Add to memory'),
+                      child: Text(MemoriesStrings.get('audio_add')),
                     ),
                   ),
                 ],
@@ -241,7 +245,7 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
               key: const Key('audio_cancel'),
               onPressed: _cancel,
               child: Text(
-                'Cancel',
+                MemoriesStrings.get('cancel'),
                 style: TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: context.sp(14),

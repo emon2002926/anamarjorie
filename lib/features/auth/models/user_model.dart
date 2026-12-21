@@ -35,7 +35,10 @@ class UserModel {
       fullName: json['full_name'] as String? ?? '',
       email: json['email'] as String? ?? '',
       address: json['address'] as String? ?? '',
-      avatarUrl: json['avatar_url'] as String? ?? '',
+      avatarUrl:
+          json['avatar_thumbnail_url'] as String? ??
+          json['avatar_url'] as String? ??
+          '',
       regionId: (region?['id'] as num?)?.toInt(),
       regionName: region?['name'] as String? ?? '',
       notificationsEnabled: json['notifications_enabled'] as bool? ?? false,

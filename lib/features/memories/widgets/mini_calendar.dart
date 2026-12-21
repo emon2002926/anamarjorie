@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/constants/strings/memories_strings.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/util/app_date.dart';
 import '../../../core/util/screen_size.dart';
@@ -24,8 +26,6 @@ class _MiniCalendarState extends State<MiniCalendar> {
 
   /// Day whose memory is previewed under the calendar.
   final Rxn<DateTime> _selected = Rxn<DateTime>();
-
-  static const _weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +74,7 @@ class _MiniCalendarState extends State<MiniCalendar> {
                   ),
                   Expanded(
                     child: Text(
-                      AppDate.monthTitle(month),
+                      MemoriesStrings.monthTitle(month),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: 'Georgia',
@@ -96,11 +96,11 @@ class _MiniCalendarState extends State<MiniCalendar> {
               SizedBox(height: context.h(6)),
               Row(
                 children: [
-                  for (final d in _weekdays)
+                  for (var wd = 1; wd <= 7; wd++)
                     Expanded(
                       child: Center(
                         child: Text(
-                          d,
+                          MemoriesStrings.weekdayInitial(wd),
                           style: TextStyle(
                             fontFamily: 'Georgia',
                             fontSize: context.sp(11),
@@ -142,7 +142,7 @@ class _MiniCalendarState extends State<MiniCalendar> {
                   ),
                   SizedBox(width: context.w(6)),
                   Text(
-                    'Memory saved',
+                    MemoriesStrings.get('calendar_memory_saved'),
                     style: TextStyle(
                       fontFamily: 'Georgia',
                       fontSize: context.sp(10.5),
@@ -157,7 +157,7 @@ class _MiniCalendarState extends State<MiniCalendar> {
                   ),
                   SizedBox(width: context.w(4)),
                   Text(
-                    'Favorite',
+                    MemoriesStrings.get('calendar_favorite'),
                     style: TextStyle(
                       fontFamily: 'Georgia',
                       fontSize: context.sp(10.5),
@@ -337,7 +337,7 @@ class _DayPreview extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      '${AppDate.long(date)}\nNo memory saved this day.',
+                      '${MemoriesStrings.longDate(date)}\n${MemoriesStrings.get('calendar_no_memory')}',
                       style: TextStyle(
                         fontFamily: 'Georgia',
                         fontSize: context.sp(12),
@@ -349,7 +349,7 @@ class _DayPreview extends StatelessWidget {
                   TextButton(
                     onPressed: onWrite,
                     child: Text(
-                      'Add',
+                      MemoriesStrings.get('calendar_add'),
                       style: TextStyle(
                         fontFamily: 'Georgia',
                         fontSize: context.sp(13),
@@ -388,7 +388,9 @@ class _DayPreview extends StatelessWidget {
                         ),
                         SizedBox(height: context.h(2)),
                         Text(
-                          e.note.isEmpty ? 'Photo memory' : e.note,
+                          e.note.isEmpty
+                              ? MemoriesStrings.get('calendar_photo_memory')
+                              : e.note,
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

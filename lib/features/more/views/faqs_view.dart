@@ -6,6 +6,7 @@ import '../../../core/util/screen_size.dart';
 import '../../../core/constants/app_colors.dart';
 import '../controllers/more_controller.dart';
 import '../widgets/more_subpage_scaffold.dart';
+import '../../../core/constants/strings/more_strings.dart';
 
 /// Stateless FAQ's accordion screen driven by [MoreController].
 class FaqsView extends GetView<MoreController> {
@@ -15,20 +16,20 @@ class FaqsView extends GetView<MoreController> {
   Widget build(BuildContext context) {
     final radius = context.w(12);
     return MoreSubpageScaffold(
-      title: "FAQ's",
+      title: MoreStrings.get('faqs_title'),
       body: Obx(() {
         Future<void> refresh() => controller.loadFaqs(force: true);
         if (controller.isLoadingFaqs.value && controller.faqs.isEmpty) {
           return PullToRefresh.centered(
             onRefresh: refresh,
-            child: const CircularProgressIndicator(color: AppColors.primary),
+            child: const DiaryLoading(),
           );
         }
         if (controller.faqs.isEmpty) {
           return PullToRefresh.centered(
             onRefresh: refresh,
             child: Text(
-              'No questions yet.',
+              MoreStrings.get('faqs_empty'),
               style: TextStyle(
                 fontFamily: 'Georgia',
                 fontSize: context.sp(14),

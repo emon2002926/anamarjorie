@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/constants/strings/auth_strings.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/services/api/services/api_services.dart';
 import '../../../core/util/storage_service.dart';
@@ -8,50 +10,8 @@ import '../../../core/widgets/snakbar/custom_snackbar.dart';
 import '../../../routes/app_routes.dart';
 import '../../onboarding/models/onboarding_draft.dart';
 import '../data/auth_api.dart';
-import '../../subscription/controllers/subscription_controller.dart';
-import '../models/plan_model.dart';
 
-/// Subscription tier model for the post-signup upgrade step.
-class SubscriptionPlan {
-  const SubscriptionPlan({
-    required this.id,
-    required this.title,
-    required this.price,
-    required this.features,
-    required this.icon,
-    required this.iconColor,
-    this.badgeText,
-  });
-
-  final String id;
-  final String title;
-  final String price;
-  final List<String> features;
-  final IconData icon;
-  final Color iconColor;
-  final String? badgeText;
-
-  bool get isFree => id == PlanModel.free.id;
-
-  factory SubscriptionPlan.fromPlan(PlanModel plan) {
-    final (icon, color) = switch (plan.id) {
-      'Monthly' => (Icons.emoji_events_rounded, const Color(0xFFE0A822)),
-      'Yearly' => (Icons.workspace_premium_rounded, const Color(0xFFE5B82E)),
-      _ => (Icons.star_rounded, const Color(0xFFE0B422)),
-    };
-    return SubscriptionPlan(
-      id: plan.id,
-      title: plan.name,
-      price: plan.priceWithInterval,
-      features: plan.features,
-      icon: icon,
-      iconColor: color,
-      badgeText: plan.id == 'Yearly' ? 'Best value' : null,
-    );
-  }
-}
-
-/// Manages authentication, password recovery, OTP, and plan selection state.
+/// Manages authentication, password recovery, and OTP.
 class AuthController extends GetxController {
   AuthController({AuthApi? api})
     : _api = api ?? AuthApi(Get.find<ApiServices>());
@@ -90,9 +50,6 @@ class AuthController extends GetxController {
   final RxBool obscureResetPassword = true.obs;
   final RxBool obscureResetConfirmPassword = true.obs;
 
-  // Subscription (filled from GET /plans)
-  final RxList<SubscriptionPlan> plans = <SubscriptionPlan>[].obs;
-  final RxString selectedPlanId = 'Free'.obs;
   final RxBool isSubmitting = false.obs;
 
   // Kept between the forgot-password, OTP and reset screens.
@@ -121,21 +78,6 @@ class AuthController extends GetxController {
   void toggleResetConfirmPasswordVisibility() =>
       obscureResetConfirmPassword.value = !obscureResetConfirmPassword.value;
 
-  @override
-  void onInit() {
-    super.onInit();
-    loadPlans();
-  }
-
-  Future<void> loadPlans() async {
-    try {
-      final result = await _api.fetchPlans();
-      plans.assignAll(result.map(SubscriptionPlan.fromPlan));
-    } catch (_) {
-      plans.assignAll([SubscriptionPlan.fromPlan(PlanModel.free)]);
-    }
-  }
-
   /// Runs [action] once at a time; API errors are already shown by ApiServices.
   Future<void> _submit(Future<void> Function() action) async {
     if (isSubmitting.value) return;
@@ -160,11 +102,11 @@ class AuthController extends GetxController {
     final email = signInEmailController.text.trim();
     final password = signInPasswordController.text;
     if (!_isEmail(email)) {
-      signInError.value = 'Please enter a valid email address';
+      signInError.value = AuthStrings.get('err_invalid_email');
       return;
     }
     if (password.isEmpty) {
-      signInError.value = 'Please enter your password';
+      signInError.value = AuthStrings.get('err_enter_password');
       return;
     }
     signInError.value = '';
@@ -179,7 +121,7 @@ class AuthController extends GetxController {
   Future<void> sendOtp() async {
     final email = forgotEmailController.text.trim();
     if (!_isEmail(email)) {
-      _showError('Please enter a valid email address');
+      _showError(AuthStrings.get('err_invalid_email'));
       return;
     }
     await _submit(() async {
@@ -206,7 +148,7 @@ class AuthController extends GetxController {
 
   Future<void> confirmOtp() async {
     if (otpCode.length < 5) {
-      _showError('Please enter the 5-digit verification code');
+      _showError(AuthStrings.get('err_enter_code'));
       return;
     }
     if (otpForSignUp.value) {
@@ -236,11 +178,11 @@ class AuthController extends GetxController {
     final password = resetPasswordController.text;
     final confirm = resetConfirmPasswordController.text;
     if (password.length < 6) {
-      _showError('Password must be at least 6 characters');
+      _showError(AuthStrings.get('err_password_min'));
       return;
     }
     if (password != confirm) {
-      _showError('Passwords do not match');
+      _showError(AuthStrings.get('err_passwords_mismatch'));
       return;
     }
     await _submit(() async {
@@ -254,8 +196,8 @@ class AuthController extends GetxController {
       _resetToken = '';
       backToSignIn();
       _showSuccess(
-        'Password Updated',
-        'You can now sign in with your new password.',
+        AuthStrings.get('password_updated_title'),
+        AuthStrings.get('password_updated_msg'),
       );
     });
   }
@@ -277,19 +219,19 @@ class AuthController extends GetxController {
     final confirm = signUpConfirmPasswordController.text;
 
     if (name.isEmpty) {
-      _showError('Please enter your full name');
+      _showError(AuthStrings.get('err_enter_name'));
       return;
     }
     if (!_isEmail(email)) {
-      _showError('Please enter a valid email address');
+      _showError(AuthStrings.get('err_invalid_email'));
       return;
     }
     if (password.length < 6) {
-      _showError('Password must be at least 6 characters');
+      _showError(AuthStrings.get('err_password_min'));
       return;
     }
     if (password != confirm) {
-      _showError('Passwords do not match');
+      _showError(AuthStrings.get('err_passwords_mismatch'));
       return;
     }
     // Step 1: email a code to prove the address is theirs.
@@ -324,24 +266,9 @@ class AuthController extends GetxController {
     });
   }
 
-  void selectPlan(String planId) {
-    selectedPlanId.value = planId;
-  }
-
-  Future<void> continueWithPlan() async {
-    final plan = plans.firstWhereOrNull((p) => p.id == selectedPlanId.value);
-    if (plan != null && !plan.isFree) {
-      // The purchase result is verified by the backend in the background; the
-      // user lands on Home either way and the plan updates when it is confirmed.
-      final started = await Get.find<SubscriptionController>().buy(plan.id);
-      if (!started) return;
-    }
-    Get.offAllNamed(AppRoutes.home);
-  }
-
   void _showError(String message) {
     Get.snackbar(
-      'Attention',
+      AuthStrings.get('attention'),
       message,
       snackPosition: SnackPosition.BOTTOM,
       margin: const EdgeInsets.all(16),

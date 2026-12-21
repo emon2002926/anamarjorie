@@ -7,6 +7,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/util/app_date.dart';
 import '../controllers/more_controller.dart';
 import '../widgets/more_subpage_scaffold.dart';
+import '../../../core/constants/strings/more_strings.dart';
 
 class _DocumentSection {
   const _DocumentSection({this.heading, this.body, this.bullets = const []});
@@ -177,11 +178,9 @@ class _RemoteLegalPage extends GetView<MoreController> {
             child: failed
                 ? TextButton(
                     onPressed: () => controller.loadPage(slug),
-                    child: const Text(
-                      'Could not load this page. Tap to retry.',
-                    ),
+                    child: Text(MoreStrings.get('legal_load_failed')),
                   )
-                : const CircularProgressIndicator(color: AppColors.primary),
+                : const DiaryLoading(),
           ),
         );
       }
@@ -189,7 +188,9 @@ class _RemoteLegalPage extends GetView<MoreController> {
       return _LegalDocumentView(
         title: page.title.isNotEmpty ? page.title : title,
         lastUpdated: showLastUpdated && updated != null
-            ? 'Last Updated: ${AppDate.long(updated.toLocal())}'
+            ? MoreStrings.get('legal_last_updated', {
+                'date': AppDate.long(updated.toLocal()),
+              })
             : null,
         sections: _parseBody(page.body),
         onRefresh: refresh,
@@ -205,9 +206,9 @@ class AboutUsView extends StatelessWidget {
   static const slug = 'about';
 
   @override
-  Widget build(BuildContext context) => const _RemoteLegalPage(
+  Widget build(BuildContext context) => _RemoteLegalPage(
     slug: slug,
-    title: 'About Us',
+    title: MoreStrings.get('legal_about_title'),
     showLastUpdated: false,
   );
 }
@@ -220,7 +221,7 @@ class TermsConditionsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      const _RemoteLegalPage(slug: slug, title: 'Terms & Conditions');
+      _RemoteLegalPage(slug: slug, title: MoreStrings.get('legal_terms_title'));
 }
 
 /// Privacy Policy page.
@@ -230,6 +231,8 @@ class PrivacyPolicyView extends StatelessWidget {
   static const slug = 'privacy';
 
   @override
-  Widget build(BuildContext context) =>
-      const _RemoteLegalPage(slug: slug, title: 'Privacy Policy');
+  Widget build(BuildContext context) => _RemoteLegalPage(
+    slug: slug,
+    title: MoreStrings.get('legal_privacy_title'),
+  );
 }

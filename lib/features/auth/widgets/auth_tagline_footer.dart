@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/strings/auth_strings.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/util/screen_size.dart';
 
@@ -13,7 +15,7 @@ class AuthTaglineFooter extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          'Memories That Last Forever',
+          AuthStrings.get('tagline'),
           style: TextStyle(
             fontFamily: 'Georgia',
             fontSize: context.sp(11),

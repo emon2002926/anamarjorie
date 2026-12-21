@@ -2,6 +2,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+
+import '../../../core/constants/language_controller.dart';
+import '../../../core/constants/strings/memories_strings.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -38,7 +41,7 @@ class MemoriesController extends GetxController {
   /// Month calendar above the grid is expanded.
   final RxBool calendarOpen = false.obs;
 
-  String get monthTitle => AppDate.monthTitle(visibleMonth.value);
+  String get monthTitle => MemoriesStrings.monthTitle(visibleMonth.value);
 
   /// Months offered in the dropdown, newest first (this month back to
   /// [firstCalendarDay]).
@@ -65,7 +68,7 @@ class MemoriesController extends GetxController {
   final RxBool isSaving = false.obs;
   final RxBool isUploading = false.obs;
 
-  String get editingDateLabel => AppDate.long(editingDate.value);
+  String get editingDateLabel => MemoriesStrings.longDate(editingDate.value);
 
   /// True when the open day has no saved memory yet.
   final RxBool isNewMemory = false.obs;
@@ -74,18 +77,34 @@ class MemoriesController extends GetxController {
   void onInit() {
     super.onInit();
     loadMonth();
+    // Backgrounds differ per language, so reload when it changes.
+    _languageWorker = ever<String>(
+      Get.find<LanguageController>().code,
+      (_) => loadMonth(),
+    );
   }
 
+  Worker? _languageWorker;
+
+  int _monthRequest = 0;
+
   Future<void> loadMonth([DateTime? month]) async {
-    if (month != null) visibleMonth.value = DateTime(month.year, month.month);
+    final request = ++_monthRequest;
+    if (month != null &&
+        (month.year != visibleMonth.value.year ||
+            month.month != visibleMonth.value.month)) {
+      visibleMonth.value = DateTime(month.year, month.month);
+      memories.clear();
+    }
     isLoading.value = true;
     loadFailed.value = false;
     try {
-      memories.assignAll(await _api.fetchMonth(visibleMonth.value));
+      final entries = await _api.fetchMonth(visibleMonth.value);
+      if (request == _monthRequest) memories.assignAll(entries);
     } catch (_) {
-      loadFailed.value = true;
+      if (request == _monthRequest) loadFailed.value = true;
     } finally {
-      isLoading.value = false;
+      if (request == _monthRequest) isLoading.value = false;
     }
   }
 
@@ -155,7 +174,7 @@ class MemoriesController extends GetxController {
       initialDate: editingDate.value.isAfter(today) ? today : editingDate.value,
       firstDate: firstCalendarDay,
       lastDate: today,
-      helpText: 'Open a day',
+      helpText: MemoriesStrings.get('memories_open_day'),
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
           colorScheme: Theme.of(context).colorScheme.copyWith(
@@ -239,18 +258,22 @@ class MemoriesController extends GetxController {
   Future<void> removeMedia(MediaModel item) async {
     final confirmed = await Get.dialog<bool>(
       AlertDialog(
-        title: const Text('Remove from memory?'),
-        content: Text('This ${item.kind} will be deleted.'),
+        title: Text(MemoriesStrings.get('remove_title')),
+        content: Text(
+          MemoriesStrings.get('remove_body', {
+            'kind': MemoriesStrings.get('remove_kind_${item.kind}'),
+          }),
+        ),
         actions: [
           TextButton(
             onPressed: () => Get.back(result: false),
-            child: const Text('Cancel'),
+            child: Text(MemoriesStrings.get('cancel')),
           ),
           TextButton(
             onPressed: () => Get.back(result: true),
-            child: const Text(
-              'Remove',
-              style: TextStyle(color: AppColors.error),
+            child: Text(
+              MemoriesStrings.get('remove_confirm'),
+              style: const TextStyle(color: AppColors.error),
             ),
           ),
         ],
@@ -272,7 +295,7 @@ class MemoriesController extends GetxController {
     if (isSaving.value) return;
     final note = noteController.text.trim();
     if (note.isEmpty && media.isEmpty) {
-      CustomSnackBar.warning('Write something or add a photo first.');
+      CustomSnackBar.warning(MemoriesStrings.get('save_empty'));
       return;
     }
     isSaving.value = true;
@@ -280,7 +303,7 @@ class MemoriesController extends GetxController {
       final entry = await _api.saveNote(editingDate.value, note);
       _upsert(entry);
       Get.back();
-      CustomSnackBar.success('Your precious memory has been saved.');
+      CustomSnackBar.success(MemoriesStrings.get('save_success'));
     } catch (_) {
       // ApiServices has shown the error.
     } finally {
@@ -310,6 +333,7 @@ class MemoriesController extends GetxController {
 
   @override
   void onClose() {
+    _languageWorker?.dispose();
     noteController.dispose();
     noteFocusNode.dispose();
     super.onClose();

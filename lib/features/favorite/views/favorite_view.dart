@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/feature/pull_to_refresh.dart';
+
 import '../../../core/util/screen_size.dart';
 import '../../../core/widgets/image/user_avatar.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/image/app_network_image.dart';
 import '../../base_screen/controllers/base_screen_controller.dart';
 import '../controllers/favorite_controller.dart';
+import '../../../core/constants/strings/favorite_strings.dart';
 
 /// Stateless Favorite tab view displaying saved inspiration cards.
 class FavoriteView extends GetView<FavoriteController> {
@@ -14,7 +17,6 @@ class FavoriteView extends GetView<FavoriteController> {
 
   @override
   Widget build(BuildContext context) {
-    final crossAxisCount = context.isTabletDevice ? 3 : 2;
     final avatarSize = context.w(40);
     return SafeArea(
       child: Center(
@@ -47,11 +49,11 @@ class FavoriteView extends GetView<FavoriteController> {
                       ),
                     ),
                     Text(
-                      'Favorite',
+                      FavoriteStrings.get('favorite_title'),
                       style: TextStyle(
                         fontFamily: 'Georgia',
-                        fontSize: context.sp(20),
-                        fontWeight: FontWeight.w500,
+                        fontSize: context.sp(23),
+                        fontWeight: FontWeight.w600,
                         color: AppColors.textPrimary,
                       ),
                     ),
@@ -59,68 +61,92 @@ class FavoriteView extends GetView<FavoriteController> {
                   ],
                 ),
               ),
+              Obx(
+                () =>
+                    controller.loadFailed.value &&
+                        controller.favorites.isNotEmpty
+                    ? Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: context.pagePadding,
+                        ),
+                        child: RefreshError(onRetry: controller.loadFavorites),
+                      )
+                    : const SizedBox.shrink(),
+              ),
               Expanded(
                 child: Obx(() {
                   if (controller.isLoading.value &&
                       controller.favorites.isEmpty) {
-                    return const Center(
-                      child: CircularProgressIndicator(
-                        color: AppColors.primary,
-                      ),
-                    );
+                    return const DiaryLoading();
                   }
-                  return RefreshIndicator(
-                    color: AppColors.primary,
+                  return PullToRefresh(
                     onRefresh: controller.loadFavorites,
                     child: controller.favorites.isEmpty
                         ? ListView(
-                            physics: const AlwaysScrollableScrollPhysics(),
+                            physics: PullToRefresh.physics,
                             children: [
                               SizedBox(height: context.h(140)),
-                              Icon(
-                                Icons.favorite_border_rounded,
-                                size: context.sp(40),
-                                color: AppColors.primary,
-                              ),
-                              SizedBox(height: context.h(12)),
-                              Text(
-                                controller.loadFailed.value
-                                    ? 'Could not load favorites. Pull to retry.'
-                                    : 'Tap the heart on a memory\nto keep it here.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontFamily: 'Georgia',
-                                  fontSize: context.sp(14),
-                                  color: AppColors.textSecondary,
-                                  height: 1.4,
+                              if (controller.loadFailed.value)
+                                Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: context.pagePadding,
+                                  ),
+                                  child: RefreshError(
+                                    onRetry: controller.loadFavorites,
+                                  ),
+                                )
+                              else ...[
+                                Icon(
+                                  Icons.favorite_border_rounded,
+                                  size: context.sp(40),
+                                  color: AppColors.primary,
                                 ),
-                              ),
+                                SizedBox(height: context.h(12)),
+                                Text(
+                                  FavoriteStrings.get('favorite_empty'),
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: 'Georgia',
+                                    fontSize: context.sp(14),
+                                    color: AppColors.textSecondary,
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ],
                             ],
                           )
-                        : GridView.builder(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            padding: EdgeInsets.fromLTRB(
-                              context.pagePadding,
-                              context.h(4),
-                              context.pagePadding,
-                              context.h(24),
-                            ),
-                            itemCount: controller.favorites.length,
-                            gridDelegate:
-                                SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: crossAxisCount,
-                                  mainAxisSpacing: context.h(14),
-                                  crossAxisSpacing: context.w(14),
-                                  childAspectRatio: 0.84,
+                        : LayoutBuilder(
+                            builder: (context, constraints) {
+                              final tabletLayout =
+                                  context.isTabletDevice &&
+                                  constraints.maxWidth >= 600;
+                              final padding = context.w(tabletLayout ? 48 : 20);
+                              return GridView.builder(
+                                physics: PullToRefresh.physics,
+                                padding: EdgeInsets.fromLTRB(
+                                  padding,
+                                  context.h(4),
+                                  padding,
+                                  context.h(24),
                                 ),
-                            itemBuilder: (context, index) {
-                              final item = controller.favorites[index];
-                              return _FavoriteCard(
-                                item: item,
-                                onTap: () =>
-                                    controller.openFavoriteDetail(item),
-                                onToggleFavorite: () =>
-                                    controller.toggleFavorite(index),
+                                itemCount: controller.favorites.length,
+                                gridDelegate:
+                                    SliverGridDelegateWithFixedCrossAxisCount(
+                                      crossAxisCount: tabletLayout ? 3 : 2,
+                                      mainAxisSpacing: context.h(14),
+                                      crossAxisSpacing: context.w(14),
+                                      childAspectRatio: 0.80,
+                                    ),
+                                itemBuilder: (context, index) {
+                                  final item = controller.favorites[index];
+                                  return _FavoriteCard(
+                                    item: item,
+                                    onTap: () =>
+                                        controller.openFavoriteDetail(item),
+                                    onToggleFavorite: () =>
+                                        controller.toggleFavorite(index),
+                                  );
+                                },
                               );
                             },
                           ),
@@ -148,91 +174,125 @@ class _FavoriteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = context.w(12);
+    final inset = context.w(14);
     return GestureDetector(
       onTap: onTap,
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(radius),
-          color: const Color(0xFFF3E9DC),
+          color: const Color(0xFFFFFCF8),
+          borderRadius: BorderRadius.circular(context.w(18)),
           border: Border.all(color: AppColors.cardBorder),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0D704A32),
+              blurRadius: 10,
+              offset: Offset(0, 4),
+            ),
+          ],
         ),
         clipBehavior: Clip.antiAlias,
-        child: Stack(
-          fit: StackFit.expand,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AppNetworkImage(
-              url: item.backgroundUrl,
-              fallbackAsset: 'assets/favBackground.png',
-            ),
-            if (!item.hasPhoto)
-              Container(color: const Color(0xFFF7F0E6).withValues(alpha: 0.72)),
-            Padding(
-              padding: EdgeInsets.all(context.w(12)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  if (!item.hasPhoto)
-                    Expanded(
+                  AppNetworkImage(
+                    url: item.backgroundUrl,
+                    fallbackAsset: 'assets/favBackground.png',
+                  ),
+                  if (!item.hasPhoto) ...[
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Color(0xFFFFF8ED),
+                            Color(0xF2FFF8ED),
+                            Color(0xB3FFF8ED),
+                          ],
+                          stops: [0, 0.65, 1],
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: inset,
+                      top: context.w(10),
+                      child: RotatedBox(
+                        quarterTurns: 2,
+                        child: Icon(
+                          Icons.format_quote_rounded,
+                          color: AppColors.primaryLight,
+                          size: context.sp(28),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        inset,
+                        context.w(44),
+                        inset,
+                        context.w(8),
+                      ),
                       child: Text(
                         item.previewText,
                         maxLines: 5,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontFamily: 'Georgia',
-                          fontSize: context.sp(13),
+                          fontSize: context.sp(15),
                           fontStyle: FontStyle.italic,
                           color: AppColors.textPrimary,
                           height: 1.35,
                         ),
                       ),
-                    )
-                  else
-                    const Spacer(),
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: context.w(8),
-                      vertical: context.h(3),
                     ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.85),
-                      borderRadius: BorderRadius.circular(context.w(10)),
-                    ),
-                    child: Text(
-                      item.date,
-                      style: TextStyle(
-                        fontFamily: 'Georgia',
-                        fontSize: context.sp(10.5),
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
+                  ],
+                  Positioned(
+                    top: 0,
+                    right: 0,
+                    child: Obx(() {
+                      final saved = item.isFavorite.value;
+                      return IconButton(
+                        tooltip: FavoriteStrings.get(
+                          saved ? 'favorite_remove' : 'favorite_add',
+                        ),
+                        onPressed: onToggleFavorite,
+                        icon: CircleAvatar(
+                          radius: 16,
+                          backgroundColor: Colors.white,
+                          child: Icon(
+                            saved
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
+                            size: 19,
+                            color: saved
+                                ? const Color(0xFFBB5159)
+                                : AppColors.textSecondary,
+                          ),
+                        ),
+                      );
+                    }),
                   ),
                 ],
               ),
             ),
-            Positioned(
-              top: context.w(8),
-              right: context.w(8),
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onToggleFavorite,
-                child: Container(
-                  padding: EdgeInsets.all(context.w(6)),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.85),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Obx(
-                    () => Icon(
-                      item.isFavorite.value
-                          ? Icons.favorite_rounded
-                          : Icons.favorite_border_rounded,
-                      size: context.sp(18),
-                      color: item.isFavorite.value
-                          ? AppColors.error
-                          : AppColors.textSecondary,
-                    ),
-                  ),
+            Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: context.w(8),
+                vertical: context.h(10),
+              ),
+              child: Text(
+                item.date,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: context.sp(11.5),
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.textSecondary,
                 ),
               ),
             ),

@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 
+import '../../../core/constants/language_controller.dart';
 import '../../../core/services/api/services/api_services.dart';
 import '../../../core/util/app_date.dart';
 import '../../../routes/app_routes.dart';
@@ -21,22 +22,29 @@ class HomeController extends GetxController {
   final RxString userName = ''.obs;
   final Rxn<DayModel> today = Rxn<DayModel>();
   final RxList<EntryModel> memories = <EntryModel>[].obs;
+  final recentFailed = false.obs;
+  final loadFailed = false.obs;
   final RxBool isLoading = false.obs;
 
   Worker? _memoriesWorker;
+  Worker? _languageWorker;
 
   String get todayQuote => today.value?.quote ?? '';
-  String get todayBanner {
-    final day = today.value;
-    if (day == null) return '';
-    return day.bannerUrl.isNotEmpty ? day.bannerUrl : day.backgroundUrl;
-  }
+  /// The custom banner image set for today in the admin panel. Empty when there
+  /// is none, and the banner then shows the bundled assets/dailyBanner.png.
+  String get todayBanner => today.value?.bannerUrl ?? '';
+
   String get todayLabel => AppDate.long(today.value?.date ?? AppDate.today());
 
   @override
   void onInit() {
     super.onInit();
     refreshHome();
+    // Backgrounds differ per language, so reload when it changes.
+    _languageWorker = ever<String>(
+      Get.find<LanguageController>().code,
+      (_) => refreshHome(),
+    );
     if (Get.isRegistered<MemoriesController>()) {
       _memoriesWorker = ever<int>(
         Get.find<MemoriesController>().savedCount,
@@ -46,6 +54,8 @@ class HomeController extends GetxController {
   }
 
   Future<void> refreshHome() async {
+    if (isLoading.value) return;
+    loadFailed.value = false;
     isLoading.value = true;
     await Future.wait([_loadUser(), _loadToday(), _loadRecent()]);
     isLoading.value = false;
@@ -55,19 +65,26 @@ class HomeController extends GetxController {
     try {
       final user = await _moreApi.fetchMe();
       userName.value = user.displayName;
-    } catch (_) {}
+    } catch (_) {
+      loadFailed.value = true;
+    }
   }
 
   Future<void> _loadToday() async {
     try {
       today.value = await _memoriesApi.fetchToday();
-    } catch (_) {}
+    } catch (_) {
+      loadFailed.value = true;
+    }
   }
 
   Future<void> _loadRecent() async {
     try {
       memories.assignAll(await _memoriesApi.fetchRecent(limit: 4));
-    } catch (_) {}
+      recentFailed.value = false;
+    } catch (_) {
+      recentFailed.value = true;
+    }
   }
 
   void openDailyInspiration() {
@@ -92,6 +109,7 @@ class HomeController extends GetxController {
   @override
   void onClose() {
     _memoriesWorker?.dispose();
+    _languageWorker?.dispose();
     super.onClose();
   }
 }

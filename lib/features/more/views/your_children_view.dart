@@ -7,6 +7,8 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/buttons/app_primary_button.dart';
 import '../controllers/more_controller.dart';
 import '../widgets/more_subpage_scaffold.dart';
+import '../../../core/constants/strings/more_strings.dart';
+import '../../../core/constants/strings/common_strings.dart';
 
 /// Stateless Your Children screen driven by [MoreController].
 class YourChildrenView extends GetView<MoreController> {
@@ -15,7 +17,7 @@ class YourChildrenView extends GetView<MoreController> {
   @override
   Widget build(BuildContext context) {
     return MoreSubpageScaffold(
-      title: 'Your Children',
+      title: MoreStrings.get('children_title'),
       body: PullToRefresh(
         onRefresh: controller.loadProfile,
         child: SingleChildScrollView(
@@ -30,7 +32,7 @@ class YourChildrenView extends GetView<MoreController> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Enter Your Child’s Name',
+                MoreStrings.get('children_heading'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: 'Georgia',
@@ -41,7 +43,7 @@ class YourChildrenView extends GetView<MoreController> {
               ),
               SizedBox(height: context.h(10)),
               Text(
-                'Let’s get to know your little one! Enter your child’s name to\npersonalize their experience.',
+                MoreStrings.get('children_subtitle'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: 'Georgia',
@@ -90,7 +92,9 @@ class YourChildrenView extends GetView<MoreController> {
                                     color: AppColors.textPrimary,
                                   ),
                                   decoration: InputDecoration(
-                                    hintText: "Child ${i + 1}'s Journal",
+                                    hintText: MoreStrings.get('children_hint', {
+                                      'n': '${i + 1}',
+                                    }),
                                     border: InputBorder.none,
                                     isDense: true,
                                   ),
@@ -118,7 +122,7 @@ class YourChildrenView extends GetView<MoreController> {
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
                       child: Text(
-                        '+ Add Child',
+                        MoreStrings.get('children_add'),
                         style: TextStyle(
                           fontFamily: 'Georgia',
                           fontSize: context.sp(15),
@@ -132,7 +136,7 @@ class YourChildrenView extends GetView<MoreController> {
               ),
               SizedBox(height: context.h(28)),
               AppPrimaryButton(
-                label: 'SAVE',
+                label: CommonStrings.get('save').toUpperCase(),
                 onPressed: controller.saveChildren,
               ),
             ],

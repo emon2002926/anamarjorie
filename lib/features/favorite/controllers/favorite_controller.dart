@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 
+import '../../../core/constants/language_controller.dart';
 import '../../../core/services/api/services/api_services.dart';
 import '../../../core/util/app_date.dart';
 import '../../../routes/app_routes.dart';
@@ -21,7 +22,8 @@ class FavoriteQuoteItem {
   bool get hasPhoto => (entry?.coverUrl ?? '').isNotEmpty;
 
   /// Photo if the memory has one, otherwise the day's background.
-  String get backgroundUrl => hasPhoto ? entry!.coverUrl : day.backgroundUrl;
+  String get backgroundUrl =>
+      hasPhoto ? entry!.thumbnailUrl : day.previewUrl ?? day.backgroundUrl;
   String get fullQuote => day.quote;
   String get date => AppDate.long(day.date);
 
@@ -49,18 +51,35 @@ class FavoriteController extends GetxController {
   void onInit() {
     super.onInit();
     loadFavorites();
+    // Backgrounds differ per language, so reload when it changes.
+    _languageWorker = ever<String>(
+      Get.find<LanguageController>().code,
+      (_) => loadFavorites(),
+    );
   }
 
+  Worker? _languageWorker;
+
+  @override
+  void onClose() {
+    _languageWorker?.dispose();
+    super.onClose();
+  }
+
+  int _loadRequest = 0;
+
   Future<void> loadFavorites() async {
+    final request = ++_loadRequest;
     isLoading.value = true;
     loadFailed.value = false;
     try {
       final days = await _api.fetchFavorites();
+      if (request != _loadRequest) return;
       favorites.assignAll(days.map((d) => FavoriteQuoteItem(day: d)));
     } catch (_) {
-      loadFailed.value = true;
+      if (request == _loadRequest) loadFailed.value = true;
     } finally {
-      isLoading.value = false;
+      if (request == _loadRequest) isLoading.value = false;
     }
   }
 

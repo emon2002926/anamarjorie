@@ -6,6 +6,8 @@ import '../../../core/widgets/buttons/app_primary_button.dart';
 import '../../../core/widgets/text/text_field/AppTextFiled.dart';
 import '../controllers/more_controller.dart';
 import '../widgets/more_subpage_scaffold.dart';
+import '../../../core/constants/strings/more_strings.dart';
+import '../../../core/constants/strings/common_strings.dart';
 
 /// Stateless Change Password screen driven by [MoreController].
 class ChangePasswordView extends GetView<MoreController> {
@@ -14,7 +16,7 @@ class ChangePasswordView extends GetView<MoreController> {
   @override
   Widget build(BuildContext context) {
     return MoreSubpageScaffold(
-      title: 'Change Password',
+      title: MoreStrings.get('password_title'),
       body: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
           context.pagePadding,
@@ -27,7 +29,7 @@ class ChangePasswordView extends GetView<MoreController> {
           children: [
             Obx(
               () => AppTextField(
-                label: 'Old Password',
+                label: MoreStrings.get('password_old'),
                 hintText: '********',
                 controller: controller.oldPasswordController,
                 obscureText: controller.obscureOldPassword.value,
@@ -38,7 +40,7 @@ class ChangePasswordView extends GetView<MoreController> {
             SizedBox(height: context.h(16)),
             Obx(
               () => AppTextField(
-                label: 'New Password',
+                label: MoreStrings.get('password_new'),
                 hintText: '********',
                 controller: controller.newPasswordController,
                 obscureText: controller.obscureNewPassword.value,
@@ -49,7 +51,7 @@ class ChangePasswordView extends GetView<MoreController> {
             SizedBox(height: context.h(16)),
             Obx(
               () => AppTextField(
-                label: 'Re Type Password',
+                label: MoreStrings.get('password_retype'),
                 hintText: '********',
                 controller: controller.confirmPasswordController,
                 obscureText: controller.obscureConfirmPassword.value,
@@ -59,7 +61,7 @@ class ChangePasswordView extends GetView<MoreController> {
             ),
             SizedBox(height: context.h(28)),
             AppPrimaryButton(
-              label: 'SAVE',
+              label: CommonStrings.get('save').toUpperCase(),
               onPressed: controller.saveChangedPassword,
             ),
           ],

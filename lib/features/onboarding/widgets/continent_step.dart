@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../core/util/screen_size.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/image/app_network_image.dart';
+import '../../../core/constants/strings/onboarding_strings.dart';
 import '../controllers/onboarding_controller.dart';
 import '../models/region_model.dart';
 import 'onboarding_step_scaffold.dart';
@@ -15,9 +16,9 @@ class ContinentStep extends GetView<OnboardingController> {
   @override
   Widget build(BuildContext context) {
     return OnboardingStepScaffold(
-      title: 'Select Your Continent',
-      subtitle: 'Choose a region to inspire your daily diary pages.',
-      buttonLabel: 'CONTINUE',
+      title: OnboardingStrings.get('continent_title'),
+      subtitle: OnboardingStrings.get('continent_subtitle'),
+      buttonLabel: OnboardingStrings.get('continent_continue'),
       onButtonPressed: controller.nextPage,
       body: Obx(() {
         if (controller.continents.isEmpty) {
@@ -142,7 +143,7 @@ class _RegionsError extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'Could not load the regions.\nCheck your connection and try again.',
+            OnboardingStrings.get('continent_error'),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'Georgia',
@@ -154,7 +155,7 @@ class _RegionsError extends StatelessWidget {
           TextButton(
             onPressed: onRetry,
             child: Text(
-              'Try again',
+              OnboardingStrings.get('continent_retry'),
               style: TextStyle(
                 fontFamily: 'Georgia',
                 fontSize: context.sp(14),

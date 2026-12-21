@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../core/util/screen_size.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/strings/base_strings.dart';
 import '../../favorite/views/favorite_view.dart';
 import '../../home/views/home_view.dart';
 import '../../memories/views/memories_view.dart';
@@ -62,13 +63,13 @@ class _PersistentBottomNavBar extends StatelessWidget {
               children: [
                 _NavItem(
                   icon: Icons.home_rounded,
-                  label: 'Home',
+                  label: BaseStrings.get('tab_home'),
                   isSelected: controller.currentIndex.value == 0,
                   onTap: () => controller.selectTab(0),
                 ),
                 _NavItem(
                   icon: Icons.favorite_border_rounded,
-                  label: 'Favorite',
+                  label: BaseStrings.get('tab_favorite'),
                   isSelected: controller.currentIndex.value == 1,
                   onTap: () => controller.selectTab(1),
                 ),
@@ -100,13 +101,13 @@ class _PersistentBottomNavBar extends StatelessWidget {
                 ),
                 _NavItem(
                   icon: Icons.note_alt_outlined,
-                  label: 'Memories',
+                  label: BaseStrings.get('tab_memories'),
                   isSelected: controller.currentIndex.value == 2,
                   onTap: () => controller.selectTab(2),
                 ),
                 _NavItem(
                   icon: Icons.grid_view_rounded,
-                  label: 'More',
+                  label: BaseStrings.get('tab_more'),
                   isSelected: controller.currentIndex.value == 3,
                   onTap: () => controller.selectTab(3),
                 ),

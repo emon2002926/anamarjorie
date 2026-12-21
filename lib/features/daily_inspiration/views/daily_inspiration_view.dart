@@ -5,6 +5,7 @@ import '../../../core/util/screen_size.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/feature/pull_to_refresh.dart';
 import '../../../core/widgets/image/app_network_image.dart';
+import '../../../core/constants/strings/daily_inspiration_strings.dart';
 import '../controllers/daily_inspiration_controller.dart';
 
 /// Full-screen Daily Inspiration pages: the day's background with its quote.
@@ -25,11 +26,9 @@ class DailyInspirationView extends GetView<DailyInspirationController> {
                 child: PullToRefresh.centered(
                   onRefresh: controller.refreshItems,
                   child: controller.isLoading.value
-                      ? const CircularProgressIndicator(
-                          color: AppColors.primary,
-                        )
+                      ? const DiaryLoading()
                       : Text(
-                          'No inspiration to show yet.',
+                          DailyInspirationStrings.get('empty'),
                           style: TextStyle(
                             fontFamily: 'Georgia',
                             fontSize: context.sp(15),
@@ -131,7 +130,7 @@ class DailyInspirationView extends GetView<DailyInspirationController> {
                     child: SizedBox(
                       width: context.w(180),
                       child: _SkipPillButton(
-                        label: controller.closeLabel,
+                        label: controller.closeText,
                         onPressed: controller.skip,
                       ),
                     ),

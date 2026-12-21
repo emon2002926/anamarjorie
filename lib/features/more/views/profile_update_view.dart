@@ -9,6 +9,8 @@ import '../../../core/widgets/buttons/app_primary_button.dart';
 import '../../../core/widgets/text/text_field/AppTextFiled.dart';
 import '../controllers/more_controller.dart';
 import '../widgets/more_subpage_scaffold.dart';
+import '../../../core/constants/strings/more_strings.dart';
+import '../../../core/constants/strings/common_strings.dart';
 
 /// Stateless Profile Update screen driven by [MoreController].
 class ProfileUpdateView extends GetView<MoreController> {
@@ -18,7 +20,7 @@ class ProfileUpdateView extends GetView<MoreController> {
   Widget build(BuildContext context) {
     final avatarSize = context.w(108);
     return MoreSubpageScaffold(
-      title: 'Profile Update',
+      title: MoreStrings.get('profile_title'),
       body: PullToRefresh(
         onRefresh: controller.loadProfile,
         child: SingleChildScrollView(
@@ -54,22 +56,22 @@ class ProfileUpdateView extends GetView<MoreController> {
               ),
               SizedBox(height: context.h(24)),
               AppTextField(
-                label: 'Name',
-                hintText: 'Full Name',
+                label: MoreStrings.get('profile_name_label'),
+                hintText: MoreStrings.get('profile_name_hint'),
                 controller: controller.profileNameController,
                 prefixIcon: Icons.person_outline_rounded,
                 textCapitalization: TextCapitalization.words,
               ),
               SizedBox(height: context.h(16)),
               AppTextField(
-                label: 'Address',
-                hintText: 'Type here.....',
+                label: MoreStrings.get('profile_address_label'),
+                hintText: MoreStrings.get('profile_address_hint'),
                 controller: controller.profileAddressController,
                 prefixIcon: Icons.home_outlined,
               ),
               SizedBox(height: context.h(16)),
               Text(
-                'Upload Image',
+                MoreStrings.get('profile_upload_image'),
                 style: TextStyle(
                   fontFamily: 'Georgia',
                   fontSize: context.sp(14),
@@ -99,7 +101,7 @@ class ProfileUpdateView extends GetView<MoreController> {
                         ),
                       ),
                       child: Text(
-                        'Choose your image',
+                        MoreStrings.get('profile_choose_image'),
                         style: TextStyle(
                           fontFamily: 'Georgia',
                           fontSize: context.sp(13),
@@ -127,7 +129,9 @@ class ProfileUpdateView extends GetView<MoreController> {
               SizedBox(height: context.h(28)),
               Obx(
                 () => AppPrimaryButton(
-                  label: controller.isSaving.value ? 'SAVING…' : 'SAVE',
+                  label: controller.isSaving.value
+                      ? MoreStrings.get('more_saving')
+                      : CommonStrings.get('save').toUpperCase(),
                   onPressed: controller.saveProfile,
                 ),
               ),

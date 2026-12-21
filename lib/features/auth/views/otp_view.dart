@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
+import '../../../core/constants/strings/auth_strings.dart';
+
 import '../../../core/util/screen_size.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/buttons/app_primary_button.dart';
@@ -17,15 +19,15 @@ class OtpView extends GetView<AuthController> {
     final boxSize = context.w(54);
     final boxRadius = context.w(8);
     return AuthScaffold(
-      title: 'Enter Your OTP',
+      title: AuthStrings.get('otp_title'),
       subtitle: controller.otpForSignUp.value
-          ? "We've sent a verification code to your email. Enter it below to\nfinish creating your account."
-          : "We've sent a verification code to your email. Enter it below to\ncontinue securely.",
+          ? AuthStrings.get('otp_subtitle_signup')
+          : AuthStrings.get('otp_subtitle_reset'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Enter Code',
+            AuthStrings.get('otp_enter_code'),
             style: TextStyle(
               fontFamily: 'Georgia',
               fontSize: context.sp(15),
@@ -89,13 +91,16 @@ class OtpView extends GetView<AuthController> {
             }),
           ),
           SizedBox(height: context.h(28)),
-          AppPrimaryButton(label: 'CONFIRM', onPressed: controller.confirmOtp),
+          AppPrimaryButton(
+            label: AuthStrings.get('otp_confirm'),
+            onPressed: controller.confirmOtp,
+          ),
           SizedBox(height: context.h(18)),
           Center(
             child: GestureDetector(
               onTap: controller.resendOtp,
               child: Text(
-                'Resend code',
+                AuthStrings.get('otp_resend'),
                 style: TextStyle(
                   fontFamily: 'Georgia',
                   fontSize: context.sp(14),

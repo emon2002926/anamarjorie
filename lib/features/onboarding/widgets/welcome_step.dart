@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../core/util/screen_size.dart';
 import '../../../core/widgets/buttons/app_primary_button.dart';
+import '../../../core/constants/strings/onboarding_strings.dart';
 import '../controllers/onboarding_controller.dart';
 
 /// The onboarding screen using the full-bleed Welcome1 artwork asset.
@@ -28,7 +29,7 @@ class WelcomeStep extends GetView<OnboardingController> {
                   context.h(24),
                 ),
                 child: AppPrimaryButton(
-                  label: 'GET STARTED',
+                  label: OnboardingStrings.get('welcome_get_started'),
                   onPressed: controller.finishWelcome,
                 ),
               ),
