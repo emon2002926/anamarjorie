@@ -10,6 +10,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/services/api/services/api_services.dart';
 import '../../../core/util/app_date.dart';
+import '../../../core/util/storage_service.dart';
 import '../../../core/widgets/snakbar/custom_snackbar.dart';
 import '../../../routes/app_routes.dart';
 import '../../favorite/controllers/favorite_controller.dart';
@@ -67,6 +68,39 @@ class MemoriesController extends GetxController {
   final RxBool isLoadingDay = false.obs;
   final RxBool isSaving = false.obs;
   final RxBool isUploading = false.obs;
+
+  /// First photo of the open day ('' when none) — the same image its card
+  /// shows in the grid.
+  String get coverPhotoUrl =>
+      media.firstWhereOrNull((m) => m.isPhoto)?.url ?? '';
+
+  /// Page background: the day's photo, otherwise its diary page.
+  String get pageBackgroundUrl =>
+      coverPhotoUrl.isNotEmpty ? coverPhotoUrl : backgroundUrl.value;
+
+  /// Where the user dragged the Photos card on the open day's page (null: its
+  /// default place under the note). Kept on this device, per day.
+  final Rxn<Offset> photoCardPosition = Rxn<Offset>();
+
+  String _photoCardKey(DateTime day) => 'photo_card_${AppDate.iso(day)}';
+
+  void movePhotoCard(Offset position) => photoCardPosition.value = position;
+
+  void savePhotoCardPosition() {
+    final position = photoCardPosition.value;
+    if (position == null) return;
+    StorageService.write(_photoCardKey(editingDate.value), [
+      position.dx,
+      position.dy,
+    ]);
+  }
+
+  Offset? _savedPhotoCardPosition(DateTime day) {
+    final saved = StorageService.read<List<dynamic>>(_photoCardKey(day));
+    if (saved == null || saved.length != 2) return null;
+    final [x, y] = saved;
+    return x is num && y is num ? Offset(x.toDouble(), y.toDouble()) : null;
+  }
 
   String get editingDateLabel => MemoriesStrings.longDate(editingDate.value);
 
@@ -143,6 +177,7 @@ class MemoriesController extends GetxController {
     isUploading.value = false;
     isSaving.value = false;
     editingDate.value = day;
+    photoCardPosition.value = _savedPhotoCardPosition(day);
     isNewMemory.value = entry == null;
     noteController.text = entry?.note ?? '';
     media.assignAll(entry?.media ?? const []);
@@ -206,6 +241,9 @@ class MemoriesController extends GetxController {
   void focusNoteEditor() {
     noteFocusNode.requestFocus();
   }
+
+  /// Closes the keyboard; the note stays as typed.
+  void closeKeyboard() => noteFocusNode.unfocus();
 
   Future<void> pickPhoto() => _pickAndUpload('photo');
 

@@ -23,6 +23,14 @@ class StorageService {
 
   static String? get refreshToken => _box.read(_refreshTokenKey);
 
+  // Free-form values owned by a feature (all removed on logout)
+  static T? read<T>(String key) {
+    final value = _box.read(key);
+    return value is T ? value : null;
+  }
+
+  static Future<void> write(String key, Object value) => _box.write(key, value);
+
   // Clear methods
   static Future<void> clearToken() async {
     await _box.remove(_tokenKey);

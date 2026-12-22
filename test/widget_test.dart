@@ -247,11 +247,11 @@ void main() {
     // Tap '+' to open new MemoryDetailView
     await tester.tap(find.byIcon(Icons.add));
     await tester.pumpAndSettle();
-    expect(find.text('SKIP'), findsOneWidget);
+    expect(find.text('BACK'), findsOneWidget);
     expect(find.text('SAVE'), findsOneWidget);
     expect(find.text('Type Here...'), findsOneWidget);
 
-    await tester.tap(find.text('SKIP'));
+    await tester.tap(find.text('BACK'));
     await tester.pumpAndSettle();
     expect(find.text('My Memories'), findsOneWidget);
 
