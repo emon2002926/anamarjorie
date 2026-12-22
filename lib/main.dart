@@ -1,6 +1,3 @@
-import 'dart:io';
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
@@ -20,9 +17,7 @@ import 'routes/app_routes.dart';
 
 String get baseUrl {
   const fromEnv = String.fromEnvironment('BASE_URL');
-  if (fromEnv.isNotEmpty) return fromEnv;
-  final host = !kIsWeb && Platform.isAndroid ? '10.0.2.2' : '127.0.0.1';
-  return 'http://$host:8000/api/v1';
+  return fromEnv.isEmpty ? 'https://app-ana.sobhoy.com/api/v1' : fromEnv;
 }
 
 Future<void> main() async {
@@ -32,7 +27,7 @@ Future<void> main() async {
   await GetStorage.init();
   Get.put(
     ApiServices(
-      baseUrl: "https://app-ana.sobhoy.com/api/v1",
+      baseUrl: baseUrl,
       userAgent: 'DiarioDeMama/1.0',
       onUnauthorized: () async {
         await StorageService.logout();

@@ -134,23 +134,30 @@ class MemoriesController extends GetxController {
     if (i >= 0) memories[i] = memories[i].copyWith(isFavorite: favorite);
   }
 
+  int _editorSession = 0;
+
   /// Opens the editor for [entry], or for [date] (default: today).
   void openMemoryDetail({EntryModel? entry, DateTime? date}) {
     final day = entry?.date ?? date ?? AppDate.today();
+    final session = ++_editorSession;
+    isUploading.value = false;
+    isSaving.value = false;
     editingDate.value = day;
     isNewMemory.value = entry == null;
     noteController.text = entry?.note ?? '';
     media.assignAll(entry?.media ?? const []);
     backgroundUrl.value = entry?.backgroundUrl ?? '';
-    Get.toNamed(AppRoutes.memoryDetail);
-    _loadDay(day);
+    Get.toNamed(AppRoutes.memoryDetail)?.whenComplete(() {
+      if (_editorSession == session) _editorSession++;
+    });
+    _loadDay(day, session);
   }
 
-  Future<void> _loadDay(DateTime day) async {
+  Future<void> _loadDay(DateTime day, int session) async {
     isLoadingDay.value = true;
     try {
       final result = await _api.fetchDay(day, silent: true);
-      if (!AppDate.sameDay(editingDate.value, day)) return;
+      if (session != _editorSession) return;
       backgroundUrl.value = result.backgroundUrl;
       final entry = result.entry;
       isNewMemory.value = entry == null;
@@ -162,7 +169,7 @@ class MemoriesController extends GetxController {
     } catch (_) {
       // Editor still works offline-first; saving will report errors.
     } finally {
-      isLoadingDay.value = false;
+      if (session == _editorSession) isLoadingDay.value = false;
     }
   }
 
@@ -207,13 +214,15 @@ class MemoriesController extends GetxController {
   /// Records a voice memory in a bottom sheet, then uploads it.
   Future<void> pickAudio() async {
     if (isUploading.value) return;
+    final session = _editorSession;
     final file = await showAudioRecorderSheet();
     if (file == null) return;
-    await _upload('audio', file, deleteAfter: true);
+    await _upload('audio', file, session, deleteAfter: true);
   }
 
   Future<void> _pickAndUpload(String kind) async {
     if (isUploading.value) return;
+    final session = _editorSession;
     final XFile? file = kind == 'video'
         ? await _picker.pickVideo(
             source: ImageSource.gallery,
@@ -225,28 +234,33 @@ class MemoriesController extends GetxController {
             imageQuality: 85,
           );
     if (file == null) return;
-    await _upload(kind, File(file.path));
+    await _upload(kind, File(file.path), session);
   }
 
   Future<void> _upload(
     String kind,
-    File file, {
+    File file,
+    int session, {
     bool deleteAfter = false,
   }) async {
-    isUploading.value = true;
+    final canUpload = session == _editorSession && !isUploading.value;
     try {
+      if (!canUpload) return;
+      isUploading.value = true;
       final entry = await _api.addMedia(
         editingDate.value,
         kind: kind,
         file: file,
       );
-      media.assignAll(entry.media);
-      isNewMemory.value = false;
+      if (session == _editorSession) {
+        media.assignAll(entry.media);
+        isNewMemory.value = false;
+      }
       _upsert(entry);
     } catch (_) {
       // ApiServices shows the reason (e.g. the plan's audio limit).
     } finally {
-      isUploading.value = false;
+      if (canUpload && session == _editorSession) isUploading.value = false;
       if (deleteAfter) {
         try {
           if (await file.exists()) await file.delete();
@@ -256,6 +270,7 @@ class MemoriesController extends GetxController {
   }
 
   Future<void> removeMedia(MediaModel item) async {
+    final session = _editorSession;
     final confirmed = await Get.dialog<bool>(
       AlertDialog(
         title: Text(MemoriesStrings.get('remove_title')),
@@ -279,10 +294,10 @@ class MemoriesController extends GetxController {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || session != _editorSession) return;
     try {
       final entry = await _api.deleteMedia(item.id);
-      media.assignAll(entry.media);
+      if (session == _editorSession) media.assignAll(entry.media);
       _upsert(entry);
     } catch (_) {}
   }
@@ -291,23 +306,25 @@ class MemoriesController extends GetxController {
     Get.back();
   }
 
-  Future<void> saveMemory() async {
+  Future<void> saveMemory(Route<dynamic> route) async {
     if (isSaving.value) return;
     final note = noteController.text.trim();
     if (note.isEmpty && media.isEmpty) {
       CustomSnackBar.warning(MemoriesStrings.get('save_empty'));
       return;
     }
+    final session = _editorSession;
     isSaving.value = true;
     try {
       final entry = await _api.saveNote(editingDate.value, note);
       _upsert(entry);
+      if (session != _editorSession || !route.isCurrent) return;
       Get.back();
       CustomSnackBar.success(MemoriesStrings.get('save_success'));
     } catch (_) {
       // ApiServices has shown the error.
     } finally {
-      isSaving.value = false;
+      if (session == _editorSession) isSaving.value = false;
     }
   }
 
@@ -333,6 +350,7 @@ class MemoriesController extends GetxController {
 
   @override
   void onClose() {
+    _editorSession++;
     _languageWorker?.dispose();
     noteController.dispose();
     noteFocusNode.dispose();

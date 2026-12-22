@@ -81,7 +81,8 @@ class MemoryDetailView extends GetView<MemoriesController> {
                               ? MemoriesStrings.get('detail_saving')
                               : MemoriesStrings.get('detail_save'),
                           filled: true,
-                          onTap: controller.saveMemory,
+                          onTap: () =>
+                              controller.saveMemory(ModalRoute.of(context)!),
                         ),
                       ),
                     ],

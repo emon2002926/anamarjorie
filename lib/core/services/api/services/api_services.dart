@@ -17,7 +17,9 @@ class ApiServices {
 
   /// Called once when a request that carried a token gets HTTP 401
   /// (expired / revoked session). Typically: clear storage → sign-in screen.
-  final void Function()? onUnauthorized;
+  final FutureOr<void> Function()? onUnauthorized;
+  final _refreshes = <String, Future<String?>>{};
+  String? _expiredAccess;
 
   ApiServices({
     required this.baseUrl,
@@ -36,6 +38,8 @@ class ApiServices {
       "User-Agent": _userAgent,
       // The app language (en / es): the server picks that language's backgrounds.
       "Accept-Language": StringsBase.code,
+      "X-UTC-Offset-Minutes": DateTime.now().timeZoneOffset.inMinutes
+          .toString(),
     };
     final token = StorageService.accessToken;
     if (token != null && token.isNotEmpty) {
@@ -267,17 +271,73 @@ class ApiServices {
     );
   }
 
+  Future<void> _expire(String access) async {
+    if (StorageService.accessToken != access || _expiredAccess == access) {
+      return;
+    }
+    _expiredAccess = access;
+    await onUnauthorized?.call();
+  }
+
+  Future<String?> _refresh(String access, String refresh) async {
+    final response = await _httpClient
+        .post(
+          Uri.parse('$baseUrl/auth/token/refresh'),
+          headers: {
+            'Content-Type': 'application/json',
+            'User-Agent': _userAgent,
+          },
+          body: jsonEncode({'refresh': refresh}),
+        )
+        .timeout(defaultTimeout);
+    if (StorageService.refreshToken != refresh ||
+        StorageService.accessToken != access) {
+      return null;
+    }
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      await _expire(access);
+      return null;
+    }
+    if (response.statusCode != 200) return null;
+    final data = jsonDecode(response.body)['data'];
+    final token = data is Map ? data['access'] : null;
+    if (token is! String || token.isEmpty) return null;
+    await StorageService.saveToken(token);
+    return token;
+  }
+
   Future<ApiResponse> _execute({
     required String endpoints,
     required Future<http.Response> Function() request,
     bool silent = false,
     Duration timeout = defaultTimeout,
   }) async {
-    final hadToken = StorageService.hasToken;
+    final access = StorageService.accessToken;
+    final refresh = StorageService.refreshToken;
     try {
-      final response = await request().timeout(timeout);
-      if (response.statusCode == 401 && hadToken) {
-        onUnauthorized?.call();
+      var response = await request().timeout(timeout);
+      if (response.statusCode == 401 &&
+          access != null &&
+          StorageService.refreshToken == refresh) {
+        if (refresh == null || refresh.isEmpty) {
+          await _expire(access);
+        } else {
+          var token = StorageService.accessToken;
+          if (token == access) {
+            token = await _refreshes.putIfAbsent(
+              access,
+              () => _refresh(access, refresh).whenComplete(() {
+                _refreshes.remove(access);
+              }),
+            );
+          }
+          if (token != null &&
+              StorageService.accessToken == token &&
+              StorageService.refreshToken == refresh) {
+            response = await request().timeout(timeout);
+            if (response.statusCode == 401) await _expire(token);
+          }
+        }
       }
       return _handleResponse(
         response,

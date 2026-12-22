@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:anamarjorie/features/memories/services/voice_recorder.dart';
@@ -11,6 +12,8 @@ class FakeRecorder implements VoiceRecorder {
 
   final bool allowed;
   final Directory dir;
+  Completer<void>? startGate;
+  int disposals = 0;
   int starts = 0;
   int cancels = 0;
   File? last;
@@ -20,6 +23,7 @@ class FakeRecorder implements VoiceRecorder {
 
   @override
   Future<void> start() async {
+    if (startGate != null) await startGate!.future;
     starts++;
     last = File('${dir.path}/rec_$starts.m4a')..writeAsBytesSync([1, 2, 3]);
   }
@@ -34,7 +38,7 @@ class FakeRecorder implements VoiceRecorder {
   }
 
   @override
-  Future<void> dispose() async {}
+  Future<void> dispose() async { disposals++; }
 }
 
 /// File deletion is real I/O, which FakeAsync never completes on its own.
@@ -122,6 +126,21 @@ void main() {
     expect(recorder.last!.existsSync(), isFalse);
     expect(result.value, isNull);
     expect(find.byKey(const Key('audio_record_button')), findsNothing);
+  });
+
+  testWidgets('cancel during startup releases the late recording', (tester) async {
+    final recorder = FakeRecorder(dir: tmp)..startGate = Completer<void>();
+    await open(tester, recorder);
+    await tester.tap(find.byKey(const Key('audio_record_button')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('audio_cancel')));
+    await tester.pumpAndSettle();
+    expect(recorder.disposals, 0);
+    recorder.startGate!.complete();
+    await tester.pump(const Duration(seconds: 2));
+    expect(recorder.cancels, 1);
+    expect(recorder.disposals, 1);
+    expect(recorder.last!.existsSync(), isFalse);
   });
 
   testWidgets('a sub-second recording is rejected', (tester) async {

@@ -57,34 +57,56 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
   File? _file;
   bool _busy = false;
 
+  bool _closing = false;
+  Future<void>? _pending;
+  late final VoiceRecorder _recorder = widget.recorder;
+
   @override
   void dispose() {
+    _closing = true;
     _timer?.cancel();
-    // Closed mid-recording: throw the partial file away.
-    if (_phase == _Phase.recording) widget.recorder.cancel();
-    widget.recorder.dispose();
+    unawaited(_release(_recorder));
     super.dispose();
   }
 
+  Future<void> _release(VoiceRecorder recorder) async {
+    try {
+      await _pending;
+      if (_phase == _Phase.recording) await recorder.cancel();
+    } finally {
+      _discard(_file);
+      await recorder.dispose();
+    }
+  }
+
+  void _recordAction() {
+    if (_busy || _closing) return;
+    _pending = _phase == _Phase.recording ? _stop() : _start();
+  }
+
   Future<void> _start() async {
-    if (_busy) return;
     setState(() => _busy = true);
     try {
-      if (!await widget.recorder.requestPermission()) {
+      final allowed = await _recorder.requestPermission();
+      if (_closing) return;
+      if (!allowed) {
         CustomSnackBar.warning(MemoriesStrings.get('audio_mic_needed'));
         return;
       }
-      await widget.recorder.start();
+      await _recorder.start();
+      _phase = _Phase.recording;
+      if (_closing) return;
       _elapsed = Duration.zero;
       _timer = Timer.periodic(const Duration(seconds: 1), (_) {
         setState(() => _elapsed += const Duration(seconds: 1));
-        if (_elapsed.inSeconds >= kMaxAudioSeconds) _stop();
+        if (_elapsed.inSeconds >= kMaxAudioSeconds) _recordAction();
       });
-      if (mounted) setState(() => _phase = _Phase.recording);
     } catch (_) {
-      CustomSnackBar.error(MemoriesStrings.get('audio_start_failed'));
+      if (!_closing) {
+        CustomSnackBar.error(MemoriesStrings.get('audio_start_failed'));
+      }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (!_closing) setState(() => _busy = false);
     }
   }
 
@@ -93,7 +115,12 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
     _timer?.cancel();
     setState(() => _busy = true);
     try {
-      final file = await widget.recorder.stop();
+      final file = await _recorder.stop();
+      _phase = _Phase.idle;
+      if (_closing) {
+        _discard(file);
+        return;
+      }
       if (file == null || _elapsed.inSeconds < 1) {
         _discard(file);
         CustomSnackBar.warning(MemoriesStrings.get('audio_too_short'));
@@ -103,10 +130,12 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
       _file = file;
       if (mounted) setState(() => _phase = _Phase.recorded);
     } catch (_) {
-      CustomSnackBar.error(MemoriesStrings.get('audio_save_failed'));
-      if (mounted) setState(() => _phase = _Phase.idle);
+      if (!_closing) {
+        CustomSnackBar.error(MemoriesStrings.get('audio_save_failed'));
+        setState(() => _phase = _Phase.idle);
+      }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (!_closing) setState(() => _busy = false);
     }
   }
 
@@ -117,19 +146,19 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
     if (mounted) setState(() => _phase = _Phase.idle);
   }
 
-  Future<void> _cancel() async {
+  void _cancel() {
+    if (_closing) return;
+    _closing = true;
     _timer?.cancel();
-    if (_phase == _Phase.recording) {
-      await widget.recorder.cancel();
-      _phase = _Phase.idle;
-    }
-    final file = _file;
-    _file = null;
-    _discard(file);
-    if (mounted) Navigator.of(context).pop();
+    Navigator.of(context).pop();
   }
 
-  void _use() => Navigator.of(context).pop(_file);
+  void _use() {
+    final file = _file;
+    _file = null;
+    _closing = true;
+    Navigator.of(context).pop(file);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -225,7 +254,7 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
             else
               GestureDetector(
                 key: const Key('audio_record_button'),
-                onTap: recording ? _stop : _start,
+                onTap: _recordAction,
                 child: Container(
                   width: context.w(72),
                   height: context.w(72),
