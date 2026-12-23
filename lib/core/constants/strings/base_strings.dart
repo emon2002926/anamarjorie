@@ -9,15 +9,19 @@ class BaseStrings {
   static const Map<String, Map<String, String>> _strings = {
     'en': {
       'tab_home': 'Home',
-      'tab_favorite': 'Favorite',
+      'tab_favorite': 'Favorites',
       'tab_memories': 'Memories',
-      'tab_more': 'More',
+      'tab_profile': 'Profile',
+      'write_today': 'Write today’s page',
+      'offline': 'Can’t connect. Showing your saved pages.',
     },
     'es': {
       'tab_home': 'Inicio',
       'tab_favorite': 'Favoritos',
       'tab_memories': 'Recuerdos',
-      'tab_more': 'Más',
+      'tab_profile': 'Perfil',
+      'write_today': 'Escribir la página de hoy',
+      'offline': 'Sin conexión. Mostrando tus páginas guardadas.',
     },
   };
 }

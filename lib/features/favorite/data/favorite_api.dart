@@ -10,7 +10,7 @@ class FavoriteApi {
   static const _favorites = '/favorites';
 
   Future<List<DayModel>> fetchFavorites({bool silent = true}) async {
-    final res = await _api.get(_favorites, silent: silent);
+    final res = await _api.get(_favorites, silent: silent, cache: true);
     return (res.asList ?? const [])
         .whereType<Map<String, dynamic>>()
         .map(DayModel.fromJson)

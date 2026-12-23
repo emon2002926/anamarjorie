@@ -11,11 +11,16 @@ class LanguageController extends GetxController {
   static const _defaultCode = 'en';
 
   /// Locale to hand to GetMaterialApp at startup.
-  static Locale get initialLocale {
-    final saved = GetStorage().read<String>(_key);
-    return Locale(
-      saved != null && supported.contains(saved) ? saved : _defaultCode,
-    );
+  static Locale get initialLocale => Locale(_startCode(GetStorage()));
+
+  /// The language the user picked; until then the phone's own language when the
+  /// app has it, otherwise English.
+  static String _startCode(GetStorage box) {
+    final saved = box.read<String>(_key);
+    if (supported.contains(saved)) return saved!;
+    final phone =
+        WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+    return supported.contains(phone) ? phone : _defaultCode;
   }
 
   final _box = GetStorage();
@@ -27,11 +32,7 @@ class LanguageController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    final saved = _box.read<String>(_key);
-    final initial = saved != null && supported.contains(saved)
-        ? saved
-        : _defaultCode;
-    _apply(initial, persist: false);
+    _apply(_startCode(_box), persist: false);
   }
 
   void setLanguage(String langCode) {

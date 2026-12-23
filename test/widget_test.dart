@@ -53,12 +53,12 @@ final _user = {
 };
 
 Map<String, dynamic> _day({bool favorite = false}) => {
-      'date': _today,
-      'quote': _quote,
-      'background_url': '',
-      'is_favorite': favorite,
-      'entry': null,
-    };
+  'date': _today,
+  'quote': _quote,
+  'background_url': '',
+  'is_favorite': favorite,
+  'entry': null,
+};
 
 Object? _route(String method, String path) {
   switch ((method, path)) {
@@ -67,13 +67,28 @@ Object? _route(String method, String path) {
     case ('POST', '/auth/register/send-code'):
       return <String, dynamic>{};
     case ('POST', '/auth/register'):
-      return {'access': 'test-access', 'refresh': 'test-refresh', 'user': _user};
+      return {
+        'access': 'test-access',
+        'refresh': 'test-refresh',
+        'user': _user,
+      };
     case ('POST', '/auth/login'):
-      return {'access': 'test-access', 'refresh': 'test-refresh', 'user': _user};
+      return {
+        'access': 'test-access',
+        'refresh': 'test-refresh',
+        'user': _user,
+      };
     case ('GET', '/me'):
       return _user;
-    case ('GET', '/today'):
-      return _day();
+    case ('GET', '/home'):
+      return {
+        'feature_card': {
+          'title': 'Daily Inspiration',
+          'daily_inspiration': _quote,
+          'date': _today,
+        },
+        'memories': <Object>[],
+      };
     case ('GET', '/inspirations'):
       return [_day()];
     case ('GET', '/favorites'):
@@ -121,7 +136,9 @@ void main() {
   });
 
   setUp(() {
-    Get.put(ApiServices(baseUrl: 'http://test.local/api/v1', httpClient: _client));
+    Get.put(
+      ApiServices(baseUrl: 'http://test.local/api/v1', httpClient: _client),
+    );
     AppBindings.init();
   });
 
@@ -129,7 +146,7 @@ void main() {
     Get.reset();
   });
 
-  testWidgets('Pricing displays static plans without purchase actions', (
+  testWidgets('Paid plans are not offered while they cannot be bought', (
     WidgetTester tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(430, 932));
@@ -139,10 +156,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Subscription & Pricing'), findsOneWidget);
-    expect(find.text('Monthly'), findsOneWidget);
-    expect(find.text('Yearly'), findsOneWidget);
-    expect(find.text('Paid plans are currently unavailable.'), findsOneWidget);
+    expect(find.text('Your plan'), findsOneWidget);
+    expect(find.text('Your plan includes'), findsOneWidget);
+    expect(find.text('1 voice recording per day'), findsOneWidget);
+    expect(find.text('Monthly'), findsNothing);
+    expect(find.text('Yearly'), findsNothing);
     expect(find.text('Restore Purchases'), findsNothing);
   });
 
@@ -154,52 +172,51 @@ void main() {
     await tester.pumpWidget(const MyApp());
 
     // Welcome screen -> Sign In (no continent / child steps yet)
-    expect(find.text('GET STARTED'), findsOneWidget);
-    await tester.tap(find.text('GET STARTED'));
+    expect(find.text('Get started'), findsOneWidget);
+    await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
-    expect(find.text('Select Your Continent'), findsNothing);
-    expect(find.text('Sign In'), findsOneWidget);
+    expect(find.text('Choose your region'), findsNothing);
+    expect(find.text('Welcome back'), findsOneWidget);
 
     // Sign In screen -> Forgot Password -> OTP -> Reset Password
-    await tester.tap(find.text('Forgot Password?'));
+    await tester.tap(find.text('Forgot password?'));
     await tester.pumpAndSettle();
-    expect(find.text('Forget Password'), findsOneWidget);
+    expect(find.text('Forgot your password?'), findsOneWidget);
 
     Get.toNamed(AppRoutes.otp);
     await tester.pumpAndSettle();
-    expect(find.text('Enter Your OTP'), findsOneWidget);
+    expect(find.text('Check your email'), findsOneWidget);
 
     Get.toNamed(AppRoutes.resetPassword);
     await tester.pumpAndSettle();
-    expect(find.text('Reset Your Password'), findsOneWidget);
+    expect(find.text('Choose a new password'), findsOneWidget);
 
     Get.find<AuthController>().backToSignIn();
     await tester.pumpAndSettle();
-    expect(find.text('Sign In'), findsOneWidget);
+    expect(find.text('Welcome back'), findsOneWidget);
 
-    // Sign Up -> step 1: regions come from GET /regions
-    await tester.tap(find.text('Sign Up'));
+    // Sign up -> step 1: regions come from GET /regions
+    await tester.tap(find.text('Create an account'));
     await tester.pumpAndSettle();
-    expect(find.text('Select Your Continent'), findsOneWidget);
-    expect(find.text('Choose a region to inspire your daily diary pages.'), findsOneWidget);
+    expect(find.text('Choose your region'), findsOneWidget);
     await tester.tap(find.text('Europe'));
     await tester.pump();
     expect(Get.find<OnboardingController>().selectedContinent.value, 'Europe');
 
-    await tester.tap(find.text('CONTINUE'));
+    await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
 
     // step 2: Child's Name -> Sign Up form
-    expect(find.text('Enter Your Child’s Name'), findsOneWidget);
-    await tester.tap(find.text('+ Add Child'));
+    expect(find.text('What’s your child’s name?'), findsOneWidget);
+    await tester.tap(find.text('Add another child'));
     await tester.pump();
     expect(find.byType(TextField), findsNWidgets(2));
 
-    await tester.tap(find.text('CONTINUE'));
+    await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
-    expect(find.text('Create Your Legacy'), findsOneWidget);
+    expect(find.text('Create your diary'), findsOneWidget);
 
-    // Sign Up form -> email OTP -> Subscription (static plans)
+    // Sign Up form -> email OTP -> Home (no paid plans to choose from yet)
     final signUpFields = find.byType(TextField);
     await tester.enterText(signUpFields.at(0), 'Mama Test');
     await tester.enterText(signUpFields.at(1), 'mama@example.com');
@@ -207,23 +224,49 @@ void main() {
     await tester.enterText(signUpFields.at(3), 'secret123');
     await tester.tap(find.byType(AppPrimaryButton));
     await tester.pumpAndSettle();
-    expect(find.text('Enter Your OTP'), findsOneWidget);
+    expect(find.text('Check your email'), findsOneWidget);
     expect(find.textContaining('finish creating your account'), findsOneWidget);
+    expect(find.text('mama@example.com'), findsOneWidget);
+    final auth = Get.find<AuthController>();
+    expect(auth.otpFocusNodes.first.hasFocus, isTrue);
+
+    // Typed digit by digit, then a whole code pasted over it.
     final otpBoxes = find.byType(TextField);
-    for (var i = 0; i < 5; i++) {
-      await tester.enterText(otpBoxes.at(i), '${i + 1}');
-    }
-    await tester.tap(find.text('CONFIRM'));
+    await tester.enterText(otpBoxes.at(0), '9');
+    await tester.pump();
+    expect(auth.otpFocusNodes[1].hasFocus, isTrue);
+    await tester.enterText(otpBoxes.at(0), '98');
+    expect(auth.otpControllers[0].text, '8');
+    await tester.enterText(otpBoxes.at(1), '12345');
+    await tester.pump();
+    expect(auth.otpCode, '12345');
+    expect(auth.otpFocusNodes.any((node) => node.hasFocus), isFalse);
+    await tester.tap(find.text('Confirm'));
     await tester.pumpAndSettle();
+    expect(find.text('My memories'), findsOneWidget);
+    expect(find.text('Monthly'), findsNothing);
 
-    expect(find.text('Free'), findsWidgets);
-    expect(find.text('Monthly'), findsOneWidget);
-    expect(find.text('Yearly'), findsOneWidget);
-    expect(find.text('Paid plans are currently unavailable.'), findsOneWidget);
-
-    // Back to Sign In (same way the app returns after a reset) -> Home
-    Get.find<AuthController>().backToSignIn();
+    // Log out asks first -> Sign in -> Home
+    await tester.pump(const Duration(seconds: 5)); // the last message goes away
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Log out'));
+    await tester.tap(find.text('Log out'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Test Mom'), findsOneWidget);
+    await tester.tap(find.text('Log out'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Log out').last);
+    await tester.pump();
+    // Signing out clears the saved images on the real disk.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome back'), findsOneWidget);
     final fields = find.byType(TextField);
     await tester.enterText(fields.at(0), 'mom@example.com');
     await tester.enterText(fields.at(1), 'secret123');
@@ -231,96 +274,101 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Daily Inspiration'), findsOneWidget);
-    expect(find.text('My Memories'), findsOneWidget);
+    expect(find.text('My memories'), findsOneWidget);
     expect(find.text(_quote), findsWidgets);
 
-    // Daily Inspiration: no MORE INSPIRATION button any more
+    // The card opens today's inspiration, which can be hearted there.
     await tester.tap(find.text('Daily Inspiration'));
     await tester.pumpAndSettle();
-    expect(find.text('SKIP'), findsOneWidget);
+    expect(find.text('Close'), findsOneWidget);
     expect(find.text('MORE INSPIRATION'), findsNothing);
-
-    await tester.tap(find.text('SKIP'));
+    await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
-    expect(find.text('My Memories'), findsOneWidget);
+    expect(find.text('My memories'), findsOneWidget);
 
-    // Tap '+' to open new MemoryDetailView
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pumpAndSettle();
-    expect(find.text('BACK'), findsOneWidget);
-    expect(find.text('SAVE'), findsOneWidget);
-    expect(find.text('Type Here...'), findsOneWidget);
+    // '+' and "Write today's page" open today's page, which saves itself.
+    for (final open in [
+      find.byIcon(Icons.add),
+      find.text('Write today’s page'),
+    ]) {
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('More options'), findsOneWidget);
+      expect(find.text('Write here. It saves by itself.'), findsOneWidget);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('My memories'), findsOneWidget);
+    }
 
-    await tester.tap(find.text('BACK'));
+    // "See all" goes to the Memories tab; bottom nav stays visible
+    await tester.ensureVisible(find.text('See all'));
+    await tester.tap(find.text('See all'));
     await tester.pumpAndSettle();
-    expect(find.text('My Memories'), findsOneWidget);
-
-    // Memories tab has the calendar; bottom nav stays visible
-    await tester.tap(find.text('Memories').last);
-    await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.calendar_month_outlined), findsOneWidget);
+    final calendar = find.byIcon(Icons.calendar_month_outlined);
+    expect(calendar, findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Favorite'), findsOneWidget);
-    expect(find.text('More'), findsOneWidget);
+    expect(find.text('Favorites'), findsOneWidget);
+    expect(find.text('Profile'), findsOneWidget);
 
-    // Favorite tab (GET /favorites) -> open the day -> CLOSE
-    await tester.tap(find.text('Favorite'));
+    // One calendar: the icon opens the one of the month menu, no pop-up.
+    await tester.tap(calendar);
     await tester.pumpAndSettle();
-    expect(find.text('Favorite'), findsNWidgets(2));
+    expect(find.text('Memory saved'), findsOneWidget);
+    expect(find.byType(Dialog), findsNothing);
+
+    // Favorites tab (GET /favorites) -> open the memory page -> back
+    await tester.tap(find.text('Favorites'));
+    await tester.pumpAndSettle();
+    expect(find.text('Favorites'), findsNWidgets(2));
+    expect(find.text('Inspiration'), findsOneWidget);
 
     await tester.tap(find.textContaining('Every day is a new').first);
     await tester.pumpAndSettle();
-    expect(find.text('CLOSE'), findsOneWidget);
-    expect(find.text('MORE INSPIRATION'), findsNothing);
-
-    await tester.tap(find.text('CLOSE'));
+    expect(find.text('Write here. It saves by itself.'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
-    expect(find.text('Favorite'), findsNWidgets(2));
+    expect(find.text('Favorites'), findsNWidgets(2));
 
-    // More tab: Change Region sits under Personal Details
-    await tester.tap(find.text('More'));
+    // Profile tab
+    await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
-    expect(find.text('Personal Details'), findsOneWidget);
-    expect(find.text('Change Continental'), findsNothing);
-    expect(
-      tester.getTopLeft(find.text('Change Region')).dy,
-      greaterThan(tester.getTopLeft(find.text('Personal Details')).dy),
-    );
-    expect(find.text('Log Out'), findsOneWidget);
     expect(find.text('Test Mom'), findsOneWidget);
-
-    await tester.tap(find.text('Change Region'));
+    await tester.tap(find.text('Region'));
     await tester.pumpAndSettle();
-    expect(find.text('Select Region'), findsOneWidget);
     expect(find.text('Africa'), findsOneWidget);
     Get.back();
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Personal Details'));
+    await tester.tap(find.text('Test Mom'));
     await tester.pumpAndSettle();
-    expect(find.text('Profile Update'), findsOneWidget);
+    expect(find.text('Personal details'), findsOneWidget);
     Get.back();
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text("Faq's"));
-    await tester.tap(find.text("Faq's"));
+    await tester.ensureVisible(find.text('FAQ'));
+    await tester.tap(find.text('FAQ'));
     await tester.pumpAndSettle();
-    expect(find.text("FAQ's"), findsOneWidget);
     await tester.tap(find.text("What is Mom's Diary?"));
     await tester.pump();
-
+    expect(find.text('A private diary.'), findsOneWidget);
     Get.back();
     await tester.pumpAndSettle();
 
-    // Plan badge -> Subscription & Pricing (static plans)
-    final planBadge = find.text('Free').first;
-    await tester.ensureVisible(planBadge);
-    await tester.pumpAndSettle();
-    await tester.tap(planBadge);
-    await tester.pumpAndSettle();
-    expect(find.text('Subscription & Pricing'), findsOneWidget);
-    expect(find.text('Yearly'), findsOneWidget);
-    expect(find.text('Paid plans are currently unavailable.'), findsOneWidget);
-    expect(find.textContaining('Save'), findsOneWidget);
+    // Children: names typed but not saved are gone the next time.
+    for (final typed in ['Eleanor and more', '']) {
+      await tester.ensureVisible(find.text('Children'));
+      await tester.tap(find.text('Children'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextField, 'Eleanor'), findsOneWidget);
+      final name = tester.widget<TextField>(find.byType(TextField));
+      expect(name.decoration!.enabledBorder, InputBorder.none);
+      await tester.enterText(find.byType(TextField), typed);
+      Get.back();
+      await tester.pumpAndSettle();
+    }
+
+    // The plan is only information until plans can be bought.
+    expect(find.text('Free plan'), findsOneWidget);
+    expect(find.text('Your plan'), findsNothing);
   });
 }

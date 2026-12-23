@@ -21,7 +21,7 @@ class SubscriptionView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final plan in PlanModel.catalog)
+          for (final plan in PlanModel.offered(PlanModel.free))
             Padding(
               padding: EdgeInsets.only(bottom: context.h(16)),
               child: _PlanCard(plan: plan),
@@ -90,7 +90,6 @@ class _PlanCard extends StatelessWidget {
                               plan.localizedName,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontFamily: 'Georgia',
                                 fontSize: context.sp(16),
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.textPrimary,
@@ -104,7 +103,6 @@ class _PlanCard extends StatelessWidget {
                               child: Text(
                                 plan.priceWithInterval,
                                 style: TextStyle(
-                                  fontFamily: 'Georgia',
                                   fontSize: context.sp(15),
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.primary,
@@ -138,7 +136,6 @@ class _PlanCard extends StatelessWidget {
                                 child: Text(
                                   feature,
                                   style: TextStyle(
-                                    fontFamily: 'Georgia',
                                     fontSize: context.sp(13),
                                     color: AppColors.textPrimary,
                                   ),
@@ -170,7 +167,6 @@ class _PlanCard extends StatelessWidget {
               child: Text(
                 AuthStrings.get('subscription_best_value'),
                 style: TextStyle(
-                  fontFamily: 'Georgia',
                   fontSize: context.sp(11),
                   fontWeight: FontWeight.w600,
                   color: Colors.white,

@@ -11,6 +11,7 @@ class PlanModel {
     this.features = const [],
     this.maxPhotos = 1,
     this.maxVideos = 0,
+    this.maxAudio = 1,
     this.ownBackgrounds = false,
   });
 
@@ -24,8 +25,13 @@ class PlanModel {
         (json['features'] as List?)?.whereType<String>().toList() ?? const [],
     maxPhotos: (json['max_photos'] as num?)?.toInt() ?? 1,
     maxVideos: (json['max_videos'] as num?)?.toInt() ?? 0,
+    maxAudio: (json['max_audio'] as num?)?.toInt() ?? 1,
     ownBackgrounds: json['own_backgrounds'] as bool? ?? false,
   );
+
+  /// Paid plans can't be bought in the app yet, so they are not offered. Set to
+  /// true once purchases work.
+  static const paidPlansAvailable = false;
 
   static const free = PlanModel(
     id: 'Free',
@@ -34,6 +40,7 @@ class PlanModel {
     features: [
       'One diary page every day',
       '1 photo per day',
+      '1 voice recording per day',
       'Daily inspiration from your region',
     ],
   );
@@ -50,8 +57,7 @@ class PlanModel {
       ownBackgrounds: true,
       features: [
         'Up to 5 photos per day',
-        'Video and audio memories',
-        'Use your own photos as diary backgrounds',
+        '1 video and 1 voice recording per day',
       ],
     ),
     PlanModel(
@@ -69,6 +75,12 @@ class PlanModel {
     ),
   ];
 
+  /// The plans to show someone on [current]: all of them once they can be
+  /// bought, until then only the user's own.
+  static List<PlanModel> offered(PlanModel current) => paidPlansAvailable
+      ? catalog
+      : [catalog.firstWhere((p) => p.id == current.id, orElse: () => current)];
+
   final String id;
   final String name;
   final double price;
@@ -77,9 +89,17 @@ class PlanModel {
   final List<String> features;
   final int maxPhotos;
   final int maxVideos;
+  final int maxAudio;
   final bool ownBackgrounds;
 
   bool get isFree => price <= 0;
+
+  /// How many files of [kind] (photo / video / audio) a day may hold.
+  int maxPerDay(String kind) => switch (kind) {
+    'video' => maxVideos,
+    'audio' => maxAudio,
+    _ => maxPhotos,
+  };
 
   static const _nameKeys = {
     'Free': 'plan_free',
@@ -91,9 +111,9 @@ class PlanModel {
     'One diary page every day': 'feature_free_1',
     '1 photo per day': 'feature_free_2',
     'Daily inspiration from your region': 'feature_free_3',
+    '1 voice recording per day': 'feature_free_4',
     'Up to 5 photos per day': 'feature_monthly_1',
-    'Video and audio memories': 'feature_monthly_2',
-    'Use your own photos as diary backgrounds': 'feature_monthly_3',
+    '1 video and 1 voice recording per day': 'feature_monthly_2',
     'Everything in Monthly': 'feature_yearly_1',
     'Two months free compared to monthly': 'feature_yearly_2',
   };

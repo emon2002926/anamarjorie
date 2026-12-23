@@ -17,7 +17,7 @@ class SelectContinentalView extends GetView<MoreController> {
 
   @override
   Widget build(BuildContext context) {
-    final radius = context.w(8);
+    final radius = context.w(16);
     return MoreSubpageScaffold(
       title: MoreStrings.get('region_title'),
       body: Padding(
@@ -59,7 +59,7 @@ class SelectContinentalView extends GetView<MoreController> {
                             controller.selectedContinent.value ==
                             continent.name;
                         return Material(
-                          color: Colors.white,
+                          color: AppColors.paper,
                           borderRadius: BorderRadius.circular(radius),
                           child: InkWell(
                             onTap: () =>
@@ -99,10 +99,9 @@ class SelectContinentalView extends GetView<MoreController> {
                                   SizedBox(width: context.w(14)),
                                   Expanded(
                                     child: Text(
-                                      continent.name,
+                                      continent.displayName,
                                       style: TextStyle(
-                                        fontFamily: 'Georgia',
-                                        fontSize: context.sp(15),
+                                        fontSize: context.sp(16.5),
                                         color: AppColors.textPrimary,
                                       ),
                                     ),
@@ -130,9 +129,8 @@ class SelectContinentalView extends GetView<MoreController> {
                     ),
                   SizedBox(height: context.h(16)),
                   AppPrimaryButton(
-                    label: controller.isSaving.value
-                        ? MoreStrings.get('more_saving')
-                        : CommonStrings.get('save').toUpperCase(),
+                    label: CommonStrings.get('save'),
+                    isLoading: controller.isSaving.value,
                     onPressed: controller.saveContinent,
                   ),
                 ],

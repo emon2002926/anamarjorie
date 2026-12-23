@@ -5,11 +5,12 @@ import '../../../core/widgets/feature/pull_to_refresh.dart';
 
 import '../../../core/constants/strings/memories_strings.dart';
 
+import '../../../core/util/app_date.dart';
 import '../../../core/util/screen_size.dart';
-import '../../../core/widgets/image/user_avatar.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../base_screen/controllers/base_screen_controller.dart';
+import '../../base_screen/widgets/tab_header.dart';
 import '../controllers/memories_controller.dart';
+import '../widgets/day_card.dart';
 import '../widgets/memory_card.dart';
 import '../widgets/mini_calendar.dart';
 
@@ -20,62 +21,22 @@ class MemoriesView extends GetView<MemoriesController> {
   @override
   Widget build(BuildContext context) {
     final crossAxisCount = context.isTabletDevice ? 3 : 2;
-    final avatarSize = context.w(40);
     return SafeArea(
       child: Center(
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: context.maxContentWidth),
           child: Column(
             children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  context.w(12),
-                  context.h(8),
-                  context.pagePadding,
-                  context.h(12),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    IconButton(
-                      onPressed: () {
-                        if (Get.isRegistered<BaseScreenController>()) {
-                          Get.find<BaseScreenController>().selectTab(0);
-                        } else {
-                          Get.back();
-                        }
-                      },
-                      icon: Icon(
-                        Icons.chevron_left_rounded,
-                        size: context.sp(28),
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    Text(
-                      MemoriesStrings.get('memories_title'),
-                      style: TextStyle(
-                        fontFamily: 'Georgia',
-                        fontSize: context.sp(20),
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          tooltip: MemoriesStrings.get('memories_open_day'),
-                          onPressed: () => controller.pickDate(context),
-                          icon: Icon(
-                            Icons.calendar_month_outlined,
-                            size: context.sp(24),
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        UserAvatar(size: avatarSize),
-                      ],
-                    ),
-                  ],
+              TabHeader(
+                title: MemoriesStrings.get('memories_title'),
+                action: IconButton(
+                  tooltip: MemoriesStrings.get('memories_calendar'),
+                  onPressed: controller.calendarOpen.toggle,
+                  icon: Icon(
+                    Icons.calendar_month_outlined,
+                    size: context.sp(25),
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
               Padding(
@@ -85,9 +46,9 @@ class MemoriesView extends GetView<MemoriesController> {
                   context.pagePadding,
                   context.h(8),
                 ),
-                child: Align(
+                child: const Align(
                   alignment: Alignment.centerLeft,
-                  child: _MonthDropdown(controller: controller),
+                  child: _MonthDropdown(),
                 ),
               ),
               Expanded(
@@ -158,7 +119,7 @@ class MemoriesView extends GetView<MemoriesController> {
                                   crossAxisCount: crossAxisCount,
                                   mainAxisSpacing: context.h(14),
                                   crossAxisSpacing: context.w(14),
-                                  childAspectRatio: 0.84,
+                                  childAspectRatio: DayCard.aspectRatio,
                                 ),
                             itemBuilder: (context, index) {
                               final entry = controller.memories[index];
@@ -188,39 +149,37 @@ class MemoriesView extends GetView<MemoriesController> {
 }
 
 /// "December 2026 ▾" — expands / collapses the calendar under it.
-class _MonthDropdown extends StatelessWidget {
-  const _MonthDropdown({required this.controller});
-
-  final MemoriesController controller;
+class _MonthDropdown extends GetView<MemoriesController> {
+  const _MonthDropdown();
 
   @override
   Widget build(BuildContext context) {
-    final style = TextStyle(
-      fontFamily: 'Georgia',
-      fontSize: context.sp(14),
-      color: AppColors.textSecondary,
-    );
-    return Builder(
-      builder: (anchor) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: controller.calendarOpen.toggle,
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: context.h(4)),
-          child: Obx(
-            () => Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(controller.monthTitle, style: style),
-                SizedBox(width: context.w(2)),
-                Icon(
-                  controller.calendarOpen.value
-                      ? Icons.keyboard_arrow_up_rounded
-                      : Icons.keyboard_arrow_down_rounded,
-                  size: context.sp(20),
-                  color: AppColors.textSecondary,
+    return InkWell(
+      onTap: controller.calendarOpen.toggle,
+      borderRadius: BorderRadius.circular(context.w(10)),
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: context.h(6)),
+        child: Obx(
+          () => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                AppDate.monthTitle(controller.visibleMonth.value),
+                style: TextStyle(
+                  fontSize: context.sp(16.5),
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary,
                 ),
-              ],
-            ),
+              ),
+              SizedBox(width: context.w(2)),
+              Icon(
+                controller.calendarOpen.value
+                    ? Icons.keyboard_arrow_up_rounded
+                    : Icons.keyboard_arrow_down_rounded,
+                size: context.sp(22),
+                color: AppColors.primary,
+              ),
+            ],
           ),
         ),
       ),
@@ -264,8 +223,7 @@ class _EmptyMemories extends StatelessWidget {
                   : MemoriesStrings.get('memories_empty'),
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontFamily: 'Georgia',
-                fontSize: context.sp(14),
+                fontSize: context.sp(16),
                 color: AppColors.textSecondary,
                 height: 1.4,
               ),
@@ -277,11 +235,6 @@ class _EmptyMemories extends StatelessWidget {
                 failed
                     ? MemoriesStrings.get('memories_try_again')
                     : MemoriesStrings.get('memories_write_today'),
-                style: TextStyle(
-                  fontFamily: 'Georgia',
-                  fontSize: context.sp(14),
-                  color: AppColors.primary,
-                ),
               ),
             ),
           ],

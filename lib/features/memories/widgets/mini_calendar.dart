@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../core/constants/strings/memories_strings.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_fonts.dart';
 import '../../../core/util/app_date.dart';
 import '../../../core/util/screen_size.dart';
 import '../../../core/widgets/image/app_network_image.dart';
@@ -27,14 +28,33 @@ class _MiniCalendarState extends State<MiniCalendar> {
   /// Day whose memory is previewed under the calendar.
   final Rxn<DateTime> _selected = Rxn<DateTime>();
 
+  late final Worker _monthWorker;
+
+  @override
+  void initState() {
+    super.initState();
+    // Only the open month's memories are known: a day of another month would
+    // look as if it had none.
+    _monthWorker = ever<DateTime>(
+      controller.visibleMonth,
+      (_) => _selected.value = null,
+    );
+  }
+
+  @override
+  void dispose() {
+    _monthWorker.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final today = AppDate.today();
     final first = MemoriesController.firstCalendarDay;
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(context.w(16)),
+        color: AppColors.paper,
+        borderRadius: BorderRadius.circular(context.w(18)),
         border: Border.all(color: AppColors.cardBorder),
       ),
       child: Padding(
@@ -46,14 +66,6 @@ class _MiniCalendarState extends State<MiniCalendar> {
         ),
         child: Obx(() {
           final month = controller.visibleMonth.value;
-          final canGoBack = DateTime(
-            month.year,
-            month.month,
-          ).isAfter(DateTime(first.year, first.month));
-          final canGoForward = DateTime(
-            month.year,
-            month.month,
-          ).isBefore(DateTime(today.year, today.month));
           final entries = {for (final e in controller.memories) e.date.day: e};
           final lead = DateTime(month.year, month.month, 1).weekday - 1;
           final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
@@ -65,32 +77,24 @@ class _MiniCalendarState extends State<MiniCalendar> {
             children: [
               Row(
                 children: [
-                  _NavButton(
-                    icon: Icons.chevron_left_rounded,
-                    enabled: canGoBack,
-                    onTap: () => controller.loadMonth(
-                      DateTime(month.year, month.month - 1),
-                    ),
-                  ),
+                  _jump(month, -12, first, today),
+                  _jump(month, -1, first, today),
                   Expanded(
-                    child: Text(
-                      MemoriesStrings.monthTitle(month),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: 'Georgia',
-                        fontSize: context.sp(15),
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        AppDate.monthTitle(month),
+                        style: TextStyle(
+                          fontFamily: AppFonts.title,
+                          fontSize: context.sp(17),
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                        ),
                       ),
                     ),
                   ),
-                  _NavButton(
-                    icon: Icons.chevron_right_rounded,
-                    enabled: canGoForward,
-                    onTap: () => controller.loadMonth(
-                      DateTime(month.year, month.month + 1),
-                    ),
-                  ),
+                  _jump(month, 1, first, today),
+                  _jump(month, 12, first, today),
                 ],
               ),
               SizedBox(height: context.h(6)),
@@ -102,9 +106,9 @@ class _MiniCalendarState extends State<MiniCalendar> {
                         child: Text(
                           MemoriesStrings.weekdayInitial(wd),
                           style: TextStyle(
-                            fontFamily: 'Georgia',
-                            fontSize: context.sp(11),
-                            color: AppColors.textHint,
+                            fontSize: context.sp(13),
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textSecondary,
                           ),
                         ),
                       ),
@@ -129,46 +133,35 @@ class _MiniCalendarState extends State<MiniCalendar> {
                   ],
                 ),
               SizedBox(height: context.h(8)),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: context.w(14),
                 children: [
-                  Container(
-                    width: context.w(6),
-                    height: context.w(6),
-                    decoration: const BoxDecoration(
+                  _legend(
+                    context,
+                    Icon(
+                      Icons.circle,
+                      size: context.sp(7),
                       color: AppColors.primary,
-                      shape: BoxShape.circle,
                     ),
+                    'calendar_memory_saved',
                   ),
-                  SizedBox(width: context.w(6)),
-                  Text(
-                    MemoriesStrings.get('calendar_memory_saved'),
-                    style: TextStyle(
-                      fontFamily: 'Georgia',
-                      fontSize: context.sp(10.5),
-                      color: AppColors.textSecondary,
+                  _legend(
+                    context,
+                    Icon(
+                      Icons.favorite_rounded,
+                      size: context.sp(12),
+                      color: AppColors.heart,
                     ),
-                  ),
-                  SizedBox(width: context.w(14)),
-                  Icon(
-                    Icons.favorite_rounded,
-                    size: context.sp(11),
-                    color: AppColors.error,
-                  ),
-                  SizedBox(width: context.w(4)),
-                  Text(
-                    MemoriesStrings.get('calendar_favorite'),
-                    style: TextStyle(
-                      fontFamily: 'Georgia',
-                      fontSize: context.sp(10.5),
-                      color: AppColors.textSecondary,
-                    ),
+                    'calendar_favorite',
                   ),
                 ],
               ),
               Obx(() {
                 final day = _selected.value;
-                if (day == null) return const SizedBox.shrink();
+                if (day == null || !controller.monthKnown) {
+                  return const SizedBox.shrink();
+                }
                 final entry = controller.memories.firstWhereOrNull(
                   (e) => AppDate.sameDay(e.date, day),
                 );
@@ -186,6 +179,42 @@ class _MiniCalendarState extends State<MiniCalendar> {
           );
         }),
       ),
+    );
+  }
+
+  Widget _legend(BuildContext context, Widget mark, String label) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      mark,
+      SizedBox(width: context.w(5)),
+      Text(
+        MemoriesStrings.get(label),
+        style: TextStyle(
+          fontSize: context.sp(13),
+          color: AppColors.textSecondary,
+        ),
+      ),
+    ],
+  );
+
+  /// Arrow that moves [months], as far as the calendar goes: a year back from
+  /// March 2024 stops at January 2024.
+  Widget _jump(DateTime month, int months, DateTime first, DateTime today) {
+    var target = DateTime(month.year, month.month + months);
+    final firstMonth = DateTime(first.year, first.month);
+    final lastMonth = DateTime(today.year, today.month);
+    if (target.isBefore(firstMonth)) target = firstMonth;
+    if (target.isAfter(lastMonth)) target = lastMonth;
+    final enabled = target != DateTime(month.year, month.month);
+    return _NavButton(
+      icon: switch (months) {
+        -12 => Icons.keyboard_double_arrow_left_rounded,
+        -1 => Icons.chevron_left_rounded,
+        1 => Icons.chevron_right_rounded,
+        _ => Icons.keyboard_double_arrow_right_rounded,
+      },
+      tooltip: AppDate.monthTitle(target),
+      onTap: enabled ? () => controller.loadMonth(target) : null,
     );
   }
 
@@ -225,7 +254,7 @@ class _MiniCalendarState extends State<MiniCalendar> {
               shape: BoxShape.circle,
               color: isSelected
                   ? AppColors.primary
-                  : (hasMemory ? AppColors.creamDark : null),
+                  : (hasMemory ? AppColors.tintStrong : null),
               border: isToday
                   ? Border.all(color: AppColors.primary, width: 1.4)
                   : null,
@@ -236,8 +265,8 @@ class _MiniCalendarState extends State<MiniCalendar> {
                 Text(
                   '$day',
                   style: TextStyle(
-                    fontFamily: 'Georgia',
-                    fontSize: context.sp(13),
+                    fontFamily: AppFonts.title,
+                    fontSize: context.sp(15),
                     fontWeight: hasMemory ? FontWeight.w600 : FontWeight.w400,
                     color: isSelected ? Colors.white : textColor,
                   ),
@@ -249,13 +278,15 @@ class _MiniCalendarState extends State<MiniCalendar> {
                         ? Icon(
                             Icons.favorite_rounded,
                             size: context.sp(8),
-                            color: AppColors.error,
+                            color: isSelected ? Colors.white : AppColors.heart,
                           )
                         : Container(
                             width: context.w(4),
                             height: context.w(4),
-                            decoration: const BoxDecoration(
-                              color: AppColors.primary,
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? Colors.white
+                                  : AppColors.primary,
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -270,29 +301,31 @@ class _MiniCalendarState extends State<MiniCalendar> {
 }
 
 class _NavButton extends StatelessWidget {
-  const _NavButton({
-    required this.icon,
-    required this.enabled,
-    required this.onTap,
-  });
+  const _NavButton({required this.icon, required this.tooltip, this.onTap});
 
   final IconData icon;
-  final bool enabled;
-  final VoidCallback onTap;
+
+  /// The month it goes to.
+  final String tooltip;
+
+  /// Null at the end of the calendar.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: enabled ? onTap : null,
-      child: Padding(
-        padding: EdgeInsets.all(context.w(4)),
-        child: Icon(
-          icon,
-          size: context.sp(24),
-          color: enabled
-              ? AppColors.textPrimary
-              : AppColors.textHint.withValues(alpha: 0.4),
+    return Tooltip(
+      message: tooltip,
+      child: InkResponse(
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.all(context.w(7)),
+          child: Icon(
+            icon,
+            size: context.sp(24),
+            color: onTap != null
+                ? AppColors.textPrimary
+                : AppColors.textHint.withValues(alpha: 0.4),
+          ),
         ),
       ),
     );
@@ -337,10 +370,9 @@ class _DayPreview extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      '${MemoriesStrings.longDate(date)}\n${MemoriesStrings.get('calendar_no_memory')}',
+                      '${AppDate.long(date)}\n${MemoriesStrings.get('calendar_no_memory')}',
                       style: TextStyle(
-                        fontFamily: 'Georgia',
-                        fontSize: context.sp(12),
+                        fontSize: context.sp(14.5),
                         color: AppColors.textSecondary,
                         height: 1.35,
                       ),
@@ -348,14 +380,7 @@ class _DayPreview extends StatelessWidget {
                   ),
                   TextButton(
                     onPressed: onWrite,
-                    child: Text(
-                      MemoriesStrings.get('calendar_add'),
-                      style: TextStyle(
-                        fontFamily: 'Georgia',
-                        fontSize: context.sp(13),
-                        color: AppColors.primary,
-                      ),
-                    ),
+                    child: Text(MemoriesStrings.get('calendar_add')),
                   ),
                 ],
               )
@@ -368,8 +393,8 @@ class _DayPreview extends StatelessWidget {
                       width: size,
                       height: size,
                       child: AppNetworkImage(
-                        url: e.thumbnailUrl,
-                        fallbackAsset: 'assets/memoryBackground.png',
+                        url: e.backgroundThumbnailUrl,
+                        placeholderColor: AppColors.creamDark,
                       ),
                     ),
                   ),
@@ -381,8 +406,7 @@ class _DayPreview extends StatelessWidget {
                         Text(
                           e.formattedDate,
                           style: TextStyle(
-                            fontFamily: 'Georgia',
-                            fontSize: context.sp(10.5),
+                            fontSize: context.sp(13),
                             color: AppColors.textHint,
                           ),
                         ),
@@ -394,8 +418,8 @@ class _DayPreview extends StatelessWidget {
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontFamily: 'Georgia',
-                            fontSize: context.sp(12.5),
+                            fontFamily: AppFonts.title,
+                            fontSize: context.sp(15),
                             fontStyle: FontStyle.italic,
                             color: AppColors.textPrimary,
                             height: 1.3,
@@ -415,7 +439,7 @@ class _DayPreview extends StatelessWidget {
                             : Icons.favorite_border_rounded,
                         size: context.sp(20),
                         color: e.isFavorite
-                            ? AppColors.error
+                            ? AppColors.heart
                             : AppColors.textSecondary,
                       ),
                     ),

@@ -24,7 +24,7 @@ class YourChildrenView extends GetView<MoreController> {
           physics: PullToRefresh.physics,
           padding: EdgeInsets.fromLTRB(
             context.pagePadding,
-            context.h(28),
+            context.h(12),
             context.pagePadding,
             context.h(28),
           ),
@@ -32,27 +32,14 @@ class YourChildrenView extends GetView<MoreController> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                MoreStrings.get('children_heading'),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'Georgia',
-                  fontSize: context.sp(25),
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              SizedBox(height: context.h(10)),
-              Text(
                 MoreStrings.get('children_subtitle'),
-                textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontFamily: 'Georgia',
-                  fontSize: context.sp(13.5),
+                  fontSize: context.sp(15.5),
                   color: AppColors.textSecondary,
                   height: 1.45,
                 ),
               ),
-              SizedBox(height: context.h(28)),
+              SizedBox(height: context.h(18)),
               Obx(
                 () => Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,8 +53,8 @@ class YourChildrenView extends GetView<MoreController> {
                             vertical: context.h(6),
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(context.w(8)),
+                            color: AppColors.paper,
+                            borderRadius: BorderRadius.circular(context.w(16)),
                             border: Border.all(color: AppColors.border),
                           ),
                           child: Row(
@@ -87,15 +74,24 @@ class YourChildrenView extends GetView<MoreController> {
                                   controller: controller.childControllers[i],
                                   textCapitalization: TextCapitalization.words,
                                   style: TextStyle(
-                                    fontFamily: 'Georgia',
-                                    fontSize: context.sp(15),
+                                    fontSize: context.sp(16.5),
                                     color: AppColors.textPrimary,
                                   ),
                                   decoration: InputDecoration(
-                                    hintText: MoreStrings.get('children_hint', {
-                                      'n': '${i + 1}',
-                                    }),
+                                    hintText: MoreStrings.get('children_hint'),
+                                    // The row around it is the box; the theme
+                                    // would draw a second one.
+                                    filled: false,
                                     border: InputBorder.none,
+                                    enabledBorder: InputBorder.none,
+                                    focusedBorder: InputBorder.none,
+                                    hintStyle: TextStyle(
+                                      fontSize: context.sp(16.5),
+                                      color: AppColors.textHint,
+                                    ),
+                                    contentPadding: EdgeInsets.symmetric(
+                                      vertical: context.h(10),
+                                    ),
                                     isDense: true,
                                   ),
                                 ),
@@ -114,30 +110,21 @@ class YourChildrenView extends GetView<MoreController> {
                           ),
                         ),
                       ),
-                    TextButton(
+                    TextButton.icon(
                       onPressed: controller.addChildField,
-                      style: TextButton.styleFrom(
-                        padding: EdgeInsets.symmetric(vertical: context.h(4)),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      child: Text(
-                        MoreStrings.get('children_add'),
-                        style: TextStyle(
-                          fontFamily: 'Georgia',
-                          fontSize: context.sp(15),
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.primary,
-                        ),
-                      ),
+                      icon: const Icon(Icons.add_rounded),
+                      label: Text(MoreStrings.get('children_add')),
                     ),
                   ],
                 ),
               ),
               SizedBox(height: context.h(28)),
-              AppPrimaryButton(
-                label: CommonStrings.get('save').toUpperCase(),
-                onPressed: controller.saveChildren,
+              Obx(
+                () => AppPrimaryButton(
+                  label: CommonStrings.get('save'),
+                  isLoading: controller.isSaving.value,
+                  onPressed: controller.saveChildren,
+                ),
               ),
             ],
           ),

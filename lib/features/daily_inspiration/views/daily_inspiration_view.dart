@@ -3,9 +3,11 @@ import 'package:get/get.dart';
 
 import '../../../core/util/screen_size.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_fonts.dart';
 import '../../../core/widgets/feature/pull_to_refresh.dart';
 import '../../../core/widgets/image/app_network_image.dart';
 import '../../../core/constants/strings/daily_inspiration_strings.dart';
+import '../../../core/constants/strings/favorite_strings.dart';
 import '../controllers/daily_inspiration_controller.dart';
 
 /// Full-screen Daily Inspiration pages: the day's background with its quote.
@@ -30,7 +32,6 @@ class DailyInspirationView extends GetView<DailyInspirationController> {
                       : Text(
                           DailyInspirationStrings.get('empty'),
                           style: TextStyle(
-                            fontFamily: 'Georgia',
                             fontSize: context.sp(15),
                             color: AppColors.textSecondary,
                           ),
@@ -59,7 +60,7 @@ class DailyInspirationView extends GetView<DailyInspirationController> {
                           children: [
                             AppNetworkImage(
                               url: item.backgroundUrl,
-                              fallbackAsset: 'assets/Daily1.png',
+                              placeholderColor: AppColors.creamDark,
                             ),
                             Center(
                               child: ConstrainedBox(
@@ -77,9 +78,9 @@ class DailyInspirationView extends GetView<DailyInspirationController> {
                                         item.quote,
                                         textAlign: TextAlign.center,
                                         style: TextStyle(
-                                          fontFamily: 'Georgia',
-                                          fontSize: context.sp(24),
-                                          fontWeight: FontWeight.w600,
+                                          fontFamily: AppFonts.title,
+                                          fontSize: context.sp(26),
+                                          fontWeight: FontWeight.w700,
                                           color: AppColors.textPrimary,
                                           height: 1.35,
                                           shadows: [
@@ -127,6 +128,8 @@ class DailyInspirationView extends GetView<DailyInspirationController> {
                     context.h(24),
                   ),
                   child: Center(
+                    // At the bottom, not in the middle of the quote.
+                    heightFactor: 1,
                     child: SizedBox(
                       width: context.w(180),
                       child: _SkipPillButton(
@@ -153,29 +156,19 @@ class _HeartBubbleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: context.w(44),
-        height: context.h(36),
-        decoration: BoxDecoration(
-          color: isLiked
-              ? const Color(0xFFE84A5F)
-              : Colors.white.withValues(alpha: 0.85),
-          borderRadius: BorderRadius.circular(context.w(10)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.14),
-              blurRadius: context.w(8),
-              offset: Offset(0, context.h(3)),
-            ),
-          ],
-        ),
-        child: Icon(
-          isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-          size: context.sp(20),
-          color: isLiked ? Colors.white : const Color(0xFFE84A5F),
-        ),
+    return IconButton(
+      tooltip: FavoriteStrings.get(
+        isLiked ? 'favorite_remove' : 'favorite_add',
+      ),
+      onPressed: onTap,
+      style: IconButton.styleFrom(
+        backgroundColor: AppColors.paper.withValues(alpha: 0.92),
+        padding: EdgeInsets.all(context.w(12)),
+      ),
+      icon: Icon(
+        isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+        size: context.sp(24),
+        color: isLiked ? AppColors.heart : AppColors.primary,
       ),
     );
   }
@@ -211,9 +204,8 @@ class _SkipPillButton extends StatelessWidget {
                 label,
                 style: TextStyle(
                   color: AppColors.primaryDark,
-                  fontSize: context.sp(13),
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1.3,
+                  fontSize: context.sp(16.5),
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),

@@ -6,7 +6,7 @@ import '../../constants/app_colors.dart';
 import 'app_network_image.dart';
 
 /// The signed-in user's profile photo in a circle (person icon when none).
-/// Follows the photo set in More → Profile, so it updates everywhere at once.
+/// Follows the photo set in Profile, so it updates everywhere at once.
 class UserAvatar extends StatelessWidget {
   const UserAvatar({super.key, required this.size});
 
@@ -20,7 +20,7 @@ class UserAvatar extends StatelessWidget {
         width: size,
         height: size,
         decoration: const BoxDecoration(
-          color: AppColors.iconSurface,
+          color: AppColors.tintStrong,
           shape: BoxShape.circle,
         ),
         clipBehavior: Clip.antiAlias,
@@ -29,6 +29,7 @@ class UserAvatar extends StatelessWidget {
           width: size,
           height: size,
           fallbackIcon: Icons.person_rounded,
+          placeholderColor: AppColors.tintStrong,
         ),
       ),
     );

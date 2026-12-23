@@ -1,9 +1,9 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../constants/app_colors.dart';
+import '../../constants/app_fonts.dart';
 import '../../util/app_navigation.dart';
 import '../../util/screen_size.dart';
 
@@ -43,7 +43,8 @@ class FeatureAppBar extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
+                style: TextStyle(
+                  fontFamily: AppFonts.body,
                   fontSize: context.sp(17),
                   fontWeight: FontWeight.w800,
                   color: AppColors.ink,
@@ -59,7 +60,8 @@ class FeatureAppBar extends StatelessWidget {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
+                style: TextStyle(
+                  fontFamily: AppFonts.body,
                   fontSize: context.sp(18),
                   fontWeight: FontWeight.w800,
                   color: AppColors.ink,
@@ -118,7 +120,8 @@ class FeatureQuietLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text.toUpperCase(),
-      style: GoogleFonts.plusJakartaSans(
+      style: TextStyle(
+        fontFamily: AppFonts.body,
         fontSize: context.sp(11),
         fontWeight: FontWeight.w800,
         color: AppColors.brandBlueDeep.withValues(alpha: 0.7),

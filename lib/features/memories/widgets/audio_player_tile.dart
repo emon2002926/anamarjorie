@@ -8,9 +8,13 @@ import 'package:just_audio/just_audio.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/util/screen_size.dart';
 import 'audio_recorder_sheet.dart' show formatAudioDuration;
+import 'remove_badge.dart';
 
 /// Which audio tile is playing right now, so starting one pauses the other.
 final ValueNotifier<int?> _nowPlaying = ValueNotifier<int?>(null);
+
+/// Stops the voice memory that is playing, e.g. when a video starts.
+void pauseVoiceMemories() => _nowPlaying.value = null;
 
 /// Fixed bar heights (0..1) for the decorative waveform.
 const List<double> _wave = [
@@ -38,19 +42,19 @@ const List<double> _wave = [
   .55,
 ];
 
-/// A saved voice memory: play / pause, a waveform that fills as it plays,
-/// the duration and a mute toggle.
+/// A saved voice memory: play / pause, a waveform that fills as it plays, its
+/// length, a mute toggle and the ✕ that removes it.
 class AudioPlayerTile extends StatefulWidget {
   const AudioPlayerTile({
     super.key,
     required this.id,
     required this.url,
-    this.onLongPress,
+    required this.onRemove,
   });
 
   final int id;
   final String url;
-  final VoidCallback? onLongPress;
+  final VoidCallback onRemove;
 
   @override
   State<AudioPlayerTile> createState() => _AudioPlayerTileState();
@@ -64,7 +68,6 @@ class _AudioPlayerTileState extends State<AudioPlayerTile> {
   bool _playing = false;
   bool _loading = false;
   bool _failed = false;
-  bool _loaded = false;
   bool _muted = false;
 
   @override
@@ -89,15 +92,34 @@ class _AudioPlayerTileState extends State<AudioPlayerTile> {
             await _player.seek(Duration.zero);
             if (_nowPlaying.value == widget.id) _nowPlaying.value = null;
           }
-          if (mounted)
+          if (mounted) {
             setState(
               () => _playing =
                   state.playing &&
                   state.processingState != ProcessingState.completed,
             );
+          }
         }),
       );
     _nowPlaying.addListener(_onOtherStarted);
+    _open().catchError((_) {
+      // No connection yet: the play button tries again and shows a problem.
+    });
+  }
+
+  Future<void>? _opening;
+
+  /// Loads the recording once, so its length is there before it is played.
+  Future<void> _open() => _opening ??= _setUrl();
+
+  Future<void> _setUrl() async {
+    if (widget.url.isEmpty) throw const FormatException('No recording');
+    try {
+      await _player.setUrl(widget.url);
+    } catch (_) {
+      _opening = null;
+      rethrow;
+    }
   }
 
   void _onOtherStarted() {
@@ -111,14 +133,11 @@ class _AudioPlayerTileState extends State<AudioPlayerTile> {
       return;
     }
     try {
-      if (!_loaded) {
-        setState(() {
-          _loading = true;
-          _failed = false;
-        });
-        await _player.setUrl(widget.url);
-        _loaded = true;
-      }
+      setState(() {
+        _loading = true;
+        _failed = false;
+      });
+      await _open();
       _nowPlaying.value = widget.id;
       unawaited(_player.play());
     } catch (_) {
@@ -150,17 +169,14 @@ class _AudioPlayerTileState extends State<AudioPlayerTile> {
     final progress = total.inMilliseconds == 0
         ? 0.0
         : (_position.inMilliseconds / total.inMilliseconds).clamp(0.0, 1.0);
-    final shown = _playing || _position > Duration.zero ? _position : total;
+    final shown = _playing || _position > Duration.zero ? _position : _duration;
     return GestureDetector(
-      onLongPress: widget.onLongPress,
+      onLongPress: widget.onRemove,
       child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: context.w(8),
-          vertical: context.h(7),
-        ),
+        padding: EdgeInsets.only(left: context.w(6)),
         decoration: BoxDecoration(
-          color: const Color(0xFFF1EEEC),
-          borderRadius: BorderRadius.circular(context.w(22)),
+          color: AppColors.tint,
+          borderRadius: BorderRadius.circular(context.w(24)),
         ),
         child: Row(
           children: [
@@ -173,11 +189,11 @@ class _AudioPlayerTileState extends State<AudioPlayerTile> {
                 height: context.w(32),
                 decoration: const BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.primaryLight,
+                  color: AppColors.primary,
                 ),
                 child: _loading
                     ? Padding(
-                        padding: EdgeInsets.all(context.w(8)),
+                        padding: EdgeInsets.all(context.w(7)),
                         child: const CircularProgressIndicator(
                           strokeWidth: 2,
                           color: Colors.white,
@@ -188,40 +204,41 @@ class _AudioPlayerTileState extends State<AudioPlayerTile> {
                             ? Icons.pause_rounded
                             : Icons.play_arrow_rounded,
                         color: Colors.white,
-                        size: context.sp(20),
+                        size: context.sp(18),
                       ),
               ),
             ),
             SizedBox(width: context.w(8)),
             Expanded(
               child: SizedBox(
-                height: context.h(22),
+                height: context.h(18),
                 child: _failed
                     ? Align(
                         alignment: Alignment.centerLeft,
                         child: Text(
                           MemoriesStrings.get('audio_could_not_play'),
                           style: TextStyle(
-                            fontSize: context.sp(11),
+                            fontSize: context.sp(13),
                             color: AppColors.error,
                           ),
                         ),
                       )
                     : Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           for (var i = 0; i < _wave.length; i++)
-                            Container(
-                              width: context.w(2),
-                              height: context.h(22) * _wave[i],
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(1),
-                                color: i / _wave.length < progress
-                                    ? AppColors.primary
-                                    : AppColors.textSecondary.withValues(
-                                        alpha: 0.55,
-                                      ),
+                            // Shares the room there is, also with big text.
+                            Expanded(
+                              child: Center(
+                                child: Container(
+                                  width: context.w(2),
+                                  height: context.h(18) * _wave[i],
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(1),
+                                    color: i / _wave.length < progress
+                                        ? AppColors.primary
+                                        : AppColors.primaryLight,
+                                  ),
+                                ),
                               ),
                             ),
                         ],
@@ -230,27 +247,29 @@ class _AudioPlayerTileState extends State<AudioPlayerTile> {
             ),
             SizedBox(width: context.w(8)),
             Text(
-              formatAudioDuration(shown),
+              // Unknown until the recording has loaded.
+              shown == null ? '–:––' : formatAudioDuration(shown),
               style: TextStyle(
-                fontFamily: 'Georgia',
-                fontSize: context.sp(10.5),
+                fontSize: context.sp(13),
+                fontWeight: FontWeight.w700,
                 color: AppColors.textSecondary,
               ),
             ),
-            SizedBox(width: context.w(6)),
+            SizedBox(width: context.w(4)),
             InkWell(
               key: const Key('audio_mute_button'),
               onTap: _toggleMute,
               customBorder: const CircleBorder(),
               child: Padding(
-                padding: EdgeInsets.all(context.w(2)),
+                padding: EdgeInsets.all(context.w(5)),
                 child: Icon(
                   _muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-                  size: context.sp(20),
-                  color: AppColors.textPrimary,
+                  size: context.sp(18),
+                  color: AppColors.textSecondary,
                 ),
               ),
             ),
+            RemoveBadge(onTap: widget.onRemove),
           ],
         ),
       ),

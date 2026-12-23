@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../constants/app_colors.dart';
+import '../../constants/app_fonts.dart';
 import '../../util/screen_size.dart';
 import '../text/app_text.dart';
 
@@ -74,7 +74,8 @@ class FeatureHeroCard extends StatelessWidget {
                   alignment: Alignment.center,
                   child: Text(
                     badgeLabel!,
-                    style: GoogleFonts.plusJakartaSans(
+                    style: TextStyle(
+                      fontFamily: AppFonts.body,
                       fontSize: context.sp(14),
                       fontWeight: FontWeight.w800,
                       color: AppColors.white,
@@ -93,7 +94,7 @@ class FeatureHeroCard extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                       color: AppColors.white,
                       maxLines: 2,
-                      googleFontFamily: GoogleFonts.plusJakartaSans,
+                      fontFamily: AppFonts.body,
                     ),
                     if (subtitle != null) ...[
                       SizedBox(height: context.h(4)),
@@ -101,7 +102,7 @@ class FeatureHeroCard extends StatelessWidget {
                         data: subtitle!,
                         fontSize: 13,
                         color: AppColors.white.withValues(alpha: 0.82),
-                        googleFontFamily: GoogleFonts.plusJakartaSans,
+                        fontFamily: AppFonts.body,
                       ),
                     ],
                   ],
@@ -176,14 +177,14 @@ class FeatureModeCard extends StatelessWidget {
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
                       color: AppColors.ink,
-                      googleFontFamily: GoogleFonts.plusJakartaSans,
+                      fontFamily: AppFonts.body,
                     ),
                     SizedBox(height: context.h(2)),
                     AppText(
                       data: subtitle,
                       fontSize: 12,
                       color: AppColors.muted,
-                      googleFontFamily: GoogleFonts.plusJakartaSans,
+                      fontFamily: AppFonts.body,
                     ),
                   ],
                 ),

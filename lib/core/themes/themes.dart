@@ -1,148 +1,147 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../constants/app_colors.dart';
+import '../constants/app_fonts.dart';
 
-/// Modern green app theme — primary #4FAF5A.
+/// Clear phone bars with dark icons, on every page: no grey strip behind the
+/// clock and no black bar at the bottom.
+const SystemUiOverlayStyle appSystemBars = SystemUiOverlayStyle(
+  statusBarColor: Colors.transparent,
+  statusBarIconBrightness: Brightness.dark,
+  statusBarBrightness: Brightness.light,
+  systemStatusBarContrastEnforced: false,
+  systemNavigationBarColor: Colors.transparent,
+  systemNavigationBarDividerColor: Colors.transparent,
+  systemNavigationBarIconBrightness: Brightness.dark,
+  systemNavigationBarContrastEnforced: false,
+);
+
+const _buttonText = TextStyle(
+  fontFamily: AppFonts.body,
+  fontSize: 15.5,
+  fontWeight: FontWeight.w700,
+);
+const _buttonPadding = EdgeInsets.symmetric(vertical: 13, horizontal: 18);
+
+OutlineInputBorder _fieldBorder(Color color, [double width = 1]) =>
+    OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: color, width: width),
+    );
+
+/// App theme, built from the brand colors at the top of [AppColors].
 final ThemeData appTheme = ThemeData(
   useMaterial3: true,
   brightness: Brightness.light,
-  primaryColor: AppColors.brandBlue,
-  scaffoldBackgroundColor: AppColors.screenBgBottom,
-  canvasColor: AppColors.screenBgBottom,
-  colorScheme:
-      ColorScheme.fromSeed(
-        seedColor: AppColors.brandBlue,
-        primary: AppColors.brandBlue,
-        secondary: AppColors.practiceTeal,
-        surface: AppColors.white,
-        error: AppColors.dangerBright,
-        brightness: Brightness.light,
-      ).copyWith(
-        onPrimary: AppColors.white,
-        onSecondary: AppColors.white,
-        onSurface: AppColors.ink,
-        outline: AppColors.uiBorder,
-      ),
-  textTheme: GoogleFonts.plusJakartaSansTextTheme().apply(
-    bodyColor: AppColors.ink,
-    displayColor: AppColors.ink,
+  fontFamily: AppFonts.body,
+  primaryColor: AppColors.primary,
+  scaffoldBackgroundColor: AppColors.background,
+  canvasColor: AppColors.background,
+  colorScheme: ColorScheme.fromSeed(seedColor: AppColors.primary).copyWith(
+    primary: AppColors.primary,
+    onPrimary: AppColors.white,
+    surface: AppColors.paper,
+    onSurface: AppColors.textPrimary,
+    onSurfaceVariant: AppColors.textSecondary,
+    error: AppColors.error,
+    outline: AppColors.border,
+    outlineVariant: AppColors.cardBorder,
+    surfaceTint: Colors.transparent,
   ),
-  appBarTheme: AppBarTheme(
+  appBarTheme: const AppBarTheme(
     backgroundColor: Colors.transparent,
-    foregroundColor: AppColors.ink,
+    foregroundColor: AppColors.textPrimary,
     elevation: 0,
     scrolledUnderElevation: 0,
     centerTitle: true,
-    systemOverlayStyle: SystemUiOverlayStyle.dark,
-    iconTheme: const IconThemeData(color: AppColors.brandBlueDeep),
-    titleTextStyle: GoogleFonts.plusJakartaSans(
-      fontSize: 17,
-      fontWeight: FontWeight.w800,
-      color: AppColors.ink,
+    systemOverlayStyle: appSystemBars,
+    titleTextStyle: TextStyle(
+      fontFamily: AppFonts.title,
+      fontSize: 19,
+      fontWeight: FontWeight.w700,
+      color: AppColors.textPrimary,
     ),
   ),
   cardTheme: CardThemeData(
-    color: AppColors.white,
+    color: AppColors.paper,
     elevation: 0,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(18),
-      side: const BorderSide(color: AppColors.uiBorder),
+      side: const BorderSide(color: AppColors.cardBorder),
     ),
   ),
-  iconTheme: const IconThemeData(color: AppColors.brandBlueDeep),
   dividerTheme: const DividerThemeData(
-    color: AppColors.uiBorder,
+    color: AppColors.cardBorder,
     thickness: 1,
     space: 1,
   ),
-  splashFactory: InkSparkle.splashFactory,
-  elevatedButtonTheme: ElevatedButtonThemeData(
-    style: ElevatedButton.styleFrom(
-      backgroundColor: AppColors.brandBlue,
-      foregroundColor: AppColors.white,
-      elevation: 0,
-      shadowColor: AppColors.brandBlue.withValues(alpha: 0.35),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 18),
-      textStyle: GoogleFonts.plusJakartaSans(
-        fontSize: 15,
-        fontWeight: FontWeight.w700,
-      ),
+  dialogTheme: DialogThemeData(
+    backgroundColor: AppColors.paper,
+    surfaceTintColor: Colors.transparent,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+  ),
+  bottomSheetTheme: const BottomSheetThemeData(
+    backgroundColor: AppColors.paper,
+    surfaceTintColor: Colors.transparent,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
   ),
+  splashFactory: InkSparkle.splashFactory,
   filledButtonTheme: FilledButtonThemeData(
     style: FilledButton.styleFrom(
-      backgroundColor: AppColors.brandBlue,
+      backgroundColor: AppColors.primary,
       foregroundColor: AppColors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 18),
-      textStyle: GoogleFonts.plusJakartaSans(
-        fontSize: 15,
-        fontWeight: FontWeight.w700,
-      ),
+      disabledForegroundColor: AppColors.white,
+      shape: const StadiumBorder(),
+      padding: _buttonPadding,
+      textStyle: _buttonText,
     ),
   ),
   outlinedButtonTheme: OutlinedButtonThemeData(
     style: OutlinedButton.styleFrom(
-      foregroundColor: AppColors.brandBlueDeep,
-      side: BorderSide(color: AppColors.brandBlue.withValues(alpha: 0.45)),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 18),
-      textStyle: GoogleFonts.plusJakartaSans(
-        fontSize: 15,
-        fontWeight: FontWeight.w700,
-      ),
+      foregroundColor: AppColors.primary,
+      side: const BorderSide(color: Color(0xFFD9CCBE)),
+      shape: const StadiumBorder(),
+      padding: _buttonPadding,
+      textStyle: _buttonText,
     ),
   ),
-  floatingActionButtonTheme: const FloatingActionButtonThemeData(
-    backgroundColor: AppColors.brandBlue,
-    foregroundColor: AppColors.white,
-    elevation: 4,
+  textButtonTheme: TextButtonThemeData(
+    style: TextButton.styleFrom(
+      foregroundColor: AppColors.primary,
+      textStyle: _buttonText,
+    ),
   ),
   inputDecorationTheme: InputDecorationTheme(
     filled: true,
-    fillColor: AppColors.white,
+    fillColor: AppColors.paper,
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(16),
-      borderSide: const BorderSide(color: AppColors.uiBorder),
+    border: _fieldBorder(AppColors.border),
+    enabledBorder: _fieldBorder(AppColors.border),
+    focusedBorder: _fieldBorder(AppColors.primary, 1.6),
+    errorBorder: _fieldBorder(AppColors.error),
+    focusedErrorBorder: _fieldBorder(AppColors.error, 1.6),
+    hintStyle: const TextStyle(
+      fontFamily: AppFonts.body,
+      fontSize: 15,
+      color: AppColors.textHint,
     ),
-    enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(16),
-      borderSide: const BorderSide(color: AppColors.uiBorder),
-    ),
-    focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(16),
-      borderSide: const BorderSide(color: AppColors.brandBlue, width: 1.6),
-    ),
-    hintStyle: GoogleFonts.plusJakartaSans(
-      color: AppColors.muted,
-      fontSize: 14,
-      fontWeight: FontWeight.w500,
-    ),
-  ),
-  bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-    backgroundColor: AppColors.white,
-    selectedItemColor: AppColors.brandBlue,
-    unselectedItemColor: AppColors.navInactiveBlue,
-    showSelectedLabels: true,
-    showUnselectedLabels: true,
-    type: BottomNavigationBarType.fixed,
-    elevation: 0,
   ),
   snackBarTheme: SnackBarThemeData(
-    backgroundColor: AppColors.ink,
-    contentTextStyle: GoogleFonts.plusJakartaSans(
-      color: AppColors.white,
+    backgroundColor: AppColors.toast,
+    contentTextStyle: const TextStyle(
+      fontFamily: AppFonts.body,
+      fontSize: 15,
       fontWeight: FontWeight.w600,
+      color: AppColors.white,
     ),
     behavior: SnackBarBehavior.floating,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
   ),
   progressIndicatorTheme: const ProgressIndicatorThemeData(
-    color: AppColors.brandBlue,
-    linearTrackColor: AppColors.brandBlueSoft,
+    color: AppColors.primary,
+    linearTrackColor: AppColors.creamDarker,
   ),
 );

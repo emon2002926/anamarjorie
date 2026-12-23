@@ -3,8 +3,9 @@ import 'package:get/get.dart';
 import '../../../core/constants/language_controller.dart';
 import '../../../core/services/api/services/api_services.dart';
 import '../../../core/util/app_date.dart';
-import '../../../routes/app_routes.dart';
+import '../../home/controllers/home_controller.dart';
 import '../../memories/controllers/memories_controller.dart';
+import '../../memories/data/note_drafts.dart';
 import '../../memories/models/day_model.dart';
 import '../data/favorite_api.dart';
 
@@ -18,22 +19,15 @@ class FavoriteQuoteItem {
 
   /// The memory the user saved that day, if any.
   EntryModel? get entry => day.entry;
-  bool get hasMemory => entry != null;
-  bool get hasPhoto => (entry?.coverUrl ?? '').isNotEmpty;
 
-  /// Photo if the memory has one, otherwise the day's background.
-  String get backgroundUrl =>
-      hasPhoto ? entry!.thumbnailUrl : day.previewUrl ?? day.backgroundUrl;
-  String get fullQuote => day.quote;
-  String get date => AppDate.long(day.date);
+  /// Always the day's background, never the user's photos.
+  String get backgroundUrl => day.previewUrl ?? day.backgroundUrl;
 
-  /// The memory's note when there is one, otherwise the day's quote.
-  String get previewText {
-    final note = entry?.note.trim() ?? '';
-    final text = note.isNotEmpty ? note : day.quote;
-    final words = text.split(RegExp(r'\s+'));
-    return words.length <= 14 ? text : '${words.take(14).join(' ')}…';
-  }
+  /// The memory's note; a hearted day without a memory shows its quote.
+  String get text => NoteDrafts.latest(day.date, entry?.note ?? day.quote);
+
+  /// [text] is the day's quote, not something the user wrote.
+  bool get isInspiration => entry == null && NoteDrafts.of(day.date) == null;
 }
 
 /// Favorite days (any day the user hearted in Daily Inspiration).
@@ -56,13 +50,22 @@ class FavoriteController extends GetxController {
       Get.find<LanguageController>().code,
       (_) => loadFavorites(),
     );
+    // A saved memory changes the note on its card.
+    if (Get.isRegistered<MemoriesController>()) {
+      _memoriesWorker = ever<int>(
+        Get.find<MemoriesController>().savedCount,
+        (_) => loadFavorites(),
+      );
+    }
   }
 
   Worker? _languageWorker;
+  Worker? _memoriesWorker;
 
   @override
   void onClose() {
     _languageWorker?.dispose();
+    _memoriesWorker?.dispose();
     super.onClose();
   }
 
@@ -83,6 +86,10 @@ class FavoriteController extends GetxController {
     }
   }
 
+  bool isFavorite(DateTime date) => favorites.any(
+    (f) => AppDate.sameDay(f.day.date, date) && f.isFavorite.value,
+  );
+
   /// Un-hearting keeps the card until the next refresh, so it can be undone.
   Future<void> toggleFavorite(int index) async {
     final item = favorites[index];
@@ -90,6 +97,9 @@ class FavoriteController extends GetxController {
     item.isFavorite.value = favorite;
     try {
       await _api.setFavorite(item.day.date, favorite);
+      if (Get.isRegistered<HomeController>()) {
+        Get.find<HomeController>().setFavoriteFlag(item.day.date, favorite);
+      }
       if (Get.isRegistered<MemoriesController>()) {
         Get.find<MemoriesController>().setFavoriteFlag(item.day.date, favorite);
       }
@@ -98,19 +108,12 @@ class FavoriteController extends GetxController {
     }
   }
 
+  /// Opens the day's memory page, like the cards on Home and Memories. A day
+  /// without a memory opens empty, ready to write.
   void openFavoriteDetail(FavoriteQuoteItem item) {
-    final entry = item.entry;
-    if (entry != null && Get.isRegistered<MemoriesController>()) {
-      Get.find<MemoriesController>().openMemoryDetail(entry: entry);
-      return;
-    }
-    Get.toNamed(
-      AppRoutes.dailyInspiration,
-      arguments: {
-        'closeLabel': 'CLOSE',
-        'date': AppDate.iso(item.day.date),
-        'day': item.day,
-      },
+    Get.find<MemoriesController>().openMemoryDetail(
+      entry: item.entry,
+      date: item.day.date,
     );
   }
 }

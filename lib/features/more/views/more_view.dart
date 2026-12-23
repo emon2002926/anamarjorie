@@ -1,25 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/widgets/feature/pull_to_refresh.dart';
-import '../../../routes/app_routes.dart';
-import '../../../core/util/screen_size.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../core/widgets/image/app_network_image.dart';
-import '../controllers/more_controller.dart';
-import 'legal_info_view.dart';
-import '../../../core/constants/strings/more_strings.dart';
-import '../../../core/constants/strings/common_strings.dart';
+import '../../../core/constants/app_fonts.dart';
 import '../../../core/constants/language_controller.dart';
+import '../../../core/constants/strings/common_strings.dart';
+import '../../../core/constants/strings/more_strings.dart';
+import '../../../core/util/screen_size.dart';
+import '../../../core/widgets/feature/pull_to_refresh.dart';
+import '../../../core/widgets/image/user_avatar.dart';
 import '../../../core/widgets/language_selector.dart';
+import '../../../routes/app_routes.dart';
+import '../../auth/models/plan_model.dart';
+import '../controllers/more_controller.dart';
+import '../widgets/settings_group.dart';
 
-/// Stateless More tab view with Profile, Account, More, and Log Out sections.
+/// Profile tab: the user, then every setting with its current value.
 class MoreView extends GetView<MoreController> {
   const MoreView({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final gap = SizedBox(height: context.h(18));
     return SafeArea(
+      bottom: false,
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -32,138 +36,138 @@ class MoreView extends GetView<MoreController> {
                 context.pagePadding,
                 context.h(12),
                 context.pagePadding,
-                context.h(28),
+                context.h(24),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Obx(
-                    () => controller.profileLoadFailed.value
-                        ? RefreshError(onRetry: controller.loadProfile)
-                        : const SizedBox.shrink(),
-                  ),
                   Text(
                     MoreStrings.get('more_title'),
                     style: TextStyle(
-                      fontFamily: 'Georgia',
-                      fontSize: context.sp(20),
-                      fontWeight: FontWeight.w600,
+                      fontFamily: AppFonts.title,
+                      fontSize: context.sp(28),
+                      fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary,
                     ),
                   ),
-                  SizedBox(height: context.h(16)),
-                  _ProfileHeaderCard(controller: controller),
-                  SizedBox(height: context.h(16)),
-                  _SectionCard(
-                    title: MoreStrings.get('more_section_profile'),
-                    children: [
-                      _MoreTile(
-                        icon: Icons.person_outline_rounded,
-                        title: MoreStrings.get('more_personal_details'),
-                        subtitle: MoreStrings.get('more_personal_details_sub'),
-                        onTap: () {
-                          controller.prepareProfileForm();
-                          Get.toNamed(AppRoutes.profileUpdate);
-                        },
-                      ),
-                      SizedBox(height: context.h(10)),
-                      _MoreTile(
-                        icon: Icons.public_rounded,
-                        title: MoreStrings.get('more_change_region'),
-                        subtitle: MoreStrings.get('more_change_region_sub'),
-                        onTap: () {
-                          controller.loadRegions();
-                          Get.toNamed(AppRoutes.selectContinental);
-                        },
-                      ),
-                      SizedBox(height: context.h(10)),
-                      Obx(
-                        () => _MoreTile(
-                          icon: Icons.language_rounded,
+                  SizedBox(height: context.h(12)),
+                  Obx(
+                    () => controller.profileLoadFailed.value
+                        ? Padding(
+                            padding: EdgeInsets.only(bottom: context.h(12)),
+                            child: RefreshError(
+                              onRetry: controller.loadProfile,
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                  const _ProfileCard(),
+                  gap,
+                  Obx(
+                    () => SettingsGroup(
+                      title: MoreStrings.get('more_section_diary'),
+                      rows: [
+                        SettingsRow(
+                          icon: Icons.child_care_rounded,
+                          title: MoreStrings.get('more_children'),
+                          value: controller.childNames.isEmpty
+                              ? MoreStrings.get('more_children_add')
+                              : controller.childNames,
+                          onTap: () {
+                            controller.prepareChildrenForm();
+                            Get.toNamed(AppRoutes.yourChildren);
+                          },
+                        ),
+                        SettingsRow(
+                          icon: Icons.public_rounded,
+                          title: MoreStrings.get('more_region'),
+                          value: controller.user.value?.regionLabel ?? '',
+                          onTap: () {
+                            controller.loadRegions();
+                            Get.toNamed(AppRoutes.selectContinental);
+                          },
+                        ),
+                        SettingsRow(
+                          icon: Icons.translate_rounded,
                           title: CommonStrings.get('language'),
-                          subtitle: CommonStrings.get(
+                          value: CommonStrings.get(
                             Get.find<LanguageController>().code.value == 'es'
                                 ? 'spanish'
                                 : 'english',
                           ),
                           onTap: showLanguageSelector,
                         ),
-                      ),
-                      SizedBox(height: context.h(10)),
-                      _MoreTile(
-                        icon: Icons.person_outline_rounded,
-                        title: MoreStrings.get('more_children'),
-                        subtitle: MoreStrings.get('more_children_sub'),
-                        onTap: () => Get.toNamed(AppRoutes.yourChildren),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                  SizedBox(height: context.h(16)),
-                  _SectionCard(
+                  gap,
+                  SettingsGroup(
                     title: MoreStrings.get('more_section_account'),
-                    children: [
-                      _MoreTile(
-                        icon: Icons.sync_rounded,
+                    rows: [
+                      SettingsRow(
+                        icon: Icons.lock_outline_rounded,
                         title: MoreStrings.get('more_change_password'),
-                        subtitle: MoreStrings.get('more_change_password_sub'),
-                        onTap: () => Get.toNamed(AppRoutes.changePassword),
+                        onTap: () {
+                          controller.preparePasswordForm();
+                          Get.toNamed(AppRoutes.changePassword);
+                        },
                       ),
-                      SizedBox(height: context.h(10)),
-                      _MoreTile(
-                        icon: Icons.delete_outline_rounded,
-                        title: MoreStrings.get('more_delete_account'),
-                        subtitle: MoreStrings.get('more_delete_account_sub'),
-                        onTap: controller.confirmDeleteAccount,
-                      ),
+                      // Nothing to choose from until plans can be bought.
+                      if (PlanModel.paidPlansAvailable)
+                        SettingsRow(
+                          icon: Icons.workspace_premium_outlined,
+                          title: MoreStrings.get('sub_title'),
+                          onTap: () =>
+                              Get.toNamed(AppRoutes.subscriptionPricing),
+                        ),
                     ],
                   ),
-                  SizedBox(height: context.h(16)),
-                  _SectionCard(
-                    title: MoreStrings.get('more_section_more'),
-                    children: [
-                      _MoreTile(
-                        icon: Icons.description_outlined,
-                        title: MoreStrings.get('more_about_us'),
-                        subtitle: MoreStrings.get('more_about_us_sub'),
-                        onTap: () {
-                          controller.loadPage(AboutUsView.slug);
-                          Get.toNamed(AppRoutes.aboutUs);
-                        },
-                      ),
-                      SizedBox(height: context.h(10)),
-                      _MoreTile(
-                        icon: Icons.assignment_outlined,
-                        title: MoreStrings.get('more_terms'),
-                        subtitle: MoreStrings.get('more_terms_sub'),
-                        onTap: () {
-                          controller.loadPage(TermsConditionsView.slug);
-                          Get.toNamed(AppRoutes.termsConditions);
-                        },
-                      ),
-                      SizedBox(height: context.h(10)),
-                      _MoreTile(
-                        icon: Icons.privacy_tip_outlined,
-                        title: MoreStrings.get('more_privacy'),
-                        subtitle: MoreStrings.get('more_privacy_sub'),
-                        onTap: () {
-                          controller.loadPage(PrivacyPolicyView.slug);
-                          Get.toNamed(AppRoutes.privacyPolicy);
-                        },
-                      ),
-                      SizedBox(height: context.h(10)),
-                      _MoreTile(
+                  gap,
+                  SettingsGroup(
+                    title: MoreStrings.get('more_section_help'),
+                    rows: [
+                      SettingsRow(
                         icon: Icons.help_outline_rounded,
                         title: MoreStrings.get('more_faqs'),
-                        subtitle: MoreStrings.get('more_faqs_sub'),
                         onTap: () {
                           controller.loadFaqs();
                           Get.toNamed(AppRoutes.faqs);
                         },
                       ),
+                      SettingsRow(
+                        icon: Icons.info_outline_rounded,
+                        title: MoreStrings.get('more_about_us'),
+                        onTap: () => Get.toNamed(AppRoutes.aboutUs),
+                      ),
+                      SettingsRow(
+                        icon: Icons.description_outlined,
+                        title: MoreStrings.get('more_terms'),
+                        onTap: () => Get.toNamed(AppRoutes.termsConditions),
+                      ),
+                      SettingsRow(
+                        icon: Icons.shield_outlined,
+                        title: MoreStrings.get('more_privacy'),
+                        onTap: () => Get.toNamed(AppRoutes.privacyPolicy),
+                      ),
                     ],
                   ),
-                  SizedBox(height: context.h(16)),
-                  _LogoutButton(onTap: controller.logOut),
+                  SizedBox(height: context.h(12)),
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    children: [
+                      TextButton(
+                        onPressed: controller.logOut,
+                        child: Text(MoreStrings.get('more_log_out')),
+                      ),
+                      TextButton(
+                        onPressed: controller.confirmDeleteAccount,
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.error,
+                        ),
+                        child: Text(MoreStrings.get('more_delete_account')),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -174,254 +178,85 @@ class MoreView extends GetView<MoreController> {
   }
 }
 
-class _ProfileHeaderCard extends StatelessWidget {
-  const _ProfileHeaderCard({required this.controller});
-
-  final MoreController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final avatarSize = context.w(52);
-    return Container(
-      padding: EdgeInsets.all(context.w(14)),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(context.w(14)),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: avatarSize / 2,
-            backgroundColor: AppColors.iconSurface,
-            child: ClipOval(
-              child: Obx(
-                () => AppNetworkImage(
-                  url: controller.avatarUrl.value,
-                  fallbackIcon: Icons.person_rounded,
-                  width: avatarSize,
-                  height: avatarSize,
-                ),
-              ),
-            ),
-          ),
-          SizedBox(width: context.w(14)),
-          Expanded(
-            child: Obx(
-              () => Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    controller.userName.value,
-                    style: TextStyle(
-                      fontFamily: 'Georgia',
-                      fontSize: context.sp(16),
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  SizedBox(height: context.h(2)),
-                  Text(
-                    controller.userEmail.value,
-                    style: TextStyle(
-                      fontFamily: 'Georgia',
-                      fontSize: context.sp(12.5),
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          GestureDetector(
-            onTap: () {
-              Get.toNamed(AppRoutes.subscriptionPricing);
-            },
-            child: Obx(
-              () => Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: context.w(14),
-                  vertical: context.h(6),
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(context.w(16)),
-                ),
-                child: Text(
-                  controller.currentPlanName.value,
-                  style: TextStyle(
-                    fontFamily: 'Georgia',
-                    fontSize: context.sp(12),
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SectionCard extends StatelessWidget {
-  const _SectionCard({required this.title, required this.children});
-
-  final String title;
-  final List<Widget> children;
+/// Photo, name, email and plan; opens the page to change them.
+class _ProfileCard extends GetView<MoreController> {
+  const _ProfileCard();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.all(context.w(14)),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(context.w(16)),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontFamily: 'Georgia',
-              fontSize: context.sp(14),
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-            ),
-          ),
-          SizedBox(height: context.h(12)),
-          ...children,
-        ],
-      ),
-    );
-  }
-}
-
-class _MoreTile extends StatelessWidget {
-  const _MoreTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final radius = context.w(12);
+    final radius = BorderRadius.circular(context.w(20));
     return Material(
-      color: const Color(0xFFF9F7F4),
-      borderRadius: BorderRadius.circular(radius),
+      color: AppColors.paper,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: const BorderSide(color: AppColors.cardBorder),
+      ),
       child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(radius),
+        borderRadius: radius,
+        onTap: () {
+          controller.prepareProfileForm();
+          Get.toNamed(AppRoutes.profileUpdate);
+        },
         child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: context.w(12),
-            vertical: context.h(12),
-          ),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: context.w(18),
-                backgroundColor: const Color(0xFFEDEAE3),
-                child: Icon(
-                  icon,
-                  size: context.sp(18),
+          padding: EdgeInsets.all(context.w(14)),
+          child: Obx(
+            () => Row(
+              children: [
+                UserAvatar(size: context.w(58)),
+                SizedBox(width: context.w(14)),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        controller.userName.value,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: AppFonts.title,
+                          fontSize: context.sp(19),
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      Text(
+                        controller.userEmail.value,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: context.sp(14.5),
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      SizedBox(height: context.h(6)),
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: context.w(10),
+                          vertical: context.h(3),
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.tint,
+                          borderRadius: BorderRadius.circular(context.w(20)),
+                        ),
+                        child: Text(
+                          controller.planLabel,
+                          style: TextStyle(
+                            fontSize: context.sp(13),
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.edit_outlined,
+                  size: context.sp(21),
                   color: AppColors.primary,
                 ),
-              ),
-              SizedBox(width: context.w(12)),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontFamily: 'Georgia',
-                        fontSize: context.sp(13.5),
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    SizedBox(height: context.h(2)),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontFamily: 'Georgia',
-                        fontSize: context.sp(11.5),
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                Icons.chevron_right_rounded,
-                size: context.sp(20),
-                color: AppColors.textPrimary,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _LogoutButton extends StatelessWidget {
-  const _LogoutButton({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final radius = context.w(12);
-    return Material(
-      color: const Color(0xFFF6E6E4),
-      borderRadius: BorderRadius.circular(radius),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(radius),
-        child: Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: context.w(14),
-            vertical: context.h(12),
-          ),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(radius),
-            border: Border.all(color: AppColors.error.withValues(alpha: 0.45)),
-          ),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: context.w(16),
-                backgroundColor: const Color(0xFFECEAE6),
-                child: Icon(
-                  Icons.logout_rounded,
-                  size: context.sp(16),
-                  color: AppColors.error,
-                ),
-              ),
-              SizedBox(width: context.w(12)),
-              Text(
-                MoreStrings.get('more_log_out'),
-                style: TextStyle(
-                  fontFamily: 'Georgia',
-                  fontSize: context.sp(14),
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.error,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

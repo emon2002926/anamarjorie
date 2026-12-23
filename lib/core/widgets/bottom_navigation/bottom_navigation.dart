@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../constants/app_colors.dart';
+import '../../constants/app_fonts.dart';
 import '../../constants/language_controller.dart';
 import '../../constants/strings/nav_strings.dart';
 import '../../util/screen_size.dart';
@@ -207,7 +207,8 @@ class _NavTabContentState extends State<_NavTabContent>
         SizedBox(height: context.h(4)),
         AnimatedDefaultTextStyle(
           duration: const Duration(milliseconds: 240),
-          style: GoogleFonts.plusJakartaSans(
+          style: TextStyle(
+            fontFamily: AppFonts.body,
             fontSize: context.sp(11),
             fontWeight: widget.isSelected ? FontWeight.w800 : FontWeight.w500,
             color: labelColor,

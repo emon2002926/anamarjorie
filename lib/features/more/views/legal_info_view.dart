@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../core/widgets/feature/pull_to_refresh.dart';
 import '../../../core/util/screen_size.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_fonts.dart';
 import '../../../core/util/app_date.dart';
 import '../controllers/more_controller.dart';
 import '../widgets/more_subpage_scaffold.dart';
@@ -51,8 +52,7 @@ class _LegalDocumentView extends StatelessWidget {
                 Text(
                   lastUpdated!,
                   style: TextStyle(
-                    fontFamily: 'Georgia',
-                    fontSize: context.sp(13.5),
+                    fontSize: context.sp(15.5),
                     color: AppColors.textPrimary,
                   ),
                 ),
@@ -63,10 +63,9 @@ class _LegalDocumentView extends StatelessWidget {
                   Text(
                     section.heading!,
                     style: TextStyle(
-                      fontFamily: 'Georgia',
-                      fontSize: context.sp(14.5),
+                      fontFamily: AppFonts.title,
+                      fontSize: context.sp(18),
                       fontWeight: FontWeight.w700,
-                      fontStyle: FontStyle.italic,
                       color: AppColors.textPrimary,
                     ),
                   ),
@@ -76,8 +75,7 @@ class _LegalDocumentView extends StatelessWidget {
                   Text(
                     section.body!,
                     style: TextStyle(
-                      fontFamily: 'Georgia',
-                      fontSize: context.sp(13.5),
+                      fontSize: context.sp(15.5),
                       color: AppColors.textPrimary,
                       height: 1.5,
                     ),
@@ -105,8 +103,7 @@ class _LegalDocumentView extends StatelessWidget {
                             child: Text(
                               bullet,
                               style: TextStyle(
-                                fontFamily: 'Georgia',
-                                fontSize: context.sp(13.5),
+                                fontSize: context.sp(15.5),
                                 color: AppColors.textPrimary,
                                 height: 1.45,
                               ),
@@ -152,8 +149,9 @@ List<_DocumentSection> _parseBody(String body) {
   return sections;
 }
 
-/// A legal / info page served by `GET /pages/<slug>`.
-class _RemoteLegalPage extends GetView<MoreController> {
+/// A legal / info page served by `GET /pages/<slug>`. It loads itself, so it
+/// works from wherever it is opened.
+class _RemoteLegalPage extends StatefulWidget {
   const _RemoteLegalPage({
     required this.slug,
     required this.title,
@@ -165,7 +163,22 @@ class _RemoteLegalPage extends GetView<MoreController> {
   final bool showLastUpdated;
 
   @override
+  State<_RemoteLegalPage> createState() => _RemoteLegalPageState();
+}
+
+class _RemoteLegalPageState extends State<_RemoteLegalPage> {
+  final MoreController controller = Get.find<MoreController>();
+
+  @override
+  void initState() {
+    super.initState();
+    // After this frame: it changes values that pages may be showing.
+    Future.microtask(() => controller.loadPage(widget.slug));
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final _RemoteLegalPage(:slug, :title, :showLastUpdated) = widget;
     Future<void> refresh() => controller.loadPage(slug);
     return Obx(() {
       final page = controller.pages[slug];

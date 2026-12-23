@@ -23,6 +23,10 @@ class CommonStrings {
       'delete': 'Delete',
       'retry': 'Try again',
       'loading': 'Loading...',
+      'no_internet': 'No internet connection. Please check your network.',
+      'network_error': 'Network error. Please try again.',
+      'timed_out': 'Request timed out. Please try again.',
+      'something_wrong': 'Something went wrong. Please try again.',
     },
     'es': {
       'pull': 'Desliza para actualizar',
@@ -39,6 +43,10 @@ class CommonStrings {
       'delete': 'Eliminar',
       'retry': 'Intentar de nuevo',
       'loading': 'Cargando...',
+      'no_internet': 'Sin conexión a internet. Revisa tu red.',
+      'network_error': 'Error de red. Inténtalo de nuevo.',
+      'timed_out': 'La solicitud tardó demasiado. Inténtalo de nuevo.',
+      'something_wrong': 'Algo salió mal. Inténtalo de nuevo.',
     },
   };
 }

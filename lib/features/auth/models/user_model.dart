@@ -22,6 +22,7 @@ class UserModel {
     this.avatarUrl = '',
     this.regionId,
     this.regionName = '',
+    this.regionLabel = '',
     this.notificationsEnabled = false,
     this.plan = PlanModel.free,
     this.children = const [],
@@ -41,6 +42,10 @@ class UserModel {
           '',
       regionId: (region?['id'] as num?)?.toInt(),
       regionName: region?['name'] as String? ?? '',
+      regionLabel:
+          region?['display_name'] as String? ??
+          region?['name'] as String? ??
+          '',
       notificationsEnabled: json['notifications_enabled'] as bool? ?? false,
       plan: plan == null ? PlanModel.free : PlanModel.fromJson(plan),
       children:
@@ -58,10 +63,27 @@ class UserModel {
   final String address;
   final String avatarUrl;
   final int? regionId;
+
+  /// The same in every language; [regionLabel] is for the screen.
   final String regionName;
+  final String regionLabel;
   final bool notificationsEnabled;
   final PlanModel plan;
   final List<ChildModel> children;
+
+  UserModel copyWith({List<ChildModel>? children}) => UserModel(
+    id: id,
+    fullName: fullName,
+    email: email,
+    address: address,
+    avatarUrl: avatarUrl,
+    regionId: regionId,
+    regionName: regionName,
+    regionLabel: regionLabel,
+    notificationsEnabled: notificationsEnabled,
+    plan: plan,
+    children: children ?? this.children,
+  );
 
   String get displayName => fullName.isNotEmpty ? fullName : email;
 }

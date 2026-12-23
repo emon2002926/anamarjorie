@@ -35,6 +35,7 @@ class ChangePasswordView extends GetView<MoreController> {
                 obscureText: controller.obscureOldPassword.value,
                 onToggleObscure: () => controller.obscureOldPassword.value =
                     !controller.obscureOldPassword.value,
+                textInputAction: TextInputAction.next,
               ),
             ),
             SizedBox(height: context.h(16)),
@@ -46,6 +47,7 @@ class ChangePasswordView extends GetView<MoreController> {
                 obscureText: controller.obscureNewPassword.value,
                 onToggleObscure: () => controller.obscureNewPassword.value =
                     !controller.obscureNewPassword.value,
+                textInputAction: TextInputAction.next,
               ),
             ),
             SizedBox(height: context.h(16)),
@@ -57,12 +59,17 @@ class ChangePasswordView extends GetView<MoreController> {
                 obscureText: controller.obscureConfirmPassword.value,
                 onToggleObscure: () => controller.obscureConfirmPassword.value =
                     !controller.obscureConfirmPassword.value,
+                textInputAction: TextInputAction.done,
+                onSubmitted: controller.saveChangedPassword,
               ),
             ),
             SizedBox(height: context.h(28)),
-            AppPrimaryButton(
-              label: CommonStrings.get('save').toUpperCase(),
-              onPressed: controller.saveChangedPassword,
+            Obx(
+              () => AppPrimaryButton(
+                label: CommonStrings.get('save'),
+                isLoading: controller.isSaving.value,
+                onPressed: controller.saveChangedPassword,
+              ),
             ),
           ],
         ),

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import '../../../core/services/api/services/api_services.dart';
+import '../../auth/data/auth_api.dart';
 import '../../auth/models/user_model.dart';
 
 class FaqModel {
@@ -46,7 +47,7 @@ class MoreApi {
   static const _pages = '/pages';
 
   Future<UserModel> fetchMe({bool silent = true}) async {
-    final res = await _api.get(_me, silent: silent);
+    final res = await _api.get(_me, silent: silent, cache: true);
     return UserModel.fromJson(res.asMap ?? const {});
   }
 
@@ -86,7 +87,8 @@ class MoreApi {
         .toList();
   }
 
-  Future<String?> changePassword({
+  /// Returns this device's new sign-in, which replaces the old one.
+  Future<AuthSession?> changePassword({
     required String oldPassword,
     required String newPassword,
   }) async {
@@ -94,11 +96,13 @@ class MoreApi {
       _changePassword,
       body: {'old_password': oldPassword, 'new_password': newPassword},
     );
-    return res.message;
+    final session = AuthSession.fromJson(res.asMap ?? const {});
+    return session.access.isEmpty || session.refresh.isEmpty ? null : session;
   }
 
+  /// Shows no error itself: the dialog that asks for the password does.
   Future<void> deleteAccount(String password) =>
-      _api.delete(_account, body: {'password': password});
+      _api.delete(_account, body: {'password': password}, silent: true);
 
   Future<List<FaqModel>> fetchFaqs({bool silent = true}) async {
     final res = await _api.get(_faqs, silent: silent);

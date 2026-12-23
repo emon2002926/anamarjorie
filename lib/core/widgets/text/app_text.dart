@@ -1,9 +1,9 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../constants/app_colors.dart';
+import '../../constants/app_fonts.dart';
 import '../../util/screen_size.dart';
 
 // ─── Internal config holders ──────────────────────────────────────────────────
@@ -90,7 +90,7 @@ class AppText extends StatelessWidget {
 
   // ─── Named constructors ───────────────────────────────────────────────────
 
-  /// Display-weight Plus Jakarta Sans text.
+  /// Display-weight text in the body font.
   ///
   /// Defaults: size 28 · w800 · [AppColors.ink] · height 1.15 · tracking −0.6.
   factory AppText.display(
@@ -123,7 +123,7 @@ class AppText extends StatelessWidget {
     );
   }
 
-  /// Body-weight Plus Jakarta Sans text.
+  /// Body-weight text in the body font.
   ///
   /// Defaults: size 13 · w500 · [AppColors.muted].
   factory AppText.body(
@@ -187,7 +187,8 @@ class AppText extends StatelessWidget {
     // Named-constructor fast paths
     if (_displayConfig != null) {
       final cfg = _displayConfig;
-      return GoogleFonts.plusJakartaSans(
+      return TextStyle(
+        fontFamily: AppFonts.body,
         fontSize: context.sp(cfg.size),
         fontWeight: cfg.weight,
         color: cfg.color,
@@ -198,7 +199,8 @@ class AppText extends StatelessWidget {
 
     if (_bodyConfig != null) {
       final cfg = _bodyConfig;
-      return GoogleFonts.plusJakartaSans(
+      return TextStyle(
+        fontFamily: AppFonts.body,
         fontSize: context.sp(cfg.size),
         fontWeight: cfg.weight,
         color: cfg.color,
@@ -241,7 +243,8 @@ class AppText extends StatelessWidget {
       );
     }
 
-    return GoogleFonts.nunito(
+    return TextStyle(
+      fontFamily: AppFonts.body,
       height: height,
       fontSize: responsiveFontSize,
       color: color ?? Colors.black,

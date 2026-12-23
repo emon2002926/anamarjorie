@@ -6,6 +6,8 @@ import '../../../core/util/app_date.dart';
 import '../../../core/constants/strings/daily_inspiration_strings.dart';
 import '../../favorite/controllers/favorite_controller.dart';
 import '../../favorite/data/favorite_api.dart';
+import '../../home/controllers/home_controller.dart';
+import '../../memories/controllers/memories_controller.dart';
 import '../../memories/models/day_model.dart';
 import '../data/daily_inspiration_api.dart';
 
@@ -101,6 +103,12 @@ class DailyInspirationController extends GetxController {
     item.isLiked.value = liked;
     try {
       await _favoriteApi.setFavorite(item.date, liked);
+      if (Get.isRegistered<HomeController>()) {
+        Get.find<HomeController>().setFavoriteFlag(item.date, liked);
+      }
+      if (Get.isRegistered<MemoriesController>()) {
+        Get.find<MemoriesController>().setFavoriteFlag(item.date, liked);
+      }
       if (Get.isRegistered<FavoriteController>()) {
         Get.find<FavoriteController>().loadFavorites();
       }

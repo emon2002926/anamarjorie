@@ -7,6 +7,7 @@ import '../../../core/util/screen_size.dart';
 import '../../../core/widgets/buttons/app_primary_button.dart';
 import '../../../core/widgets/text/text_field/AppTextFiled.dart';
 import '../controllers/auth_controller.dart';
+import '../widgets/auth_error.dart';
 import '../widgets/auth_scaffold.dart';
 
 /// Stateless Reset Password screen driven by [AuthController].
@@ -29,6 +30,7 @@ class ResetPasswordView extends GetView<AuthController> {
               prefixIcon: Icons.lock_outline_rounded,
               obscureText: controller.obscureResetPassword.value,
               onToggleObscure: controller.toggleResetPasswordVisibility,
+              textInputAction: TextInputAction.next,
             ),
           ),
           SizedBox(height: context.h(18)),
@@ -40,12 +42,17 @@ class ResetPasswordView extends GetView<AuthController> {
               prefixIcon: Icons.lock_outline_rounded,
               obscureText: controller.obscureResetConfirmPassword.value,
               onToggleObscure: controller.toggleResetConfirmPasswordVisibility,
+              textInputAction: TextInputAction.done,
+              onSubmitted: controller.confirmResetPassword,
             ),
           ),
-          SizedBox(height: context.h(28)),
-          AppPrimaryButton(
-            label: AuthStrings.get('reset_confirm'),
-            onPressed: controller.confirmResetPassword,
+          const AuthError(AuthForm.reset),
+          Obx(
+            () => AppPrimaryButton(
+              label: AuthStrings.get('reset_confirm'),
+              isLoading: controller.isSubmitting.value,
+              onPressed: controller.confirmResetPassword,
+            ),
           ),
         ],
       ),

@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:get_storage/get_storage.dart';
 
+import '../services/api/services/api_cache.dart';
 import '../widgets/image/diary_image_cache.dart';
 
 class StorageService {
@@ -23,13 +26,39 @@ class StorageService {
 
   static String? get refreshToken => _box.read(_refreshTokenKey);
 
-  // Free-form values owned by a feature (all removed on logout)
+  /// Id of the signed-in account, read from the access token ('' when there is
+  /// none).
+  static String get accountId {
+    final parts = (accessToken ?? '').split('.');
+    if (parts.length != 3) return '';
+    try {
+      final payload = utf8.decode(
+        base64Url.decode(base64Url.normalize(parts[1])),
+      );
+      return '${(jsonDecode(payload) as Map)['user_id'] ?? ''}';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  /// Values under this prefix survive a logout, e.g. text that could not be
+  /// sent yet. Put [accountId] in the key, so no other account gets them.
+  static const keepPrefix = 'keep:';
+
+  // Free-form values owned by a feature (removed on logout, see [keepPrefix])
   static T? read<T>(String key) {
     final value = _box.read(key);
     return value is T ? value : null;
   }
 
   static Future<void> write(String key, Object value) => _box.write(key, value);
+
+  static Future<void> remove(String key) => _box.remove(key);
+
+  static List<String> keysWith(String prefix) => [
+    for (final key in _box.getKeys<Iterable<String>>())
+      if (key.startsWith(prefix)) key,
+  ];
 
   // Clear methods
   static Future<void> clearToken() async {
@@ -38,13 +67,13 @@ class StorageService {
     await DiaryImageCache.clear();
   }
 
+  /// Removes everything but the language and [keepPrefix] values.
   static Future<void> logout() async {
-    // Keep language preference across logout.
-    final lang = _box.read(_langKey);
-    await _box.erase();
+    await Future.wait([
+      for (final key in _box.getKeys<Iterable<String>>().toList())
+        if (key != _langKey && !key.startsWith(keepPrefix)) _box.remove(key),
+    ]);
     await DiaryImageCache.clear();
-    if (lang != null) {
-      await _box.write(_langKey, lang);
-    }
+    await ApiCache.clear();
   }
 }

@@ -32,7 +32,29 @@ abstract final class AppDate {
     'diciembre',
   ];
 
+  static const _weekdaysEn = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
+
+  static const _weekdaysEs = [
+    'lunes',
+    'martes',
+    'miércoles',
+    'jueves',
+    'viernes',
+    'sábado',
+    'domingo',
+  ];
+
   static bool get _es => StringsBase.code == 'es';
+
+  static String _upperFirst(String s) => s[0].toUpperCase() + s.substring(1);
 
   static String _monthName(int month) =>
       (_es ? _monthsEs : _monthsEn)[month - 1];
@@ -50,10 +72,28 @@ abstract final class AppDate {
       : '${d.day} ${_monthName(d.month)}, ${d.year}';
 
   /// "December 2026" / "Diciembre 2026"
-  static String monthTitle(DateTime d) {
-    final name = _monthName(d.month);
-    final shown = _es ? name[0].toUpperCase() + name.substring(1) : name;
-    return '$shown ${d.year}';
+  static String monthTitle(DateTime d) =>
+      '${_upperFirst(_monthName(d.month))} ${d.year}';
+
+  /// "Wednesday" / "Miércoles"
+  static String weekday(DateTime d) =>
+      _upperFirst((_es ? _weekdaysEs : _weekdaysEn)[d.weekday - 1]);
+
+  /// "Wed" / "Mié"
+  static String weekdayShort(DateTime d) => weekday(d).substring(0, 3);
+
+  /// "Dec" / "Dic"
+  static String monthShort(DateTime d) =>
+      _upperFirst(_monthName(d.month)).substring(0, 3);
+
+  /// "Wednesday, 23 December" / "Miércoles, 23 de diciembre", with the year
+  /// when it is not this one. [short] shortens the weekday.
+  static String friendly(DateTime d, {bool short = false}) {
+    final month = _es ? 'de ${_monthName(d.month)}' : _monthName(d.month);
+    final year = d.year == DateTime.now().year
+        ? ''
+        : (_es ? ' de ${d.year}' : ' ${d.year}');
+    return '${short ? weekdayShort(d) : weekday(d)}, ${d.day} $month$year';
   }
 
   /// Parses "2026-12-07" (or a full ISO timestamp); null when invalid.

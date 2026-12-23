@@ -9,13 +9,15 @@ import '../controllers/onboarding_controller.dart';
 import '../models/region_model.dart';
 import 'onboarding_step_scaffold.dart';
 
-/// Second onboarding step for choosing the user's continent.
+/// First sign-up step: the region whose pictures the diary pages show.
 class ContinentStep extends GetView<OnboardingController> {
   const ContinentStep({super.key});
 
   @override
   Widget build(BuildContext context) {
     return OnboardingStepScaffold(
+      step: 1,
+      onBack: Get.back,
       title: OnboardingStrings.get('continent_title'),
       subtitle: OnboardingStrings.get('continent_subtitle'),
       buttonLabel: OnboardingStrings.get('continent_continue'),
@@ -64,9 +66,9 @@ class _ContinentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = context.w(8);
+    final radius = context.w(16);
     return Material(
-      color: Colors.white,
+      color: AppColors.paper,
       borderRadius: BorderRadius.circular(radius),
       child: InkWell(
         onTap: onTap,
@@ -101,10 +103,9 @@ class _ContinentCard extends StatelessWidget {
               SizedBox(width: context.w(14)),
               Expanded(
                 child: Text(
-                  option.name,
+                  option.displayName,
                   style: TextStyle(
-                    fontFamily: 'Georgia',
-                    fontSize: context.sp(15),
+                    fontSize: context.sp(16.5),
                     color: AppColors.textPrimary,
                   ),
                 ),
@@ -146,8 +147,7 @@ class _RegionsError extends StatelessWidget {
             OnboardingStrings.get('continent_error'),
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontFamily: 'Georgia',
-              fontSize: context.sp(14),
+              fontSize: context.sp(15),
               color: AppColors.textSecondary,
             ),
           ),
@@ -157,8 +157,7 @@ class _RegionsError extends StatelessWidget {
             child: Text(
               OnboardingStrings.get('continent_retry'),
               style: TextStyle(
-                fontFamily: 'Georgia',
-                fontSize: context.sp(14),
+                fontSize: context.sp(15),
                 color: AppColors.primary,
               ),
             ),

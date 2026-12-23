@@ -17,9 +17,8 @@ class AuthTaglineFooter extends StatelessWidget {
         Text(
           AuthStrings.get('tagline'),
           style: TextStyle(
-            fontFamily: 'Georgia',
-            fontSize: context.sp(11),
-            letterSpacing: 2.2,
+            fontSize: context.sp(13),
+            letterSpacing: 1.2,
             color: AppColors.primary,
           ),
         ),

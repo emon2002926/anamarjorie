@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../constants/app_colors.dart';
+import '../../constants/app_fonts.dart';
 import '../../util/screen_size.dart';
 import '../text/app_text.dart';
 
@@ -145,7 +145,7 @@ class FeatureListCard extends StatelessWidget {
                         fontWeight: FontWeight.w800,
                         color: AppColors.ink,
                         maxLines: 3,
-                        googleFontFamily: GoogleFonts.plusJakartaSans,
+                        fontFamily: AppFonts.body,
                       ),
                     ],
                   ),
@@ -189,7 +189,8 @@ class FeatureBadge extends StatelessWidget {
       alignment: Alignment.center,
       child: Text(
         label,
-        style: GoogleFonts.plusJakartaSans(
+        style: TextStyle(
+          fontFamily: AppFonts.body,
           fontSize: context.sp(13),
           fontWeight: FontWeight.w800,
           color: foregroundColor ?? AppColors.ink,

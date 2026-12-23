@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../../../core/util/screen_size.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_fonts.dart';
+import '../../../core/widgets/buttons/app_round_button.dart';
 
 /// Shared scaffold for More sub-pages with back button, title, and optional art.
 class MoreSubpageScaffold extends StatelessWidget {
@@ -43,29 +44,22 @@ class MoreSubpageScaffold extends StatelessWidget {
                   children: [
                     Padding(
                       padding: EdgeInsets.fromLTRB(
-                        context.w(8),
+                        context.pagePadding,
                         context.h(8),
                         context.pagePadding,
                         context.h(8),
                       ),
                       child: Row(
                         children: [
-                          IconButton(
-                            onPressed: Get.back,
-                            icon: Icon(
-                              Icons.chevron_left_rounded,
-                              size: context.sp(28),
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                          SizedBox(width: context.w(4)),
+                          const AppBackButton(),
+                          SizedBox(width: context.w(14)),
                           Expanded(
                             child: Text(
                               title,
                               style: TextStyle(
-                                fontFamily: 'Georgia',
-                                fontSize: context.sp(19),
-                                fontWeight: FontWeight.w500,
+                                fontFamily: AppFonts.title,
+                                fontSize: context.sp(22),
+                                fontWeight: FontWeight.w700,
                                 color: AppColors.textPrimary,
                               ),
                             ),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../constants/app_colors.dart';
+import '../../../constants/app_fonts.dart';
 import '../../../util/screen_size.dart';
 import '../app_text.dart';
 
@@ -36,6 +36,12 @@ class AppTextField extends StatefulWidget {
   final VoidCallback? onToggleObscure;
   final TextCapitalization textCapitalization;
 
+  /// Keyboard button: "next" jumps to the field below, "done" closes it.
+  final TextInputAction? textInputAction;
+
+  /// The keyboard's "done" was tapped, e.g. to send the form.
+  final VoidCallback? onSubmitted;
+
   /// Widget shown at the right of the label row (e.g. "Forgot password?").
   final Widget? trailingLabelWidget;
 
@@ -67,6 +73,8 @@ class AppTextField extends StatefulWidget {
     this.suffixWidget,
     this.onToggleObscure,
     this.textCapitalization = TextCapitalization.none,
+    this.textInputAction,
+    this.onSubmitted,
     this.trailingLabelWidget,
   });
 
@@ -101,9 +109,9 @@ class _AppTextFieldState extends State<AppTextField> {
     final effectiveSuffixTap = widget.suffixIconOnTap ?? widget.onSuffixIconTap;
 
     // ✅ All sizing via ScreenSize extension — clamped for tablets
-    final double inputFontSize = context.sp(14);
+    final double inputFontSize = context.sp(16);
     final double iconSize = context.sp(20);
-    final double borderRadiusValue = context.w(10);
+    final double borderRadiusValue = context.w(14);
     final double verticalPadding = context.h(14);
     final double horizontalPadding = context.w(16);
     final double spacing = context.h(8);
@@ -164,17 +172,23 @@ class _AppTextFieldState extends State<AppTextField> {
             focusNode: _effectiveFocusNode,
             keyboardType: widget.keyboardType,
             textCapitalization: widget.textCapitalization,
+            textInputAction: widget.textInputAction,
+            onFieldSubmitted: widget.onSubmitted == null
+                ? null
+                : (_) => widget.onSubmitted!(),
             enabled: widget.enabled,
             textAlign: widget.isHintTextInMiddle
                 ? TextAlign.center
                 : TextAlign.start,
-            style: GoogleFonts.nunito(
+            style: TextStyle(
+              fontFamily: AppFonts.body,
               color: widget.inputTextColor ?? AppColors.inputText,
               fontSize: inputFontSize,
             ),
             decoration: InputDecoration(
               hintText: widget.hintText,
-              hintStyle: GoogleFonts.nunito(
+              hintStyle: TextStyle(
+                fontFamily: AppFonts.body,
                 color: widget.hintTextColor ?? AppColors.inputHint,
                 fontSize: inputFontSize,
                 fontWeight: FontWeight.w400,
@@ -196,14 +210,20 @@ class _AppTextFieldState extends State<AppTextField> {
               suffixIcon:
                   widget.suffixWidget ??
                   (widget.onToggleObscure != null
-                      ? IconButton(
-                          onPressed: widget.onToggleObscure,
-                          icon: Icon(
-                            widget.obscureText
-                                ? Icons.visibility_off_outlined
-                                : Icons.visibility_outlined,
-                            size: iconSize,
-                            color: AppColors.inputIcon,
+                      // "Next" on the keyboard goes to the next field, not to
+                      // this button.
+                      ? Focus(
+                          canRequestFocus: false,
+                          descendantsAreTraversable: false,
+                          child: IconButton(
+                            onPressed: widget.onToggleObscure,
+                            icon: Icon(
+                              widget.obscureText
+                                  ? Icons.visibility_off_outlined
+                                  : Icons.visibility_outlined,
+                              size: iconSize,
+                              color: AppColors.inputIcon,
+                            ),
                           ),
                         )
                       : null) ??

@@ -97,7 +97,7 @@ class _PullToRefreshState extends State<PullToRefresh> {
                         shadowColor: AppColors.primaryShadow.withValues(
                           alpha: .3,
                         ),
-                        color: AppColors.cream,
+                        color: AppColors.paper,
                         shape: const StadiumBorder(
                           side: BorderSide(color: AppColors.cardBorder),
                         ),
@@ -182,11 +182,7 @@ class DiaryLoading extends StatelessWidget {
         const SizedBox(height: 10),
         Text(
           CommonStrings.get('loading'),
-          style: const TextStyle(
-            fontFamily: 'Georgia',
-            fontSize: 14,
-            color: AppColors.textSecondary,
-          ),
+          style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
         ),
       ],
     ),
@@ -194,12 +190,15 @@ class DiaryLoading extends StatelessWidget {
 }
 
 class RefreshError extends StatelessWidget {
-  const RefreshError({super.key, required this.onRetry});
+  const RefreshError({super.key, required this.onRetry, this.message});
   final RefreshCallback onRetry;
+
+  /// Replaces the default "Couldn't load all updates".
+  final String? message;
 
   @override
   Widget build(BuildContext context) => Material(
-    color: AppColors.creamDark,
+    color: AppColors.tint,
     borderRadius: BorderRadius.circular(14),
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -213,8 +212,8 @@ class RefreshError extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              CommonStrings.get('refresh_failed'),
-              style: const TextStyle(fontSize: 13),
+              message ?? CommonStrings.get('refresh_failed'),
+              style: const TextStyle(fontSize: 14.5),
             ),
           ),
           TextButton(

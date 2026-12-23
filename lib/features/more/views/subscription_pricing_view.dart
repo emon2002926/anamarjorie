@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../core/widgets/feature/pull_to_refresh.dart';
 import '../../../core/util/screen_size.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_fonts.dart';
 import '../../../routes/app_routes.dart';
 import '../../auth/models/plan_model.dart';
 import '../controllers/more_controller.dart';
@@ -36,11 +37,7 @@ class SubscriptionPricingView extends GetView<MoreController> {
                   padding: EdgeInsets.all(context.w(18)),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(context.w(14)),
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [AppColors.primaryLight, AppColors.primaryDark],
-                    ),
+                    color: AppColors.primary,
                   ),
                   child: Row(
                     children: [
@@ -65,7 +62,6 @@ class SubscriptionPricingView extends GetView<MoreController> {
                             Text(
                               MoreStrings.get('sub_current_plan'),
                               style: TextStyle(
-                                fontFamily: 'Georgia',
                                 fontSize: context.sp(10.5),
                                 letterSpacing: 0.8,
                                 color: Colors.white.withValues(alpha: 0.85),
@@ -73,9 +69,8 @@ class SubscriptionPricingView extends GetView<MoreController> {
                             ),
                             SizedBox(height: context.h(3)),
                             Text(
-                              controller.currentPlanName.value,
+                              controller.currentPlan.localizedName,
                               style: TextStyle(
-                                fontFamily: 'Georgia',
                                 fontSize: context.sp(17),
                                 fontWeight: FontWeight.w700,
                                 color: Colors.white,
@@ -85,7 +80,6 @@ class SubscriptionPricingView extends GetView<MoreController> {
                             Text(
                               controller.currentPlanSubtitle,
                               style: TextStyle(
-                                fontFamily: 'Georgia',
                                 fontSize: context.sp(12),
                                 color: Colors.white.withValues(alpha: 0.9),
                               ),
@@ -94,9 +88,8 @@ class SubscriptionPricingView extends GetView<MoreController> {
                         ),
                       ),
                       Text(
-                        controller.currentPlanPrice.value,
+                        controller.currentPlan.priceLabel,
                         style: TextStyle(
-                          fontFamily: 'Georgia',
                           fontSize: context.sp(16),
                           fontWeight: FontWeight.w700,
                           color: Colors.white,
@@ -108,29 +101,43 @@ class SubscriptionPricingView extends GetView<MoreController> {
               ),
               SizedBox(height: context.h(22)),
               Text(
-                MoreStrings.get('sub_unavailable'),
+                MoreStrings.get(
+                  PlanModel.paidPlansAvailable
+                      ? 'sub_plans'
+                      : 'sub_your_plan_includes',
+                ),
                 style: TextStyle(
-                  fontFamily: 'Georgia',
-                  fontSize: context.sp(17),
+                  fontFamily: AppFonts.title,
+                  fontSize: context.sp(19),
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary,
                 ),
               ),
               SizedBox(height: context.h(16)),
-              for (final plan in PlanModel.catalog)
-                Padding(
-                  padding: EdgeInsets.only(bottom: context.h(18)),
-                  child: _PricingOptionCard(
-                    plan: plan,
-                    icon: switch (plan.id) {
-                      'Monthly' => Icons.emoji_events_rounded,
-                      'Yearly' => Icons.workspace_premium_rounded,
-                      _ => Icons.star_rounded,
-                    },
-                    badgeText: controller.savingsBadge(plan),
-                    controller: controller,
-                  ),
+              Obx(
+                () => Column(
+                  children: [
+                    for (final plan in PlanModel.offered(
+                      controller.currentPlan,
+                    ))
+                      Padding(
+                        padding: EdgeInsets.only(bottom: context.h(18)),
+                        child: _PricingOptionCard(
+                          plan: plan,
+                          icon: switch (plan.id) {
+                            'Monthly' => Icons.emoji_events_rounded,
+                            'Yearly' => Icons.workspace_premium_rounded,
+                            _ => Icons.star_rounded,
+                          },
+                          badgeText: PlanModel.paidPlansAvailable
+                              ? controller.savingsBadge(plan)
+                              : null,
+                          controller: controller,
+                        ),
+                      ),
+                  ],
                 ),
+              ),
               Wrap(
                 alignment: WrapAlignment.center,
                 children: [
@@ -171,12 +178,12 @@ class _PricingOptionCard extends StatelessWidget {
     final iconBox = context.w(44);
     final checkSize = context.w(16);
     return Obx(() {
-      final isSelected = controller.currentPlanId.value == plan.id;
+      final isSelected = controller.currentPlan.id == plan.id;
       return Stack(
         clipBehavior: Clip.none,
         children: [
           Material(
-            color: Colors.white,
+            color: AppColors.paper,
             borderRadius: BorderRadius.circular(radius),
             child: Container(
               padding: EdgeInsets.all(context.w(16)),
@@ -217,7 +224,6 @@ class _PricingOptionCard extends StatelessWidget {
                                 plan.localizedName,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontFamily: 'Georgia',
                                   fontSize: context.sp(16),
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.textPrimary,
@@ -231,7 +237,6 @@ class _PricingOptionCard extends StatelessWidget {
                                 child: Text(
                                   plan.priceWithInterval,
                                   style: TextStyle(
-                                    fontFamily: 'Georgia',
                                     fontSize: context.sp(15),
                                     fontWeight: FontWeight.w700,
                                     color: AppColors.primary,
@@ -265,7 +270,6 @@ class _PricingOptionCard extends StatelessWidget {
                                   child: Text(
                                     f,
                                     style: TextStyle(
-                                      fontFamily: 'Georgia',
                                       fontSize: context.sp(13),
                                       color: AppColors.textPrimary,
                                     ),
@@ -297,7 +301,6 @@ class _PricingOptionCard extends StatelessWidget {
                 child: Text(
                   badgeText!,
                   style: TextStyle(
-                    fontFamily: 'Georgia',
                     fontSize: context.sp(11),
                     fontWeight: FontWeight.w600,
                     color: Colors.white,

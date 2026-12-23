@@ -7,16 +7,19 @@ import '../../../core/util/screen_size.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/buttons/app_primary_button.dart';
 import '../../../core/widgets/text/text_field/AppTextFiled.dart';
+import '../../onboarding/widgets/step_header.dart';
 import '../controllers/auth_controller.dart';
+import '../widgets/auth_error.dart';
 import '../widgets/auth_scaffold.dart';
 
-/// Stateless Sign Up ("Create Your Legacy") screen driven by [AuthController].
+/// Last sign-up step: the account itself, driven by [AuthController].
 class SignUpView extends GetView<AuthController> {
   const SignUpView({super.key});
 
   @override
   Widget build(BuildContext context) {
     return AuthScaffold(
+      step: StepHeader.total,
       title: AuthStrings.get('sign_up_title'),
       subtitle: AuthStrings.get('sign_up_subtitle'),
       child: Column(
@@ -28,6 +31,7 @@ class SignUpView extends GetView<AuthController> {
             controller: controller.fullNameController,
             prefixIcon: Icons.person_outline_rounded,
             textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.next,
           ),
           SizedBox(height: context.h(16)),
           AppTextField(
@@ -36,6 +40,7 @@ class SignUpView extends GetView<AuthController> {
             controller: controller.signUpEmailController,
             prefixIcon: Icons.mail_outline_rounded,
             keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.next,
           ),
           SizedBox(height: context.h(16)),
           Obx(
@@ -46,6 +51,7 @@ class SignUpView extends GetView<AuthController> {
               prefixIcon: Icons.lock_outline_rounded,
               obscureText: controller.obscureSignUpPassword.value,
               onToggleObscure: controller.toggleSignUpPasswordVisibility,
+              textInputAction: TextInputAction.next,
             ),
           ),
           SizedBox(height: context.h(16)),
@@ -57,23 +63,26 @@ class SignUpView extends GetView<AuthController> {
               prefixIcon: Icons.lock_outline_rounded,
               obscureText: controller.obscureSignUpConfirmPassword.value,
               onToggleObscure: controller.toggleSignUpConfirmPasswordVisibility,
+              textInputAction: TextInputAction.done,
+              onSubmitted: controller.createAccount,
             ),
           ),
           SizedBox(height: context.h(14)),
           Text(
             AuthStrings.get('sign_up_terms'),
             style: TextStyle(
-              fontFamily: 'Georgia',
-              fontSize: context.sp(12),
-              fontStyle: FontStyle.italic,
+              fontSize: context.sp(14),
               color: AppColors.textSecondary,
               height: 1.4,
             ),
           ),
-          SizedBox(height: context.h(16)),
-          AppPrimaryButton(
-            label: AuthStrings.get('sign_up_create_account'),
-            onPressed: controller.createAccount,
+          const AuthError(AuthForm.signUp),
+          Obx(
+            () => AppPrimaryButton(
+              label: AuthStrings.get('sign_up_create_account'),
+              isLoading: controller.isSubmitting.value,
+              onPressed: controller.createAccount,
+            ),
           ),
           SizedBox(height: context.h(18)),
           Wrap(
@@ -82,8 +91,7 @@ class SignUpView extends GetView<AuthController> {
               Text(
                 AuthStrings.get('sign_up_have_account'),
                 style: TextStyle(
-                  fontFamily: 'Georgia',
-                  fontSize: context.sp(13.5),
+                  fontSize: context.sp(15.5),
                   color: AppColors.textSecondary,
                 ),
               ),
@@ -92,8 +100,7 @@ class SignUpView extends GetView<AuthController> {
                 child: Text(
                   AuthStrings.get('sign_up_sign_in'),
                   style: TextStyle(
-                    fontFamily: 'Georgia',
-                    fontSize: context.sp(13.5),
+                    fontSize: context.sp(15.5),
                     fontWeight: FontWeight.w600,
                     color: AppColors.primary,
                   ),

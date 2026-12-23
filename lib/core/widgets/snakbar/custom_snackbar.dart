@@ -2,14 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:get/get_core/src/get_main.dart';
 import 'package:get/get_navigation/src/extension_navigation.dart';
 
+import '../../constants/app_colors.dart';
+
+/// The app's one style for messages: a dark bar above the bottom bar, where
+/// only the small icon tells a success from a problem.
 class CustomSnackBar {
   CustomSnackBar._();
 
   static void _show(
     String message, {
-    required Color color,
-    IconData? icon,
-    Duration duration = const Duration(seconds: 3),
+    required Color iconColor,
+    required IconData icon,
+    required Duration duration,
     SnackBarAction? action,
   }) {
     final ctx = Get.context;
@@ -20,23 +24,22 @@ class CustomSnackBar {
     final snack = SnackBar(
       content: Row(
         children: [
-          if (icon != null) ...[
-            Icon(icon, color: Colors.white),
-            const SizedBox(width: 12),
-          ],
+          Icon(icon, color: iconColor, size: 22),
+          const SizedBox(width: 12),
           Expanded(child: Text(message)),
         ],
       ),
-      backgroundColor: color,
+      backgroundColor: AppColors.toast,
       duration: duration,
       behavior: SnackBarBehavior.floating,
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       action: action,
     );
 
-    ScaffoldMessenger.of(ctx).hideCurrentSnackBar();
-    ScaffoldMessenger.of(ctx).showSnackBar(snack);
+    ScaffoldMessenger.of(ctx)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(snack);
   }
 
   static void success(
@@ -45,8 +48,8 @@ class CustomSnackBar {
     SnackBarAction? action,
   }) => _show(
     message,
-    color: Colors.green.shade600,
-    icon: Icons.check_circle,
+    iconColor: AppColors.toastSuccess,
+    icon: Icons.check_circle_rounded,
     duration: duration ?? const Duration(seconds: 3),
     action: action,
   );
@@ -57,8 +60,8 @@ class CustomSnackBar {
     SnackBarAction? action,
   }) => _show(
     message,
-    color: Colors.red.shade700,
-    icon: Icons.error,
+    iconColor: AppColors.toastError,
+    icon: Icons.error_rounded,
     duration: duration ?? const Duration(seconds: 4),
     action: action,
   );
@@ -69,8 +72,8 @@ class CustomSnackBar {
     SnackBarAction? action,
   }) => _show(
     message,
-    color: Colors.amber.shade800,
-    icon: Icons.warning,
+    iconColor: AppColors.toastInfo,
+    icon: Icons.info_rounded,
     duration: duration ?? const Duration(seconds: 3),
     action: action,
   );
@@ -81,8 +84,8 @@ class CustomSnackBar {
     SnackBarAction? action,
   }) => _show(
     message,
-    color: Colors.blue.shade700,
-    icon: Icons.info_outline,
+    iconColor: AppColors.toastInfo,
+    icon: Icons.info_rounded,
     duration: duration ?? const Duration(seconds: 3),
     action: action,
   );

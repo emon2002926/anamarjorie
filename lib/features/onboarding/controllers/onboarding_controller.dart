@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/constants/language_controller.dart';
 import '../../../core/services/api/services/api_services.dart';
 import '../../../routes/app_routes.dart';
 import '../data/onboarding_api.dart';
@@ -36,7 +37,14 @@ class OnboardingController extends GetxController {
   void onInit() {
     super.onInit();
     loadRegions();
+    // Region names come in the app's language.
+    _languageWorker = ever<String>(
+      Get.find<LanguageController>().code,
+      (_) => loadRegions(),
+    );
   }
+
+  Worker? _languageWorker;
 
   Future<void> loadRegions() async {
     isLoadingRegions.value = true;
@@ -129,6 +137,7 @@ class OnboardingController extends GetxController {
 
   @override
   void onClose() {
+    _languageWorker?.dispose();
     pageController.dispose();
     for (final controller in childNameControllers) {
       controller.dispose();

@@ -44,7 +44,7 @@ class _DelayedApi extends MemoriesApi {
 }
 
 void main() {
-  testWidgets('leaving during a save and upload preserves the next editor', (
+  testWidgets('leaving during a save and upload preserves the next page', (
     tester,
   ) async {
     final api = _DelayedApi(Get.put(ApiServices(baseUrl: 'http://test.local')));
@@ -65,12 +65,11 @@ void main() {
     controller.openMemoryDetail(date: firstDay);
     await tester.pumpAndSettle();
     controller.noteController.text = 'first';
-    final route = ModalRoute.of(tester.element(find.text('Editor')))!;
-    final save = controller.saveMemory(route);
+    final save = controller.saveNow();
     final upload = controller.pickPhoto();
     await tester.pump();
     expect(controller.isUploading.value, isTrue);
-    controller.skip();
+    Get.back();
     await tester.pumpAndSettle();
     controller.openMemoryDetail(date: DateTime(2026, 11, 2));
     await tester.pumpAndSettle();
@@ -78,7 +77,8 @@ void main() {
     final result = EntryModel(
       id: 1,
       date: firstDay,
-      media: [const MediaModel(id: 1, kind: 'photo', url: 'first-day-photo')],
+      note: 'first',
+      media: const [MediaModel(id: 1, kind: 'photo', url: 'first-day-photo')],
     );
     api.uploaded.complete(result);
     api.saved.complete(result);
@@ -87,5 +87,7 @@ void main() {
     expect(find.text('Editor'), findsOneWidget);
     expect(controller.noteController.text, 'new draft');
     expect(controller.media, isEmpty);
+    // No timer may outlive the test.
+    await tester.pump(MemoriesController.autosaveDelay);
   });
 }

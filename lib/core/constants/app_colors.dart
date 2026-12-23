@@ -3,17 +3,35 @@ import 'package:flutter/material.dart';
 abstract final class AppColors {
   // ── App brand (Diario de Mama) — set these per project ──────────────────
   static const Color background = Color(0xFFFAF5EE);
+
+  /// Cards, bars, sheets and dialogs.
+  static const Color paper = Color(0xFFFFFDF9);
   static const Color textPrimary = Color(0xFF2C221E);
   static const Color textSecondary = Color(0xFF6B5E56);
-  static const Color textHint = Color(0xFF8C7F76);
-  static const Color primary = Color(0xFFA37E63);
+  static const Color textHint = Color(0xFF7B6E65);
+
+  /// Links, buttons and the open tab: dark enough to read on [background].
+  static const Color primary = Color(0xFF7A5A43);
+
+  /// Decoration only: too light for text.
   static const Color primaryLight = Color(0xFFB5937A);
-  static const Color primaryDark = Color(0xFF9E785D);
-  static const Color primaryShadow = Color(0xFF8B684E);
+  static const Color primaryDark = Color(0xFF634632);
+  static const Color primaryShadow = Color(0xFF704A32);
   static const Color border = Color(0xFFE0D6CC);
   static const Color cardBorder = Color(0xFFE8DFD5);
   static const Color iconSurface = Color(0xFFF7F3EE);
+
+  /// Soft fills behind icons, small labels and days with a memory.
+  static const Color tint = Color(0xFFF1E8DD);
+  static const Color tintStrong = Color(0xFFE9DCCD);
+  static const Color heart = Color(0xFFBB5159);
   static const Color error = Color(0xFFB3261E);
+
+  /// Messages at the bottom of the screen, and the tint of their icon.
+  static const Color toast = Color(0xFF3A2D27);
+  static const Color toastSuccess = Color(0xFFA9CBA0);
+  static const Color toastInfo = Color(0xFFEBC07E);
+  static const Color toastError = Color(0xFFF0A59B);
 
   // ── Text field (AppTextField defaults) ──────────────────────────────────
   static const Color inputFill = Color(0xFFFFFFFF);

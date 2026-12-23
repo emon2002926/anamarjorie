@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../constants/app_colors.dart';
+import '../constants/app_fonts.dart';
 import '../constants/language_controller.dart';
 import '../constants/strings/common_strings.dart';
 import '../util/screen_size.dart';
@@ -10,11 +11,34 @@ import '../util/screen_size.dart';
 Future<void> showLanguageSelector() {
   return Get.bottomSheet(
     const _LanguageSheet(),
-    backgroundColor: Colors.white,
+    backgroundColor: AppColors.paper,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
   );
+}
+
+/// Shows the current language; tapping it opens [showLanguageSelector]. For
+/// screens before sign-in, where there is no settings page yet.
+class LanguageButton extends StatelessWidget {
+  const LanguageButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(
+      () => TextButton.icon(
+        onPressed: showLanguageSelector,
+        style: TextButton.styleFrom(foregroundColor: AppColors.primary),
+        icon: Icon(Icons.language_rounded, size: context.sp(18)),
+        label: Text(
+          CommonStrings.get(
+            Get.find<LanguageController>().isSpanish ? 'spanish' : 'english',
+          ),
+          style: TextStyle(fontSize: context.sp(14.5)),
+        ),
+      ),
+    );
+  }
 }
 
 class _LanguageSheet extends StatelessWidget {
@@ -39,9 +63,9 @@ class _LanguageSheet extends StatelessWidget {
               Text(
                 CommonStrings.get('language'),
                 style: TextStyle(
-                  fontFamily: 'Georgia',
+                  fontFamily: AppFonts.title,
                   fontSize: context.sp(18),
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary,
                 ),
               ),

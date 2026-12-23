@@ -4,11 +4,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/constants/strings/common_strings.dart';
 import '../../../core/constants/strings/memories_strings.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_fonts.dart';
 import '../../../core/util/screen_size.dart';
-import '../../../core/widgets/snakbar/custom_snackbar.dart';
 import '../services/voice_recorder.dart';
 
 /// Longest voice memory, in seconds. Recording stops by itself at this point.
@@ -57,6 +58,10 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
   File? _file;
   bool _busy = false;
 
+  /// Why nothing was recorded. Shown inside the sheet: a message at the bottom
+  /// of the page would be hidden behind it.
+  String? _problem;
+
   bool _closing = false;
   Future<void>? _pending;
   late final VoiceRecorder _recorder = widget.recorder;
@@ -85,12 +90,15 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
   }
 
   Future<void> _start() async {
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _problem = null;
+    });
     try {
       final allowed = await _recorder.requestPermission();
       if (_closing) return;
       if (!allowed) {
-        CustomSnackBar.warning(MemoriesStrings.get('audio_mic_needed'));
+        _problem = MemoriesStrings.get('audio_mic_needed');
         return;
       }
       await _recorder.start();
@@ -102,9 +110,7 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
         if (_elapsed.inSeconds >= kMaxAudioSeconds) _recordAction();
       });
     } catch (_) {
-      if (!_closing) {
-        CustomSnackBar.error(MemoriesStrings.get('audio_start_failed'));
-      }
+      _problem = MemoriesStrings.get('audio_start_failed');
     } finally {
       if (!_closing) setState(() => _busy = false);
     }
@@ -123,17 +129,14 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
       }
       if (file == null || _elapsed.inSeconds < 1) {
         _discard(file);
-        CustomSnackBar.warning(MemoriesStrings.get('audio_too_short'));
-        if (mounted) setState(() => _phase = _Phase.idle);
+        _problem = MemoriesStrings.get('audio_too_short');
         return;
       }
       _file = file;
       if (mounted) setState(() => _phase = _Phase.recorded);
     } catch (_) {
-      if (!_closing) {
-        CustomSnackBar.error(MemoriesStrings.get('audio_save_failed'));
-        setState(() => _phase = _Phase.idle);
-      }
+      _problem = MemoriesStrings.get('audio_save_failed');
+      _phase = _Phase.idle;
     } finally {
       if (!_closing) setState(() => _busy = false);
     }
@@ -177,7 +180,7 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
           context.h(24) + MediaQuery.of(context).padding.bottom,
         ),
         decoration: BoxDecoration(
-          color: AppColors.background,
+          color: AppColors.paper,
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(context.w(24)),
           ),
@@ -203,26 +206,42 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
                 _Phase.recorded => MemoriesStrings.get('audio_title_recorded'),
               },
               style: TextStyle(
-                fontFamily: 'Georgia',
-                fontSize: context.sp(18),
-                fontWeight: FontWeight.w600,
+                fontFamily: AppFonts.title,
+                fontSize: context.sp(20),
+                fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary,
               ),
             ),
             SizedBox(height: context.h(6)),
-            Text(
-              _phase == _Phase.idle
-                  ? MemoriesStrings.get('audio_up_to', {
-                      'minutes': '${kMaxAudioSeconds ~/ 60}',
-                    })
-                  : formatAudioDuration(_elapsed),
-              key: const Key('audio_timer'),
-              style: TextStyle(
-                fontFamily: 'Georgia',
-                fontSize: context.sp(_phase == _Phase.idle ? 13 : 28),
-                color: recording ? AppColors.primary : AppColors.textSecondary,
+            if (_problem case final problem? when _phase == _Phase.idle)
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  problem,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: context.sp(15.5),
+                    fontWeight: FontWeight.w600,
+                    height: 1.35,
+                    color: AppColors.error,
+                  ),
+                ),
+              )
+            else
+              Text(
+                _phase == _Phase.idle
+                    ? MemoriesStrings.get('audio_up_to', {
+                        'minutes': '${kMaxAudioSeconds ~/ 60}',
+                      })
+                    : formatAudioDuration(_elapsed),
+                key: const Key('audio_timer'),
+                style: TextStyle(
+                  fontSize: context.sp(_phase == _Phase.idle ? 15.5 : 30),
+                  color: recording
+                      ? AppColors.primary
+                      : AppColors.textSecondary,
+                ),
               ),
-            ),
             SizedBox(height: context.h(20)),
             if (_phase == _Phase.recorded)
               Row(
@@ -231,10 +250,6 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
                     child: OutlinedButton(
                       key: const Key('audio_retake'),
                       onPressed: _retake,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.primary,
-                        side: const BorderSide(color: AppColors.primary),
-                      ),
                       child: Text(MemoriesStrings.get('audio_retake')),
                     ),
                   ),
@@ -242,9 +257,6 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
                   Expanded(
                     child: FilledButton(
                       key: const Key('audio_use'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                      ),
                       onPressed: _use,
                       child: Text(MemoriesStrings.get('audio_add')),
                     ),
@@ -274,11 +286,8 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
               key: const Key('audio_cancel'),
               onPressed: _cancel,
               child: Text(
-                MemoriesStrings.get('cancel'),
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: context.sp(14),
-                ),
+                CommonStrings.get('cancel'),
+                style: const TextStyle(color: AppColors.textSecondary),
               ),
             ),
           ],

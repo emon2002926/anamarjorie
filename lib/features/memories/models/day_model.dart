@@ -1,4 +1,3 @@
-import '../../../core/constants/strings/memories_strings.dart';
 import '../../../core/util/app_date.dart';
 
 class MediaModel {
@@ -37,6 +36,7 @@ class EntryModel {
     this.coverUrl = '',
     this.previewUrl,
     this.backgroundUrl = '',
+    this.backgroundPreviewUrl,
     this.media = const [],
     this.isFavorite = false,
   });
@@ -56,6 +56,7 @@ class EntryModel {
         json['background_display_url'] as String? ??
         json['background_url'] as String? ??
         '',
+    backgroundPreviewUrl: json['background_thumbnail_url'] as String?,
     media:
         (json['media'] as List?)
             ?.whereType<Map<String, dynamic>>()
@@ -75,23 +76,31 @@ class EntryModel {
 
   /// The day's diary background (region photo or the user's own).
   final String backgroundUrl;
+  final String? backgroundPreviewUrl;
   final List<MediaModel> media;
 
   /// True when the user hearted this day (shown in the Favorite tab).
   final bool isFavorite;
 
-  EntryModel copyWith({bool? isFavorite}) => EntryModel(
+  /// Nothing written and nothing attached: the server keeps no such memory.
+  bool get isEmpty => note.trim().isEmpty && media.isEmpty;
+
+  EntryModel copyWith({String? note, bool? isFavorite}) => EntryModel(
     id: id,
     date: date,
-    note: note,
+    note: note ?? this.note,
     coverUrl: coverUrl,
     previewUrl: previewUrl,
     backgroundUrl: backgroundUrl,
+    backgroundPreviewUrl: backgroundPreviewUrl,
     media: media,
     isFavorite: isFavorite ?? this.isFavorite,
   );
 
-  String get formattedDate => MemoriesStrings.longDate(date);
+  String get formattedDate => AppDate.long(date);
+
+  /// Small copy of the day's background, for the Memories page.
+  String get backgroundThumbnailUrl => backgroundPreviewUrl ?? backgroundUrl;
 
   /// Photo if there is one, otherwise the diary background.
   String get thumbnailUrl =>
@@ -108,9 +117,10 @@ class DayModel {
     this.previewUrl,
     this.isFavorite = false,
     this.entry,
+    this.isCopy = false,
   });
 
-  factory DayModel.fromJson(Map<String, dynamic> json) {
+  factory DayModel.fromJson(Map<String, dynamic> json, {bool isCopy = false}) {
     final entry = json['entry'];
     return DayModel(
       date: AppDate.parse(json['date']) ?? AppDate.today(),
@@ -126,6 +136,7 @@ class DayModel {
       previewUrl: json['background_thumbnail_url'] as String?,
       isFavorite: json['is_favorite'] as bool? ?? false,
       entry: entry is Map<String, dynamic> ? EntryModel.fromJson(entry) : null,
+      isCopy: isCopy,
     );
   }
 
@@ -139,5 +150,8 @@ class DayModel {
   final bool isFavorite;
   final EntryModel? entry;
 
-  String get formattedDate => MemoriesStrings.longDate(date);
+  /// Kept on this phone earlier: the server may have something newer.
+  final bool isCopy;
+
+  String get formattedDate => AppDate.long(date);
 }

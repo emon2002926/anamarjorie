@@ -3,13 +3,13 @@ import 'package:get/get.dart';
 
 import '../../../core/constants/strings/auth_strings.dart';
 
-import '../../../core/util/screen_size.dart';
 import '../../../core/widgets/buttons/app_primary_button.dart';
 import '../../../core/widgets/text/text_field/AppTextFiled.dart';
 import '../controllers/auth_controller.dart';
+import '../widgets/auth_error.dart';
 import '../widgets/auth_scaffold.dart';
 
-/// Stateless Forget Password screen driven by [AuthController].
+/// Stateless Forgot Password screen driven by [AuthController].
 class ForgotPasswordView extends GetView<AuthController> {
   const ForgotPasswordView({super.key});
 
@@ -27,11 +27,16 @@ class ForgotPasswordView extends GetView<AuthController> {
             controller: controller.forgotEmailController,
             prefixIcon: Icons.mail_outline_rounded,
             keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.done,
+            onSubmitted: controller.sendOtp,
           ),
-          SizedBox(height: context.h(26)),
-          AppPrimaryButton(
-            label: AuthStrings.get('forgot_send_otp'),
-            onPressed: controller.sendOtp,
+          const AuthError(AuthForm.forgot),
+          Obx(
+            () => AppPrimaryButton(
+              label: AuthStrings.get('forgot_send_otp'),
+              isLoading: controller.isSubmitting.value,
+              onPressed: controller.sendOtp,
+            ),
           ),
         ],
       ),

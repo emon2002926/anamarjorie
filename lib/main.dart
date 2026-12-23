@@ -6,8 +6,8 @@ import 'package:visibility_detector/visibility_detector.dart';
 import 'package:get_storage/get_storage.dart';
 
 import 'core/bindings/app_bindings.dart';
-import 'core/constants/app_colors.dart';
 import 'core/constants/language_controller.dart';
+import 'core/services/api/services/api_cache.dart';
 import 'core/services/api/services/api_services.dart';
 import 'core/themes/themes.dart';
 import 'core/util/app_navigation.dart';
@@ -24,7 +24,10 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   VisibilityDetectorController.instance.updateInterval = Duration.zero;
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  // The page runs behind the phone's own bars, as Android 15 always does.
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   await GetStorage.init();
+  await ApiCache.init();
   Get.put(
     ApiServices(
       baseUrl: baseUrl,
@@ -56,9 +59,10 @@ class MyApp extends StatelessWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       debugShowCheckedModeBanner: false,
-      theme: appTheme.copyWith(
-        scaffoldBackgroundColor: AppColors.background,
-        colorScheme: ColorScheme.fromSeed(seedColor: AppColors.primary),
+      theme: appTheme,
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: appSystemBars,
+        child: child!,
       ),
       navigatorKey: AppNavigation.navigatorKey,
       defaultTransition: Transition.cupertino,

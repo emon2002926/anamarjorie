@@ -14,7 +14,7 @@ class FaqsView extends GetView<MoreController> {
 
   @override
   Widget build(BuildContext context) {
-    final radius = context.w(12);
+    final radius = context.w(16);
     return MoreSubpageScaffold(
       title: MoreStrings.get('faqs_title'),
       body: Obx(() {
@@ -31,8 +31,7 @@ class FaqsView extends GetView<MoreController> {
             child: Text(
               MoreStrings.get('faqs_empty'),
               style: TextStyle(
-                fontFamily: 'Georgia',
-                fontSize: context.sp(14),
+                fontSize: context.sp(16),
                 color: AppColors.textSecondary,
               ),
             ),
@@ -55,7 +54,7 @@ class FaqsView extends GetView<MoreController> {
               return Obx(() {
                 final expanded = item.isExpanded.value;
                 return Material(
-                  color: Colors.white,
+                  color: AppColors.paper,
                   borderRadius: BorderRadius.circular(radius),
                   child: InkWell(
                     onTap: () => controller.toggleFaq(index),
@@ -78,8 +77,8 @@ class FaqsView extends GetView<MoreController> {
                                 child: Text(
                                   item.question,
                                   style: TextStyle(
-                                    fontFamily: 'Georgia',
-                                    fontSize: context.sp(14.5),
+                                    fontSize: context.sp(16),
+                                    fontWeight: FontWeight.w700,
                                     color: AppColors.textPrimary,
                                   ),
                                 ),
@@ -96,8 +95,7 @@ class FaqsView extends GetView<MoreController> {
                             Text(
                               item.answer,
                               style: TextStyle(
-                                fontFamily: 'Georgia',
-                                fontSize: context.sp(13),
+                                fontSize: context.sp(15.5),
                                 color: AppColors.textSecondary,
                                 height: 1.45,
                               ),

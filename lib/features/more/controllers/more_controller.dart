@@ -1,19 +1,26 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/language_controller.dart';
 import '../../../core/services/api/services/api_services.dart';
 import '../../../core/util/storage_service.dart';
+import '../../../core/widgets/dialogs/app_dialog.dart';
 import '../../../core/widgets/snakbar/custom_snackbar.dart';
 import '../../../routes/app_routes.dart';
 import '../../auth/models/plan_model.dart';
 import '../../auth/models/user_model.dart';
 import '../../onboarding/data/onboarding_api.dart';
+import '../../favorite/controllers/favorite_controller.dart';
+import '../../home/controllers/home_controller.dart';
+import '../../memories/controllers/memories_controller.dart';
+import '../../memories/data/note_drafts.dart';
 import '../../onboarding/models/region_model.dart';
 import '../data/more_api.dart';
+import '../widgets/delete_account_dialog.dart';
 import '../../../core/constants/strings/more_strings.dart';
 import '../../../core/constants/strings/common_strings.dart';
 
@@ -42,10 +49,7 @@ class MoreController extends GetxController {
   final RxString userName = ''.obs;
   final RxString userEmail = ''.obs;
   final RxString avatarUrl = ''.obs;
-  final RxString currentPlanId = 'Free'.obs;
-  final RxString currentPlanName = 'Free'.obs;
-  final RxString currentPlanPrice = 'Free'.obs;
-  final RxString selectedImageName = ''.obs;
+  PlanModel get currentPlan => user.value?.plan ?? PlanModel.free;
   final RxBool isSaving = false.obs;
   final RxBool isUploadingAvatar = false.obs;
 
@@ -87,7 +91,16 @@ class MoreController extends GetxController {
   void onInit() {
     super.onInit();
     loadProfile();
+    // Region names and questions come from the server in the app's language.
+    _languageWorker = ever<String>(Get.find<LanguageController>().code, (_) {
+      continents.clear();
+      faqs.clear();
+      pages.clear();
+      loadProfile();
+    });
   }
+
+  Worker? _languageWorker;
 
   // ── Profile ─────────────────────────────────────────────────────────────
 
@@ -96,27 +109,32 @@ class MoreController extends GetxController {
   Future<void> loadProfile() async {
     profileLoadFailed.value = false;
     try {
-      _applyUser(await _api.fetchMe(), resetChildren: true);
+      _applyUser(await _api.fetchMe());
     } catch (_) {
       profileLoadFailed.value = true;
     }
   }
 
-  void _applyUser(UserModel me, {bool resetChildren = false}) {
+  /// Shows [me] everywhere. Fields the user is editing keep what was typed: a
+  /// new photo or a refresh must not undo it.
+  void _applyUser(UserModel me) {
+    final before = user.value;
     user.value = me;
     userName.value = me.displayName;
     userEmail.value = me.email;
     avatarUrl.value = me.avatarUrl;
     notificationsEnabled.value = me.notificationsEnabled;
     selectedContinent.value = me.regionName;
-    currentPlanId.value = me.plan.id;
-    currentPlanName.value = me.plan.name;
-    currentPlanPrice.value = me.plan.priceLabel;
-    profileNameController.text = me.fullName;
-    profileAddressController.text = me.address;
-    if (resetChildren) {
+    _refill(profileNameController, before?.fullName, me.fullName);
+    _refill(profileAddressController, before?.address, me.address);
+    final known = before?.children.map((c) => c.name).toList() ?? const [];
+    if (listEquals(_typedChildNames, known)) {
       _setChildFields(me.children.map((c) => c.name).toList());
     }
+  }
+
+  void _refill(TextEditingController field, String? before, String now) {
+    if (field.text.trim() == (before ?? '').trim()) field.text = now;
   }
 
   /// Called when the Profile screen opens so it shows the saved values.
@@ -125,7 +143,6 @@ class MoreController extends GetxController {
     if (me == null) return;
     profileNameController.text = me.fullName;
     profileAddressController.text = me.address;
-    selectedImageName.value = '';
   }
 
   Future<void> saveProfile() async {
@@ -160,14 +177,11 @@ class MoreController extends GetxController {
       imageQuality: 85,
     );
     if (file == null) return;
-    selectedImageName.value = file.name;
     isUploadingAvatar.value = true;
     try {
       _applyUser(await _api.uploadAvatar(File(file.path)));
-      selectedImageName.value = file.name;
       CustomSnackBar.success(MoreStrings.get('profile_photo_updated'));
     } catch (_) {
-      selectedImageName.value = '';
     } finally {
       isUploadingAvatar.value = false;
     }
@@ -207,13 +221,27 @@ class MoreController extends GetxController {
     isSaving.value = true;
     try {
       _applyUser(await _api.updateProfile(regionId: region.id));
+      _reloadBackgrounds();
       Get.back();
       CustomSnackBar.success(
-        MoreStrings.get('region_updated', {'region': region.name}),
+        MoreStrings.get('region_updated', {'region': region.displayName}),
       );
     } catch (_) {
     } finally {
       isSaving.value = false;
+    }
+  }
+
+  /// Every day's background, past memories included, follows the region.
+  void _reloadBackgrounds() {
+    if (Get.isRegistered<HomeController>()) {
+      Get.find<HomeController>().loadHome();
+    }
+    if (Get.isRegistered<MemoriesController>()) {
+      Get.find<MemoriesController>().loadMonth();
+    }
+    if (Get.isRegistered<FavoriteController>()) {
+      Get.find<FavoriteController>().loadFavorites();
     }
   }
 
@@ -228,6 +256,18 @@ class MoreController extends GetxController {
     );
   }
 
+  /// Called when the Children page opens so it shows the saved names, not ones
+  /// typed earlier and never saved.
+  void prepareChildrenForm() {
+    final me = user.value;
+    if (me != null) _setChildFields(me.children.map((c) => c.name).toList());
+  }
+
+  List<String> get _typedChildNames => childControllers
+      .map((c) => c.text.trim())
+      .where((name) => name.isNotEmpty)
+      .toList();
+
   void addChildField() {
     childControllers.add(TextEditingController());
   }
@@ -240,13 +280,11 @@ class MoreController extends GetxController {
 
   Future<void> saveChildren() async {
     if (isSaving.value) return;
-    final names = childControllers
-        .map((c) => c.text.trim())
-        .where((n) => n.isNotEmpty)
-        .toList();
+    final names = _typedChildNames;
     isSaving.value = true;
     try {
-      await _api.saveChildren(names);
+      final children = await _api.saveChildren(names);
+      user.value = user.value?.copyWith(children: children);
       Get.back();
       CustomSnackBar.success(MoreStrings.get('children_saved'));
     } catch (_) {
@@ -257,26 +295,48 @@ class MoreController extends GetxController {
 
   // ── Password & account ──────────────────────────────────────────────────
 
+  /// Called when the Change Password page opens: nothing typed earlier may
+  /// still be there.
+  void preparePasswordForm() {
+    for (final field in [
+      oldPasswordController,
+      newPasswordController,
+      confirmPasswordController,
+    ]) {
+      field.clear();
+    }
+    for (final hidden in [
+      obscureOldPassword,
+      obscureNewPassword,
+      obscureConfirmPassword,
+    ]) {
+      hidden.value = true;
+    }
+  }
+
   Future<void> saveChangedPassword() async {
     if (isSaving.value) return;
     if (oldPasswordController.text.isEmpty) {
       CustomSnackBar.warning(MoreStrings.get('password_enter_current'));
       return;
     }
-    if (newPasswordController.text.length < 6 ||
+    if (newPasswordController.text.length < 8 ||
         newPasswordController.text != confirmPasswordController.text) {
       CustomSnackBar.warning(MoreStrings.get('password_mismatch'));
       return;
     }
     isSaving.value = true;
     try {
-      await _api.changePassword(
+      final session = await _api.changePassword(
         oldPassword: oldPasswordController.text,
         newPassword: newPasswordController.text,
       );
-      oldPasswordController.clear();
-      newPasswordController.clear();
-      confirmPasswordController.clear();
+      // The server signs out every device; this keeps this one signed in.
+      if (session != null) {
+        await StorageService.saveToken(session.access);
+        await StorageService.saveRefreshToken(session.refresh);
+      }
+      preparePasswordForm();
       Get.back();
       CustomSnackBar.success(MoreStrings.get('password_changed'));
     } catch (_) {
@@ -285,75 +345,27 @@ class MoreController extends GetxController {
     }
   }
 
-  void confirmDeleteAccount() {
-    final passwordController = TextEditingController();
-    final obscure = true.obs;
-    final deleting = false.obs;
-    Get.defaultDialog(
-      title: MoreStrings.get('delete_title'),
-      titleStyle: const TextStyle(
-        fontFamily: 'Georgia',
-        fontWeight: FontWeight.w600,
-        color: AppColors.textPrimary,
-      ),
-      content: Obx(
-        () => Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              MoreStrings.get('delete_message'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontFamily: 'Georgia',
-                fontSize: 13.5,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: passwordController,
-              obscureText: obscure.value,
-              decoration: InputDecoration(
-                hintText: MoreStrings.get('delete_password_hint'),
-                suffixIcon: IconButton(
-                  icon: Icon(
-                    obscure.value ? Icons.visibility_off : Icons.visibility,
-                  ),
-                  onPressed: () => obscure.toggle(),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-      textConfirm: CommonStrings.get('delete'),
-      textCancel: CommonStrings.get('cancel'),
-      confirmTextColor: Colors.white,
-      buttonColor: AppColors.error,
-      cancelTextColor: AppColors.textPrimary,
-      onConfirm: () async {
-        final password = passwordController.text;
-        if (password.isEmpty) {
-          CustomSnackBar.warning(MoreStrings.get('delete_enter_password'));
-          return;
-        }
-        if (deleting.value) return;
-        deleting.value = true;
-        try {
-          await _api.deleteAccount(password);
-          Get.back();
-          await _signOut();
-          CustomSnackBar.info(MoreStrings.get('delete_done'));
-        } catch (_) {
-          // Wrong password or network error: keep the dialog open to retry.
-        } finally {
-          deleting.value = false;
-        }
-      },
-    ).whenComplete(passwordController.dispose);
+  Future<void> confirmDeleteAccount() async {
+    final deleted = await Get.dialog<bool>(
+      DeleteAccountDialog(onDelete: _api.deleteAccount),
+    );
+    if (deleted != true) return;
+    NoteDrafts.clear();
+    await _signOut();
+    CustomSnackBar.success(MoreStrings.get('delete_done'));
   }
 
-  Future<void> logOut() => _signOut();
+  Future<void> logOut() async {
+    // Notes that could not be sent yet wait for this account on this phone.
+    final unsent = NoteDrafts.all().isNotEmpty;
+    final confirmed = await AppDialog.confirm(
+      title: MoreStrings.get('log_out_title'),
+      message: MoreStrings.get(unsent ? 'log_out_unsent' : 'log_out_body'),
+      confirmLabel: MoreStrings.get('more_log_out'),
+      cancelLabel: CommonStrings.get('cancel'),
+    );
+    if (confirmed) await _signOut();
+  }
 
   Future<void> _signOut() async {
     await StorageService.logout();
@@ -391,7 +403,18 @@ class MoreController extends GetxController {
     }
   }
 
+  /// "Mia, Leo" for the Profile page; '' when no child was added.
+  String get childNames =>
+      (user.value?.children ?? const []).map((c) => c.name).join(', ');
+
   // ── Plans ───────────────────────────────────────────────────────────────
+
+  /// "Free plan" / "Plan gratis"
+  String get planLabel => MoreStrings.get('more_plan', {
+    'plan': Get.find<LanguageController>().isSpanish
+        ? currentPlan.localizedName.toLowerCase()
+        : currentPlan.localizedName,
+  });
 
   String get currentPlanSubtitle {
     final plan = user.value?.plan;
@@ -424,6 +447,7 @@ class MoreController extends GetxController {
 
   @override
   void onClose() {
+    _languageWorker?.dispose();
     profileNameController.dispose();
     profileAddressController.dispose();
     for (final c in childControllers) {

@@ -16,7 +16,7 @@ class _Controller extends MemoriesController {
 }
 
 void main() {
-  testWidgets('detail background follows the first photo of the day', (
+  testWidgets('adding photos never changes the page background', (
     tester,
   ) async {
     VisibilityDetectorController.instance.updateInterval = Duration.zero;
@@ -30,26 +30,21 @@ void main() {
         tester.widget<AppNetworkImage>(find.byType(AppNetworkImage).first).url!;
 
     await tester.pumpWidget(const GetMaterialApp(home: MemoryDetailView()));
-    expect(background(), '');
-    expect(find.text('NOTE'), findsNothing);
-
-    controller.noteFocusNode.requestFocus();
+    controller.backgroundUrl.value = 'http://test.local/admin.png';
     await tester.pump();
+    expect(background(), 'http://test.local/admin.png');
+
     controller.media.assignAll(const [
-      MediaModel(id: 1, kind: 'audio', url: 'http://test.local/a.m4a'),
       MediaModel(id: 2, kind: 'photo', url: 'http://test.local/p.png'),
     ]);
-    controller.media.removeAt(0);
     await tester.pump();
-    expect(background(), 'http://test.local/p.png');
-    expect(find.text('NOTE'), findsOneWidget);
-    expect(controller.noteFocusNode.hasFocus, isTrue);
+    expect(background(), 'http://test.local/admin.png');
+    expect(find.text('Photos'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     controller.media.clear();
     await tester.pump();
-    expect(background(), '');
-    expect(find.text('NOTE'), findsNothing);
+    expect(background(), 'http://test.local/admin.png');
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });
@@ -91,25 +86,158 @@ void main() {
     expect(moved.dy, closeTo(200, 25));
 
     // The button inside the moved card still receives touches.
-    expect(find.text('Add Image').hitTestable(), findsOneWidget);
+    expect(find.text('Add photo').hitTestable(), findsOneWidget);
 
     // It can be picked up again, and never leaves the page.
     await tester.drag(title, const Offset(900, 2000));
     await tester.pump();
-    final card = tester.getRect(find.text('Add Image'));
+    final card = tester.getRect(find.text('Add photo'));
     expect(card.right, lessThanOrEqualTo(412));
     expect(card.bottom, lessThanOrEqualTo(915));
     expect(tester.takeException(), isNull);
 
     // Reopening the day puts the card back where it was left.
     final day = controller.editingDate.value;
-    final left = controller.photoCardPosition.value;
+    final left = controller.cardPositions['photo'];
+    expect(left, isNotNull);
     controller.openMemoryDetail(date: day.add(const Duration(days: 1)));
-    expect(controller.photoCardPosition.value, isNull);
+    expect(controller.cardPositions, isEmpty);
     controller.openMemoryDetail(date: day);
-    expect(controller.photoCardPosition.value, left);
+    expect(controller.cardPositions['photo'], left);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
+  });
+
+  for (final (kind, title) in const [('audio', 'Audio'), ('video', 'Video')]) {
+    testWidgets('$title card can be dragged and stays on the page', (
+      tester,
+    ) async {
+      VisibilityDetectorController.instance.updateInterval = Duration.zero;
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      addTearDown(Get.reset);
+      Get.put(ApiServices(baseUrl: 'http://test.local'));
+      final controller = Get.put<MemoriesController>(_Controller());
+      controller.media.assignAll([
+        for (final (id, k) in const [
+          (1, 'audio'),
+          (2, 'audio'),
+          (3, 'photo'),
+          (4, 'video'),
+          (5, 'video'),
+        ])
+          MediaModel(id: id, kind: k, url: ''),
+      ]);
+      await tester.pumpWidget(
+        GetMaterialApp(
+          home: const MemoryDetailView(),
+          getPages: [
+            GetPage(name: AppRoutes.memoryDetail, page: () => const Scaffold()),
+          ],
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      final item = find.byKey(ValueKey('${kind}_${kind == 'audio' ? 1 : 4}'));
+      final state = tester.element(item);
+      expect(tester.getSize(item).width, lessThan(412 * 0.6));
+      // Two videos share a row.
+      expect(
+        tester.getTopLeft(find.byKey(const ValueKey('video_4'))).dy,
+        tester.getTopLeft(find.byKey(const ValueKey('video_5'))).dy,
+      );
+
+      // Straight up by the item itself: moves the card, not the page.
+      final start = tester.getTopLeft(item);
+      final drag = await tester.startGesture(tester.getCenter(item));
+      for (var i = 0; i < 8; i++) {
+        await drag.moveBy(const Offset(5, -20));
+        await tester.pump();
+      }
+      await drag.up();
+      await tester.pump();
+      final moved = tester.getTopLeft(item) - start;
+      expect(moved.dx, closeTo(40, 10));
+      expect(moved.dy, closeTo(-160, 25));
+      expect(controller.cardPositions.keys, [kind]);
+      // The same player lives on, so a recording keeps playing.
+      expect(tester.element(item), same(state));
+
+      await tester.drag(item, const Offset(900, 2000));
+      await tester.pump();
+      expect(tester.getRect(item).right, lessThanOrEqualTo(412));
+
+      // The card moved last is on top.
+      await tester.drag(find.text('Photos'), const Offset(30, -60));
+      await tester.pump();
+      expect(controller.cardPositions.keys, [kind, 'photo']);
+      await tester.drag(item, const Offset(-20, -40));
+      await tester.pump();
+      expect(controller.cardPositions.keys, ['photo', kind]);
+      expect(tester.takeException(), isNull);
+
+      final day = controller.editingDate.value;
+      final left = controller.cardPositions[kind];
+      controller.openMemoryDetail(date: day.add(const Duration(days: 1)));
+      expect(controller.cardPositions, isEmpty);
+      controller.openMemoryDetail(date: day);
+      expect(controller.cardPositions[kind], left);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+  }
+
+  testWidgets('a moved card never covers the writing', (tester) async {
+    VisibilityDetectorController.instance.updateInterval = Duration.zero;
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(Get.reset);
+    Get.put(ApiServices(baseUrl: 'http://test.local'));
+    final controller = Get.put<MemoriesController>(_Controller());
+    controller.media.assignAll(const [
+      MediaModel(id: 2, kind: 'photo', url: ''),
+    ]);
+    await tester.pumpWidget(const GetMaterialApp(home: MemoryDetailView()));
+    final title = find.text('Photos');
+    final field = find.byType(TextField);
+
+    // Dragged to the first line of the empty page.
+    await tester.drag(title, const Offset(0, -600));
+    await tester.pump();
+    expect(tester.getTopLeft(title).dy, lessThan(tester.getCenter(field).dy));
+
+    // The writing reaches it: it makes room, far below the last line.
+    for (final lines in [3, 12, 40]) {
+      controller.noteController.text = List.filled(lines, 'a').join('\n');
+      await tester.pump();
+      final painter = tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((paint) => paint.painter)
+          .whereType<DiaryLinesPainter>()
+          .single;
+      final written = tester.getTopLeft(field).dy + lines * painter.pitch;
+      expect(tester.getTopLeft(title).dy, greaterThan(written - 1));
+    }
+
+    // It cannot be dropped on the writing either.
+    controller.noteController.text = List.filled(5, 'a').join('\n');
+    await tester.pump();
+    await tester.drag(title, const Offset(0, -900));
+    await tester.pump();
+    final painter = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((paint) => paint.painter)
+        .whereType<DiaryLinesPainter>()
+        .single;
+    expect(
+      tester.getTopLeft(title).dy,
+      greaterThan(tester.getTopLeft(field).dy + 5 * painter.pitch - 1),
+    );
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    // The pause after typing.
+    await tester.pump(MemoriesController.autosaveDelay);
   });
 
   testWidgets('Photos card fits the diary page with any number of photos', (
@@ -150,13 +278,15 @@ void main() {
     final focus = controller.noteFocusNode;
     expect(find.text('Done'), findsNothing);
 
-    // With and without a photo background.
+    // With and without photos.
     for (final media in [
       <MediaModel>[],
       const [MediaModel(id: 1, kind: 'photo', url: 'http://test.local/p.png')],
     ]) {
       controller.media.assignAll(media);
       Future<void> openKeyboard() async {
+        // Not a double tap together with the last one.
+        await tester.pump(const Duration(milliseconds: 500));
         await tester.tap(find.byType(TextField));
         tester.view.viewInsets = const FakeViewPadding(bottom: 320);
         await tester.pump();

@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:get/get_rx/get_rx.dart';
 import 'package:http/http.dart' as http;
+import '../../../constants/strings/common_strings.dart';
 import '../../../constants/strings/strings_base.dart';
 import '../../../util/app_log.dart';
 import '../../../util/storage_service.dart';
 import '../../../widgets/snakbar/custom_snackbar.dart';
+import 'api_cache.dart';
 
 class ApiServices {
   final String baseUrl;
@@ -18,6 +21,9 @@ class ApiServices {
   /// Called once when a request that carried a token gets HTTP 401
   /// (expired / revoked session). Typically: clear storage → sign-in screen.
   final FutureOr<void> Function()? onUnauthorized;
+
+  /// True after the server could not be reached, until it answers again.
+  final RxBool offline = false.obs;
   final _refreshes = <String, Future<String?>>{};
   String? _expiredAccess;
 
@@ -86,19 +92,54 @@ class ApiServices {
     }
   }
 
+  /// With [cache], the answer is kept on this phone and returned (marked
+  /// [ApiResponse.fromCache]) when the server cannot be reached later.
   Future<ApiResponse> get(
     String endpoints, {
     Map<String, String>? headers,
     bool silent = false,
+    bool cache = false,
   }) async {
     final url = Uri.parse('$baseUrl$endpoints');
     AppLog.request(endpoints, method: 'GET');
-    return _execute(
-      endpoints: endpoints,
-      silent: silent,
-      request: () =>
-          _httpClient.get(url, headers: {..._defaultHeader, ...?headers}),
-    );
+    final copy = _copyKey(endpoints);
+    try {
+      final response = await _execute(
+        endpoints: endpoints,
+        silent: silent,
+        request: () =>
+            _httpClient.get(url, headers: {..._defaultHeader, ...?headers}),
+      );
+      if (cache) ApiCache.write(copy, response.data);
+      return response;
+    } catch (e) {
+      final saved = cache && _isUnreachable(e) ? ApiCache.read(copy) : null;
+      if (saved == null) rethrow;
+      return ApiResponse(
+        statusCode: 200,
+        isSuccess: true,
+        data: saved,
+        fromCache: true,
+      );
+    }
+  }
+
+  /// No connection, or the server is down: the request itself was fine.
+  static bool _isUnreachable(Object e) =>
+      e is SocketException ||
+      e is http.ClientException ||
+      e is TimeoutException ||
+      (e is HttpException && e.statusCode >= 500);
+
+  /// Texts and pictures differ per language, so every language has its copy.
+  String _copyKey(String endpoints) => '${StringsBase.code} $endpoints';
+
+  /// Changes the copy [get] keeps of [endpoints], so it is never older than
+  /// what the user just saved. Nothing happens when there is no copy.
+  void updateCopy(String endpoints, Object? Function(Object data) change) {
+    final key = _copyKey(endpoints);
+    final data = ApiCache.read(key);
+    if (data != null) ApiCache.write(key, change(data));
   }
 
   Future<ApiResponse> post(
@@ -124,11 +165,13 @@ class ApiServices {
     String endpoints, {
     Map<String, String>? headers,
     dynamic body,
+    bool silent = false,
   }) async {
     final url = Uri.parse('$baseUrl$endpoints');
     AppLog.request(endpoints, method: 'DELETE', body: body);
     return _execute(
       endpoints: endpoints,
+      silent: silent,
       request: () => _httpClient.delete(
         url,
         headers: {..._defaultHeader, ...?headers},
@@ -141,11 +184,13 @@ class ApiServices {
     String endpoints, {
     Map<String, String>? headers,
     dynamic body,
+    bool silent = false,
   }) async {
     final url = Uri.parse('$baseUrl$endpoints');
     AppLog.request(endpoints, method: 'PATCH', body: body);
     return _execute(
       endpoints: endpoints,
+      silent: silent,
       request: () => _httpClient.patch(
         url,
         headers: {..._defaultHeader, ...?headers},
@@ -158,11 +203,13 @@ class ApiServices {
     String endpoints, {
     Map<String, String>? headers,
     dynamic body,
+    bool silent = false,
   }) async {
     final url = Uri.parse('$baseUrl$endpoints');
     AppLog.request(endpoints, method: 'PUT', body: body);
     return _execute(
       endpoints: endpoints,
+      silent: silent,
       request: () => _httpClient.put(
         url,
         headers: {..._defaultHeader, ...?headers},
@@ -316,6 +363,7 @@ class ApiServices {
     final refresh = StorageService.refreshToken;
     try {
       var response = await request().timeout(timeout);
+      offline.value = response.statusCode >= 500;
       if (response.statusCode == 401 &&
           access != null &&
           StorageService.refreshToken == refresh) {
@@ -346,23 +394,24 @@ class ApiServices {
         silent: silent,
       );
     } on SocketException {
+      offline.value = true;
       AppLog.error(endpoints, 'No internet connection');
       if (!silent) {
-        CustomSnackBar.error(
-          'No internet connection. Please check your network.',
-        );
+        CustomSnackBar.error(CommonStrings.get('no_internet'));
       }
       rethrow;
     } on http.ClientException catch (e) {
+      offline.value = true;
       AppLog.error(endpoints, e.message);
       if (!silent) {
-        CustomSnackBar.error('Network error. Please try again.');
+        CustomSnackBar.error(CommonStrings.get('network_error'));
       }
       rethrow;
     } on TimeoutException {
+      offline.value = true;
       AppLog.error(endpoints, 'Request timed out');
       if (!silent) {
-        CustomSnackBar.error('Request timed out. Please try again.');
+        CustomSnackBar.error(CommonStrings.get('timed_out'));
       }
       rethrow;
     }
@@ -417,8 +466,7 @@ class ApiServices {
     }
 
     // --- Error path ---
-    final String errorMessage =
-        message ?? 'Something went wrong. Please try again.';
+    final String errorMessage = message ?? CommonStrings.get('something_wrong');
     AppLog.error(endpoint, response.body, statusCode: response.statusCode);
     if (!silent) CustomSnackBar.error(errorMessage);
 
@@ -446,11 +494,15 @@ class ApiResponse {
   /// The raw payload inside the 'data' key (can be Map<String, dynamic>, List<dynamic>, or primitive).
   final dynamic data;
 
+  /// The copy kept on this phone, because the server could not be reached.
+  final bool fromCache;
+
   const ApiResponse({
     required this.statusCode,
     required this.isSuccess,
     this.message,
     this.data,
+    this.fromCache = false,
   });
 
   /// Returns [data] as Map<String, dynamic> if it is an object, or null otherwise.
