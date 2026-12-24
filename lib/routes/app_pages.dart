@@ -48,6 +48,10 @@ abstract final class AppPages {
     GetPage(
       name: AppRoutes.dailyInspiration,
       page: () => const DailyInspirationView(),
+      transition: Transition.fadeIn,
+      transitionDuration: const Duration(milliseconds: 500),
+      // Home stays where it is under the page that fades in.
+      showCupertinoParallax: false,
     ),
     GetPage(name: AppRoutes.memories, page: () => const MemoriesView()),
     GetPage(name: AppRoutes.memoryDetail, page: () => const MemoryDetailView()),

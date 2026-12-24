@@ -13,7 +13,9 @@ import 'package:anamarjorie/core/bindings/app_bindings.dart';
 import 'package:anamarjorie/core/services/api/services/api_services.dart';
 import 'package:anamarjorie/core/util/app_date.dart';
 import 'package:anamarjorie/core/widgets/buttons/app_primary_button.dart';
+import 'package:anamarjorie/core/widgets/buttons/app_round_button.dart';
 import 'package:anamarjorie/features/auth/controllers/auth_controller.dart';
+import 'package:anamarjorie/features/daily_inspiration/views/daily_inspiration_view.dart';
 import 'package:anamarjorie/features/onboarding/controllers/onboarding_controller.dart';
 import 'package:anamarjorie/main.dart';
 import 'package:anamarjorie/routes/app_routes.dart';
@@ -146,7 +148,7 @@ void main() {
     Get.reset();
   });
 
-  testWidgets('Paid plans are not offered while they cannot be bought', (
+  testWidgets('The plans can be chosen but not bought yet', (
     WidgetTester tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(430, 932));
@@ -156,12 +158,37 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Your plan'), findsOneWidget);
-    expect(find.text('Your plan includes'), findsOneWidget);
-    expect(find.text('1 voice recording per day'), findsOneWidget);
+    expect(find.text('Subscription'), findsOneWidget);
+    // Free is the account's plan and one of the choices.
+    expect(find.text('Free'), findsNWidgets(2));
+    expect(find.text('Current plan'), findsNWidgets(2));
+    for (final plan in ['Standard', 'Premium', 'Pro']) {
+      expect(find.text(plan), findsOneWidget);
+    }
     expect(find.text('Monthly'), findsNothing);
     expect(find.text('Yearly'), findsNothing);
-    expect(find.text('Restore Purchases'), findsNothing);
+
+    expect(find.text('Continue with Premium'), findsOneWidget);
+    await tester.ensureVisible(find.text('Pro'));
+    await tester.tap(find.text('Pro'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue with Pro'));
+    await tester.pump();
+    expect(
+      find.text('Plans cannot be changed yet. You have not been charged.'),
+      findsOneWidget,
+    );
+    // Nothing was bought: the account still has its own plan.
+    expect(find.text('Free'), findsNWidgets(2));
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    // Nothing to continue with on the plan the account has already.
+    await tester.ensureVisible(find.text('Free').last);
+    await tester.tap(find.text('Free').last);
+    await tester.pumpAndSettle();
+    final button = find.widgetWithText(FilledButton, 'This is your plan');
+    expect(tester.widget<FilledButton>(button).onPressed, isNull);
   });
 
   testWidgets('Onboarding, auth, home, inspiration, favorites and more', (
@@ -279,11 +306,14 @@ void main() {
 
     // The card opens today's inspiration, which can be hearted there.
     await tester.tap(find.text('Daily Inspiration'));
-    await tester.pumpAndSettle();
-    expect(find.text('Close'), findsOneWidget);
+    // Petals fall on this page, so it never settles.
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(DailyInspirationView), findsOneWidget);
     expect(find.text('MORE INSPIRATION'), findsNothing);
-    await tester.tap(find.text('Close'));
+    await tester.tap(find.byType(AppBackButton));
     await tester.pumpAndSettle();
+    expect(find.byType(DailyInspirationView), findsNothing);
     expect(find.text('My memories'), findsOneWidget);
 
     // '+' and "Write today's page" open today's page, which saves itself.
@@ -367,8 +397,11 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    // The plan is only information until plans can be bought.
+    // The Subscription page opens from the profile.
     expect(find.text('Free plan'), findsOneWidget);
-    expect(find.text('Your plan'), findsNothing);
+    await tester.ensureVisible(find.text('Subscription'));
+    await tester.tap(find.text('Subscription'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a plan'), findsOneWidget);
   });
 }

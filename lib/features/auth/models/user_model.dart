@@ -25,6 +25,7 @@ class UserModel {
     this.regionLabel = '',
     this.notificationsEnabled = false,
     this.plan = PlanModel.free,
+    this.planTesting = false,
     this.children = const [],
   });
 
@@ -48,6 +49,7 @@ class UserModel {
           '',
       notificationsEnabled: json['notifications_enabled'] as bool? ?? false,
       plan: plan == null ? PlanModel.free : PlanModel.fromJson(plan),
+      planTesting: json['plan_testing'] as bool? ?? false,
       children:
           (json['children'] as List?)
               ?.whereType<Map<String, dynamic>>()
@@ -69,6 +71,9 @@ class UserModel {
   final String regionLabel;
   final bool notificationsEnabled;
   final PlanModel plan;
+
+  /// Test phase: the user can move to another plan without paying.
+  final bool planTesting;
   final List<ChildModel> children;
 
   UserModel copyWith({List<ChildModel>? children}) => UserModel(
@@ -82,6 +87,7 @@ class UserModel {
     regionLabel: regionLabel,
     notificationsEnabled: notificationsEnabled,
     plan: plan,
+    planTesting: planTesting,
     children: children ?? this.children,
   );
 

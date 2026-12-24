@@ -12,6 +12,7 @@ import 'package:anamarjorie/features/memories/models/day_model.dart';
 import 'package:anamarjorie/features/memories/views/memory_detail_view.dart';
 import 'package:anamarjorie/features/memories/widgets/video_player_page.dart';
 import 'package:anamarjorie/features/more/controllers/more_controller.dart';
+import 'package:anamarjorie/features/more/views/subscription_pricing_view.dart';
 import 'package:anamarjorie/routes/app_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -83,16 +84,15 @@ class _Picker extends Fake implements ImagePicker {
   int opened = 0;
 
   @override
-  Future<XFile?> pickImage({
-    required ImageSource source,
+  Future<List<XFile>> pickMultiImage({
     double? maxWidth,
     double? maxHeight,
     int? imageQuality,
-    CameraDevice preferredCameraDevice = CameraDevice.rear,
+    int? limit,
     bool requestFullMetadata = true,
   }) async {
     opened++;
-    return null;
+    return const [];
   }
 
   @override
@@ -170,6 +170,10 @@ void main() {
           GetPage(
             name: AppRoutes.memoryDetail,
             page: () => const MemoryDetailView(),
+          ),
+          GetPage(
+            name: AppRoutes.subscriptionPricing,
+            page: () => const SubscriptionPricingView(),
           ),
         ],
       ),
@@ -476,6 +480,77 @@ void main() {
     await controller.pickPhoto();
     await controller.pickVideo();
     expect(picker.opened, 4);
+    await close(tester);
+  });
+
+  testWidgets('a limit shows the way to the next plan that allows more', (
+    tester,
+  ) async {
+    await open(tester);
+    final more = Get.put<MoreController>(_More());
+    UserModel on(String plan) => UserModel(
+      id: 1,
+      fullName: 'Mom',
+      email: 'm@e.c',
+      planTesting: true,
+      plan: PlanModel.tiers.firstWhere((p) => p.id == plan),
+    );
+    more.user.value = on('Standard');
+    // The page was there before the plan was known.
+    controller.media.refresh();
+    await tester.pump();
+    // The button says which plan has videos; Standard is a paid plan too.
+    expect(find.text('Premium'), findsOneWidget);
+    expect(find.text('0 of 3'), findsOneWidget);
+
+    controller.noteController.text = 'Still here';
+    await controller.pickVideo();
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Videos are not included in your Standard plan.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('See plans'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SubscriptionPricingView), findsOneWidget);
+    expect(more.selectedPlan.id, 'Premium');
+
+    // After switching, the page of the day is as it was, with more room.
+    more.user.value = on('Pro');
+    await tester.pumpAndSettle();
+    await tester.tap(back.last);
+    await tester.pumpAndSettle();
+    expect(controller.noteController.text, 'Still here');
+    expect(find.text('0 of 10'), findsOneWidget);
+    expect(find.text('0 of 3'), findsNWidgets(2));
+
+    // The biggest plan has nothing to offer.
+    controller.media.assignAll([
+      for (var id = 1; id <= 3; id++)
+        MediaModel(id: id, kind: 'audio', url: ''),
+    ]);
+    await controller.pickAudio();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(
+      find.text('Your Pro plan includes 3 voice recordings per day.'),
+      findsOneWidget,
+    );
+    expect(find.text('See plans'), findsNothing);
+
+    // More than a smaller plan allows stays, and nothing is added.
+    more.user.value = on('Free');
+    await controller.pickAudio();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(controller.media, hasLength(3));
+    expect(find.text('3 of 1'), findsOneWidget);
+    expect(find.text('See plans'), findsOneWidget);
+    // A message with a button goes away by itself too.
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('See plans'), findsNothing);
     await close(tester);
   });
 

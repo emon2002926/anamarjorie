@@ -12,16 +12,34 @@ class MoreSubpageScaffold extends StatelessWidget {
     required this.title,
     required this.body,
     this.topRightArtAsset,
+    this.bottom,
   });
 
   final String title;
   final Widget body;
   final String? topRightArtAsset;
 
+  /// Stays at the bottom while [body] scrolls. Messages appear above it.
+  final Widget? bottom;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
+      bottomNavigationBar: bottom == null
+          ? null
+          : SafeArea(
+              top: false,
+              child: Center(
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: context.maxContentWidth,
+                  ),
+                  child: bottom,
+                ),
+              ),
+            ),
       body: Stack(
         children: [
           if (topRightArtAsset != null)

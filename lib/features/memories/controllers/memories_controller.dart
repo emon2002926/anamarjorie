@@ -1,15 +1,16 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/language_controller.dart';
 import '../../../core/constants/strings/memories_strings.dart';
 import '../../../core/services/api/services/api_services.dart';
 import '../../../core/util/app_date.dart';
-import '../../../core/util/storage_service.dart';
 import '../../../core/widgets/dialogs/app_dialog.dart';
 import '../../../core/widgets/snakbar/custom_snackbar.dart';
 import '../../../routes/app_routes.dart';
@@ -35,6 +36,17 @@ enum NoteStatus {
 
   /// The server could not be reached: the text waits on this phone.
   kept,
+}
+
+/// Files of one kind on their way to one day.
+class _Upload {
+  _Upload(this.kind);
+
+  /// photo / video / audio
+  final String kind;
+
+  /// The day was deleted.
+  bool cancelled = false;
 }
 
 /// Manages the Memories grid (one month at a time, with a calendar to jump
@@ -82,46 +94,12 @@ class MemoriesController extends GetxController {
   /// Until the open day has loaded, its saved note is unknown: writing or
   /// saving now could replace it.
   bool get noteLocked => isLoadingDay.value || dayFailed.value;
-  final RxBool isUploading = false.obs;
+
+  /// The kind of file (photo / video / audio) on its way to the server.
+  final RxnString uploading = RxnString();
+  bool get isUploading => uploading.value != null;
   final RxBool isDeleting = false.obs;
   final Rx<NoteStatus> noteStatus = NoteStatus.none.obs;
-
-  /// Where the user dragged the photo / video / audio cards on the open day's
-  /// page, by media kind (missing: its default place under the note). The card
-  /// moved last comes last and is drawn on top. Kept on this device, per day.
-  final RxMap<String, Offset> cardPositions = <String, Offset>{}.obs;
-
-  static const List<String> _cardKinds = ['audio', 'photo', 'video'];
-
-  String _cardKey(String kind, DateTime day) =>
-      '${kind}_card_${AppDate.iso(day)}';
-
-  void moveCard(String kind, Offset position) {
-    if (cardPositions.isNotEmpty && cardPositions.keys.last != kind) {
-      cardPositions.remove(kind);
-    }
-    cardPositions[kind] = position;
-  }
-
-  void saveCardPosition(String kind) {
-    final position = cardPositions[kind];
-    if (position == null) return;
-    StorageService.write(_cardKey(kind, editingDate.value), [
-      position.dx,
-      position.dy,
-    ]);
-  }
-
-  Map<String, Offset> _savedCardPositions(DateTime day) => {
-    for (final kind in _cardKinds) kind: ?_savedCardPosition(kind, day),
-  };
-
-  Offset? _savedCardPosition(String kind, DateTime day) {
-    final saved = StorageService.read<List<dynamic>>(_cardKey(kind, day));
-    if (saved == null || saved.length != 2) return null;
-    final [x, y] = saved;
-    return x is num && y is num ? Offset(x.toDouble(), y.toDouble()) : null;
-  }
 
   /// True when the open day has no saved memory yet.
   final RxBool isNewMemory = false.obs;
@@ -243,13 +221,12 @@ class MemoriesController extends GetxController {
     final session = ++_editorSession;
     _editorOpen = true;
     _autosave?.cancel();
-    isUploading.value = false;
+    uploading.value = _uploads[AppDate.iso(day)]?.kind;
     isDeleting.value = false;
     // Locked first: what follows is shown, not typed.
     isLoadingDay.value = true;
     dayFailed.value = false;
     editingDate.value = day;
-    cardPositions.assignAll(_savedCardPositions(day));
     isNewMemory.value = entry == null;
     noteStatus.value = NoteStatus.none;
     _savedNote.value = entry?.note ?? '';
@@ -466,6 +443,16 @@ class MemoriesController extends GetxController {
 
   void focusNoteEditor() => noteFocusNode.requestFocus();
 
+  /// A tap on the empty paper: go on writing after the last word, or stop.
+  void tapPaper() {
+    if (noteFocusNode.hasFocus) return closeKeyboard();
+    if (noteLocked) return;
+    noteController.selection = TextSelection.collapsed(
+      offset: noteController.text.length,
+    );
+    focusNoteEditor();
+  }
+
   /// Closes the keyboard; the note stays as typed.
   void closeKeyboard() {
     noteFocusNode.unfocus();
@@ -518,6 +505,7 @@ class MemoriesController extends GetxController {
     isDeleting.value = true;
     _autosave?.cancel();
     NoteDrafts.remove(day);
+    _uploads.remove(AppDate.iso(day))?.cancelled = true;
     try {
       await _queue; // A text still on its way must not bring the day back.
       var left = await _api.saveNote(day, '');
@@ -546,17 +534,54 @@ class MemoriesController extends GetxController {
 
   // ── Photos, videos and recordings ───────────────────────────────────────
 
-  Future<void> pickPhoto() => _pickAndUpload('photo');
+  /// The biggest file the server takes (MAX_UPLOAD_SIZE_MB).
+  static const maxUploadMb = 100;
 
-  Future<void> pickVideo() => _pickAndUpload('video');
+  /// As many photos as the day has room for; one while the plan is not known.
+  Future<void> pickPhoto() async {
+    if (isUploading || _limitReached('photo')) return;
+    final session = _editorSession;
+    final max = maxPerDay('photo');
+    final room = max == null ? 1 : max - usedToday('photo');
+    final photos = await _picker.pickMultiImage(
+      maxWidth: 2400,
+      imageQuality: 85,
+      limit: room,
+    );
+    if (photos.isEmpty || session != _editorSession) return;
+    // Android lets people choose more than [limit].
+    if (photos.length > room) _explainLimit('photo');
+    await _upload('photo', [
+      for (final photo in photos.take(room)) File(photo.path),
+    ], session);
+  }
+
+  Future<void> pickVideo() async {
+    if (isUploading || _limitReached('video')) return;
+    final session = _editorSession;
+    final video = await _picker.pickVideo(
+      source: ImageSource.gallery,
+      maxDuration: const Duration(minutes: 2),
+    );
+    if (video == null) return;
+    final file = File(video.path);
+    // Said now, not after minutes of sending a file the server refuses.
+    if (await file.length() > maxUploadMb * 1024 * 1024) {
+      CustomSnackBar.warning(
+        MemoriesStrings.get('video_too_big', {'mb': '$maxUploadMb'}),
+      );
+      return;
+    }
+    await _upload('video', [file], session);
+  }
 
   /// Records a voice memory in a bottom sheet, then uploads it.
   Future<void> pickAudio() async {
-    if (isUploading.value || _limitReached('audio')) return;
+    if (isUploading || _limitReached('audio')) return;
     final session = _editorSession;
     final file = await showAudioRecorderSheet();
     if (file == null) return;
-    await _upload('audio', file, session, deleteAfter: true);
+    await _upload('audio', [file], session, deleteAfter: true);
   }
 
   /// How many files of [kind] the plan allows per day; null while the plan is
@@ -572,11 +597,23 @@ class MemoriesController extends GetxController {
     return limit != null && usedToday(kind) >= limit;
   }
 
+  /// The name of the first plan that includes [kind], for a button the user's
+  /// own plan leaves out.
+  String planWith(String kind) =>
+      Get.find<MoreController>().planWithMore(kind)?.localizedName ?? '';
+
   /// Tells the user before they choose a file that their plan has no room for
   /// another [kind] today. The server still has the last word.
   bool _limitReached(String kind) {
     if (!isFull(kind)) return false;
-    final limit = maxPerDay(kind)!;
+    _explainLimit(kind);
+    return true;
+  }
+
+  /// What the user's plan includes, with the way to a bigger one if there is.
+  void _explainLimit(String kind) {
+    final more = Get.find<MoreController>();
+    final limit = more.currentPlan.maxPerDay(kind);
     final amount = switch (limit) {
       0 => 'none',
       1 => 'one',
@@ -584,58 +621,70 @@ class MemoriesController extends GetxController {
     };
     CustomSnackBar.warning(
       MemoriesStrings.get('limit_${amount}_$kind', {
-        'plan': Get.find<MoreController>().currentPlan.localizedName,
+        'plan': more.currentPlan.localizedName,
         'n': '$limit',
       }),
+      duration: const Duration(seconds: 5),
+      action: more.planWithMore(kind) == null
+          ? null
+          : SnackBarAction(
+              label: MemoriesStrings.get('limit_see_plans'),
+              textColor: AppColors.toastInfo,
+              onPressed: () => more.openSubscription(moreOf: kind),
+            ),
     );
-    return true;
   }
 
-  Future<void> _pickAndUpload(String kind) async {
-    if (isUploading.value || _limitReached(kind)) return;
-    final session = _editorSession;
-    final XFile? file = kind == 'video'
-        ? await _picker.pickVideo(
-            source: ImageSource.gallery,
-            maxDuration: const Duration(minutes: 2),
-          )
-        : await _picker.pickImage(
-            source: ImageSource.gallery,
-            maxWidth: 2400,
-            imageQuality: 85,
-          );
-    if (file == null) return;
-    await _upload(kind, File(file.path), session);
-  }
+  /// Files on their way, by day: they belong to the day they were added to,
+  /// also when its page is closed or opened again meanwhile.
+  final Map<String, _Upload> _uploads = {};
 
+  /// Sends [files] one after the other. Each is on the page as soon as it is
+  /// saved; when one fails, the ones before it stay.
   Future<void> _upload(
     String kind,
-    File file,
+    List<File> files,
     int session, {
     bool deleteAfter = false,
   }) async {
-    final canUpload = session == _editorSession && !isUploading.value;
+    final day = editingDate.value;
+    final key = AppDate.iso(day);
+    final upload = _Upload(kind);
+    var changed = false;
     try {
-      if (!canUpload) return;
-      isUploading.value = true;
-      final entry = await _api.addMedia(
-        editingDate.value,
-        kind: kind,
-        file: file,
-      );
-      if (session == _editorSession) {
-        media.assignAll(entry.media);
-        isNewMemory.value = false;
+      if (session != _editorSession || isUploading) return;
+      _uploads[key] = upload;
+      uploading.value = kind;
+      for (final file in files) {
+        final entry = await _api.addMedia(day, kind: kind, file: file);
+        changed = true;
+        if (upload.cancelled) {
+          // The memory was deleted meanwhile: this file must not bring it back.
+          final late = entry.media.map((m) => m.id).reduce(math.max);
+          _upsert(await _api.deleteMedia(late), announce: false);
+          return;
+        }
+        if (_isOpen(day)) {
+          media.assignAll(entry.media);
+          isNewMemory.value = false;
+        }
+        _upsert(entry, announce: false);
       }
-      _upsert(entry);
     } catch (_) {
       // ApiServices shows the reason (e.g. the plan's audio limit).
     } finally {
-      if (canUpload && session == _editorSession) isUploading.value = false;
+      if (_uploads[key] == upload) {
+        _uploads.remove(key);
+        if (_isOpen(day)) uploading.value = null;
+      }
+      // The other tabs hear about it once, not for every photo.
+      if (changed) savedCount.value++;
       if (deleteAfter) {
-        try {
-          if (await file.exists()) await file.delete();
-        } catch (_) {}
+        for (final file in files) {
+          try {
+            if (await file.exists()) await file.delete();
+          } catch (_) {}
+        }
       }
     }
   }

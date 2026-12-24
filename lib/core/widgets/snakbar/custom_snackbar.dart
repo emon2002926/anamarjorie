@@ -35,6 +35,8 @@ class CustomSnackBar {
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 10),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       action: action,
+      // Flutter would keep a message with a button open until it is tapped.
+      persist: false,
     );
 
     ScaffoldMessenger.of(ctx)

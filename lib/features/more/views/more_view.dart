@@ -11,7 +11,6 @@ import '../../../core/widgets/feature/pull_to_refresh.dart';
 import '../../../core/widgets/image/user_avatar.dart';
 import '../../../core/widgets/language_selector.dart';
 import '../../../routes/app_routes.dart';
-import '../../auth/models/plan_model.dart';
 import '../controllers/more_controller.dart';
 import '../widgets/settings_group.dart';
 
@@ -101,26 +100,26 @@ class MoreView extends GetView<MoreController> {
                     ),
                   ),
                   gap,
-                  SettingsGroup(
-                    title: MoreStrings.get('more_section_account'),
-                    rows: [
-                      SettingsRow(
-                        icon: Icons.lock_outline_rounded,
-                        title: MoreStrings.get('more_change_password'),
-                        onTap: () {
-                          controller.preparePasswordForm();
-                          Get.toNamed(AppRoutes.changePassword);
-                        },
-                      ),
-                      // Nothing to choose from until plans can be bought.
-                      if (PlanModel.paidPlansAvailable)
+                  Obx(
+                    () => SettingsGroup(
+                      title: MoreStrings.get('more_section_account'),
+                      rows: [
                         SettingsRow(
                           icon: Icons.workspace_premium_outlined,
                           title: MoreStrings.get('sub_title'),
-                          onTap: () =>
-                              Get.toNamed(AppRoutes.subscriptionPricing),
+                          value: controller.currentPlan.localizedName,
+                          onTap: controller.openSubscription,
                         ),
-                    ],
+                        SettingsRow(
+                          icon: Icons.lock_outline_rounded,
+                          title: MoreStrings.get('more_change_password'),
+                          onTap: () {
+                            controller.preparePasswordForm();
+                            Get.toNamed(AppRoutes.changePassword);
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                   gap,
                   SettingsGroup(

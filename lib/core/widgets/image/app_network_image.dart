@@ -23,6 +23,14 @@ class AppNetworkImage extends StatelessWidget {
     this.fallbackIcon,
   });
 
+  /// The picture at [url] from the diary's own cache, for a page that draws it in
+  /// its own way.
+  static ImageProvider provider(String url) => CachedNetworkImageProvider(
+    url,
+    cacheKey: DiaryImageCache.key(StorageService.accessToken, url),
+    cacheManager: DiaryImageCache.files,
+  );
+
   final String? url;
   final String? fallbackAsset;
   final BoxFit fit;
@@ -115,18 +123,13 @@ class _VisibleImageState extends State<_VisibleImage> {
     final image = widget.config;
     final src = image.url!;
     final cacheKey = DiaryImageCache.key(StorageService.accessToken, src);
-    final provider = CachedNetworkImageProvider(
-      src,
-      cacheKey: cacheKey,
-      cacheManager: DiaryImageCache.files,
-    );
     final ratio = MediaQuery.devicePixelRatioOf(context);
     final width = image.width ?? box.maxWidth;
     final height = image.height ?? box.maxHeight;
     int? pixels(double size) =>
         size.isFinite && size > 0 ? (size * ratio).ceil() : null;
     final resized = ResizeImage(
-      provider,
+      AppNetworkImage.provider(src),
       width: pixels(width) ?? 1600,
       height: pixels(height) ?? 2400,
       policy: ResizeImagePolicy.fit,

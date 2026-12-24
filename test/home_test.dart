@@ -18,6 +18,7 @@ import 'package:anamarjorie/features/memories/data/note_drafts.dart';
 import 'package:anamarjorie/features/memories/models/day_model.dart';
 import 'package:anamarjorie/features/more/controllers/more_controller.dart';
 import 'package:anamarjorie/features/more/data/more_api.dart';
+import 'package:anamarjorie/routes/app_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -332,4 +333,43 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     });
   }
+
+  testWidgets('the banner opens the inspiration with today’s quote along', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Get.lazyPut(() => MoreController());
+    Get.put(controller);
+    api.requests[0].complete(_home('Title'));
+    Object? handedOver;
+    await tester.pumpWidget(
+      GetMaterialApp(
+        initialRoute: '/',
+        getPages: [
+          GetPage(
+            name: '/',
+            page: () => const Scaffold(body: HomeView()),
+          ),
+          GetPage(
+            name: AppRoutes.dailyInspiration,
+            page: () {
+              handedOver = Get.arguments;
+              return const Text('Inspiration');
+            },
+          ),
+        ],
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('Be here now'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Inspiration'), findsOneWidget);
+    expect((handedOver! as DayModel).quote, 'Be here now');
+    expect((handedOver! as DayModel).date, controller.today);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
 }

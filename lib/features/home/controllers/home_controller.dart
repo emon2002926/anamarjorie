@@ -207,10 +207,20 @@ class HomeController extends GetxController {
     }
   }
 
-  void openDailyInspiration() => Get.toNamed(
-    AppRoutes.dailyInspiration,
-    arguments: {'closeLabel': 'CLOSE'},
-  );
+  /// The page gets today's quote along, so it is there at once.
+  void openDailyInspiration() {
+    final card = featureCard.value;
+    Get.toNamed(
+      AppRoutes.dailyInspiration,
+      arguments: card == null
+          ? null
+          : DayModel(
+              date: card.date,
+              quote: card.dailyInspiration,
+              isFavorite: todayFavorite.value,
+            ),
+    );
+  }
 
   void seeAllMemories() => Get.find<BaseScreenController>().selectTab(
     BaseScreenController.memoriesTab,

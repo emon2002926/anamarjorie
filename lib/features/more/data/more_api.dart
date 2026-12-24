@@ -2,6 +2,7 @@ import 'dart:io';
 
 import '../../../core/services/api/services/api_services.dart';
 import '../../auth/data/auth_api.dart';
+import '../../auth/models/plan_model.dart';
 import '../../auth/models/user_model.dart';
 
 class FaqModel {
@@ -45,6 +46,8 @@ class MoreApi {
   static const _account = '/auth/account';
   static const _faqs = '/faqs';
   static const _pages = '/pages';
+  static const _plans = '/plans';
+  static const _changePlan = '/subscription/change';
 
   Future<UserModel> fetchMe({bool silent = true}) async {
     final res = await _api.get(_me, silent: silent, cache: true);
@@ -67,6 +70,22 @@ class MoreApi {
         'notifications_enabled': ?notificationsEnabled,
       },
     );
+    return UserModel.fromJson(res.asMap ?? const {});
+  }
+
+  /// The plans on offer, with their prices and limits.
+  Future<List<PlanModel>> fetchPlans() async {
+    final res = await _api.get(_plans, silent: true, cache: true);
+    return (res.asList ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(PlanModel.fromJson)
+        .toList();
+  }
+
+  /// Test phase: moves the user to the plan [id] without paying.
+  Future<UserModel> changePlan(String id) async {
+    final res = await _api.post(_changePlan, body: {'plan': id});
+    _api.updateCopy(_me, (_) => res.data);
     return UserModel.fromJson(res.asMap ?? const {});
   }
 

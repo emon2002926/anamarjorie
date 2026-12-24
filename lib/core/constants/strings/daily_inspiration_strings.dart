@@ -9,13 +9,11 @@ class DailyInspirationStrings {
   static const Map<String, Map<String, String>> _strings = {
     'en': {
       'empty': 'No inspiration to show yet.',
-      'skip': 'Skip',
-      'close': 'Close',
+      'today': 'Today',
     },
     'es': {
       'empty': 'Aún no hay inspiración para mostrar.',
-      'skip': 'Omitir',
-      'close': 'Cerrar',
+      'today': 'Hoy',
     },
   };
 }

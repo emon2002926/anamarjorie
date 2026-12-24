@@ -198,13 +198,32 @@ class _TodayCard extends GetView<HomeController> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                card?.title ?? '',
-                style: TextStyle(
-                  fontSize: context.sp(14),
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
-                ),
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      card?.title ?? '',
+                      style: TextStyle(
+                        fontSize: context.sp(14),
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                  if (card != null) ...[
+                    SizedBox(width: context.w(7)),
+                    // Shows that the card opens.
+                    CircleAvatar(
+                      radius: context.sp(10.5),
+                      backgroundColor: AppColors.primary,
+                      child: Icon(
+                        Icons.chevron_right_rounded,
+                        size: context.sp(18),
+                        color: AppColors.white,
+                      ),
+                    ),
+                  ],
+                ],
               ),
               SizedBox(height: context.h(6)),
               Text(

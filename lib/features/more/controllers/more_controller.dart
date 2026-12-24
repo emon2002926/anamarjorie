@@ -91,6 +91,7 @@ class MoreController extends GetxController {
   void onInit() {
     super.onInit();
     loadProfile();
+    loadPlans();
     // Region names and questions come from the server in the app's language.
     _languageWorker = ever<String>(Get.find<LanguageController>().code, (_) {
       continents.clear();
@@ -421,7 +422,10 @@ class MoreController extends GetxController {
     if (plan == null || plan.isFree) {
       return MoreStrings.get('sub_basic_features');
     }
-    if (plan.interval == null) return MoreStrings.get('sub_active');
+    // Nobody is billed in the test phase.
+    if (plan.interval == null || planTesting) {
+      return MoreStrings.get('sub_active');
+    }
     final interval = switch (plan.interval) {
       'month' => MoreStrings.get('sub_interval_month'),
       'year' => MoreStrings.get('sub_interval_year'),
@@ -430,19 +434,69 @@ class MoreController extends GetxController {
     return MoreStrings.get('sub_billed_every', {'interval': interval});
   }
 
-  /// "Save $9.89" on the yearly card, compared with 12 monthly payments.
-  String? savingsBadge(PlanModel plan) {
-    if (plan.interval != 'year') return null;
-    final monthly = PlanModel.catalog.firstWhereOrNull(
-      (p) => p.interval == 'month',
-    );
-    if (monthly == null) return null;
-    final saving = monthly.price * 12 - plan.price;
-    return saving > 0
-        ? MoreStrings.get('sub_save_badge', {
-            'amount': saving.toStringAsFixed(2),
-          })
-        : null;
+  /// What can be chosen, smallest first: the app's own list, with the server's
+  /// prices and limits once they are known.
+  final RxList<PlanModel> plans = PlanModel.tiers.obs;
+
+  Future<void> loadPlans() async {
+    try {
+      final known = {for (final plan in await _api.fetchPlans()) plan.id: plan};
+      plans.assignAll([
+        for (final plan in PlanModel.tiers) known[plan.id] ?? plan,
+      ]);
+    } catch (_) {
+      // The ones already shown stay.
+    }
+  }
+
+  static const recommendedPlan = 'Premium';
+
+  final RxString _selectedPlan = recommendedPlan.obs;
+
+  /// The plan tapped on the Subscription page.
+  PlanModel get selectedPlan =>
+      plans.firstWhere((plan) => plan.id == _selectedPlan.value);
+
+  void selectPlan(PlanModel plan) => _selectedPlan.value = plan.id;
+
+  bool isCurrentPlan(PlanModel plan) => currentPlan.id == plan.id;
+
+  /// The smallest plan with room for more files of [kind] a day; null when the
+  /// user has the most already.
+  PlanModel? planWithMore(String kind) => plans.firstWhereOrNull(
+    (plan) => plan.maxPerDay(kind) > currentPlan.maxPerDay(kind),
+  );
+
+  /// Opens the Subscription page. For someone who needs more files of [kind],
+  /// the plan that allows them is selected already.
+  void openSubscription({String? moreOf}) {
+    final better = moreOf == null ? null : planWithMore(moreOf);
+    _selectedPlan.value = better?.id ?? recommendedPlan;
+    loadPlans();
+    Get.toNamed(AppRoutes.subscriptionPricing);
+  }
+
+  /// Test phase: the server lets people switch plans without paying.
+  bool get planTesting => user.value?.planTesting ?? false;
+
+  /// Moves the user to [selectedPlan]. Outside the test phase this is where the
+  /// purchase starts, once the stores know the plans.
+  Future<void> changePlan() async {
+    if (isSaving.value) return;
+    if (user.value?.planTesting == false) {
+      CustomSnackBar.info(MoreStrings.get('sub_not_available'));
+      return;
+    }
+    isSaving.value = true;
+    try {
+      _applyUser(await _api.changePlan(selectedPlan.id));
+      CustomSnackBar.success(
+        MoreStrings.get('sub_switched', {'plan': currentPlan.localizedName}),
+      );
+    } catch (_) {
+    } finally {
+      isSaving.value = false;
+    }
   }
 
   @override

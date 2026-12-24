@@ -3,6 +3,7 @@ import 'dart:io' show Directory, File;
 
 import 'package:anamarjorie/core/constants/language_controller.dart';
 import 'package:anamarjorie/core/services/api/services/api_services.dart';
+import 'package:anamarjorie/features/auth/models/plan_model.dart';
 import 'package:anamarjorie/features/auth/models/user_model.dart';
 import 'package:anamarjorie/features/more/controllers/more_controller.dart';
 import 'package:anamarjorie/features/more/data/more_api.dart';
@@ -50,6 +51,9 @@ class _Api extends MoreApi {
 
   @override
   Future<UserModel> fetchMe({bool silent = true}) async => _me('');
+
+  @override
+  Future<List<PlanModel>> fetchPlans() async => const [];
 
   @override
   Future<UserModel> uploadAvatar(File image) async => _me('new.png');
@@ -180,8 +184,8 @@ void main() {
     expect(find.text('Europa'), findsOneWidget);
     expect(find.text('English'), findsOneWidget);
     expect(find.text('Free plan'), findsOneWidget);
-    // Nothing to choose from until plans can be bought.
-    expect(find.text('Your plan'), findsNothing);
+    expect(find.text('Subscription'), findsOneWidget);
+    expect(find.text('Free'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

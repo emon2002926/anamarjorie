@@ -3,40 +3,45 @@ import 'package:get/get.dart';
 
 import '../../../core/services/api/services/api_services.dart';
 import '../../../core/util/app_date.dart';
-import '../../../core/constants/strings/daily_inspiration_strings.dart';
 import '../../favorite/controllers/favorite_controller.dart';
 import '../../favorite/data/favorite_api.dart';
 import '../../home/controllers/home_controller.dart';
 import '../../memories/controllers/memories_controller.dart';
 import '../../memories/models/day_model.dart';
 import '../data/daily_inspiration_api.dart';
+import '../models/photo_mood.dart';
 
 /// One Daily Inspiration page (a calendar day).
 class DailyInspirationItem {
   DailyInspirationItem({
     required this.date,
-    required this.backgroundUrl,
     required this.quote,
+    this.backgroundUrl = '',
+    this.thumbnailUrl = '',
     bool initialLiked = false,
   }) : isLiked = initialLiked.obs;
 
   factory DailyInspirationItem.fromDay(DayModel day) => DailyInspirationItem(
     date: day.date,
-    backgroundUrl: day.backgroundUrl,
     quote: day.quote,
+    backgroundUrl: day.backgroundUrl,
+    thumbnailUrl: day.previewUrl ?? day.backgroundUrl,
     initialLiked: day.isFavorite,
   );
 
   final DateTime date;
-  final String backgroundUrl;
   final String quote;
+  final String backgroundUrl;
+
+  /// Small copy of the background.
+  final String thumbnailUrl;
   final RxBool isLiked;
 }
 
 /// Daily Inspiration pages (newest first) and their favorite state.
 ///
-/// Route arguments: `closeLabel` (SKIP / CLOSE) and an optional `date`
-/// (yyyy-MM-dd) to show a single day, e.g. when opened from Favorites.
+/// The route argument is today as Home knows it (a [DayModel]): its quote is
+/// there at once, while the photos and the days before are loading.
 class DailyInspirationController extends GetxController {
   DailyInspirationController({
     DailyInspirationApi? api,
@@ -52,42 +57,28 @@ class DailyInspirationController extends GetxController {
   final RxList<DailyInspirationItem> items = <DailyInspirationItem>[].obs;
   final RxBool isLoading = false.obs;
 
-  late final String closeLabel;
-  DateTime? _singleDay;
-
-  /// Translated label of the bottom button (looked up at call time).
-  String get closeText => closeLabel == 'CLOSE'
-      ? DailyInspirationStrings.get('close')
-      : DailyInspirationStrings.get('skip');
+  /// The colours of the photo that is on the screen.
+  final Rx<PhotoMood> mood = PhotoMood.paper.obs;
 
   @override
   void onInit() {
     super.onInit();
-    final args = Get.arguments as Map<String, dynamic>?;
-    closeLabel = (args?['closeLabel'] as String?) ?? 'SKIP';
-    final date = AppDate.parse(args?['date']);
-    _singleDay = date;
-    final initial = args?['day'];
-    if (initial is DayModel) {
-      items.assignAll([DailyInspirationItem.fromDay(initial)]);
+    final today = Get.arguments;
+    if (today is DayModel) {
+      items.assignAll([DailyInspirationItem.fromDay(today)]);
     }
-    _load(singleDay: date);
+    refreshItems();
   }
 
-  /// Pull-to-refresh: reloads the pages from the server.
-  Future<void> refreshItems() => _load(singleDay: _singleDay, force: true);
-
-  Future<void> _load({DateTime? singleDay, bool force = false}) async {
-    if (singleDay != null && items.isNotEmpty && !force) return;
+  /// Loads the pages from the server, also on pull-to-refresh.
+  Future<void> refreshItems() async {
     isLoading.value = true;
     try {
-      final days = await _api.fetchMonth(singleDay ?? AppDate.today());
-      final pages = singleDay == null
-          ? days
-          : days.where((d) => AppDate.sameDay(d.date, singleDay)).toList();
-      items.assignAll(pages.map(DailyInspirationItem.fromDay));
+      final days = await _api.fetchMonth(AppDate.today());
+      if (currentIndex.value >= days.length) currentIndex.value = 0;
+      items.assignAll(days.map(DailyInspirationItem.fromDay));
     } catch (_) {
-      // Empty state is shown (or the previous pages stay on a refresh).
+      // The pages stay as they are; without any, the page says so.
     } finally {
       isLoading.value = false;
     }
@@ -95,6 +86,19 @@ class DailyInspirationController extends GetxController {
 
   void onPageChanged(int index) {
     currentIndex.value = index;
+  }
+
+  void showDay(int index) {
+    if ((index - currentIndex.value).abs() == 1) {
+      pageController.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeInOutCubic,
+      );
+    } else {
+      // Straight there, not past every day in between.
+      pageController.jumpToPage(index);
+    }
   }
 
   Future<void> toggleLike(int index) async {
@@ -115,10 +119,6 @@ class DailyInspirationController extends GetxController {
     } catch (_) {
       item.isLiked.value = !liked;
     }
-  }
-
-  void skip() {
-    Get.back();
   }
 
   @override

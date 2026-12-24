@@ -72,8 +72,10 @@ abstract final class AppDate {
       : '${d.day} ${_monthName(d.month)}, ${d.year}';
 
   /// "December 2026" / "Diciembre 2026"
-  static String monthTitle(DateTime d) =>
-      '${_upperFirst(_monthName(d.month))} ${d.year}';
+  static String monthTitle(DateTime d) => '${monthName(d)} ${d.year}';
+
+  /// "December" / "Diciembre"
+  static String monthName(DateTime d) => _upperFirst(_monthName(d.month));
 
   /// "Wednesday" / "Miércoles"
   static String weekday(DateTime d) =>
@@ -83,8 +85,7 @@ abstract final class AppDate {
   static String weekdayShort(DateTime d) => weekday(d).substring(0, 3);
 
   /// "Dec" / "Dic"
-  static String monthShort(DateTime d) =>
-      _upperFirst(_monthName(d.month)).substring(0, 3);
+  static String monthShort(DateTime d) => monthName(d).substring(0, 3);
 
   /// "Wednesday, 23 December" / "Miércoles, 23 de diciembre", with the year
   /// when it is not this one. [short] shortens the weekday.

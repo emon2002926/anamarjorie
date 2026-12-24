@@ -93,7 +93,8 @@ void main() {
       expect(painter.firstRowTop(), closeTo(noteTop(), 0.01));
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
-      await tester.pump(const Duration(seconds: 1));
+      // The pause after typing.
+      await tester.pump(MemoriesController.autosaveDelay);
     });
   }
 }

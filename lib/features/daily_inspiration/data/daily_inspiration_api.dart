@@ -17,6 +17,7 @@ class DailyInspirationApi {
     final res = await _api.get(
       '$_inspirations?month=${AppDate.month(month)}',
       silent: silent,
+      cache: true,
     );
     return (res.asList ?? const [])
         .whereType<Map<String, dynamic>>()

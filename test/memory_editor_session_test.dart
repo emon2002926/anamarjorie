@@ -13,14 +13,13 @@ import 'package:image_picker/image_picker.dart';
 
 class _Picker extends Fake implements ImagePicker {
   @override
-  Future<XFile?> pickImage({
-    required ImageSource source,
+  Future<List<XFile>> pickMultiImage({
     double? maxWidth,
     double? maxHeight,
     int? imageQuality,
-    CameraDevice preferredCameraDevice = CameraDevice.rear,
+    int? limit,
     bool requestFullMetadata = true,
-  }) async => XFile('photo.png');
+  }) async => [XFile('photo.png')];
 }
 
 class _DelayedApi extends MemoriesApi {
@@ -68,7 +67,7 @@ void main() {
     final save = controller.saveNow();
     final upload = controller.pickPhoto();
     await tester.pump();
-    expect(controller.isUploading.value, isTrue);
+    expect(controller.uploading.value, 'photo');
     Get.back();
     await tester.pumpAndSettle();
     controller.openMemoryDetail(date: DateTime(2026, 11, 2));
