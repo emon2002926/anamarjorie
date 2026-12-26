@@ -81,6 +81,17 @@ final ThemeData appTheme = ThemeData(
     surfaceTintColor: Colors.transparent,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
   ),
+  datePickerTheme: DatePickerThemeData(
+    backgroundColor: AppColors.paper,
+    surfaceTintColor: Colors.transparent,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+    headerHeadlineStyle: const TextStyle(
+      fontFamily: AppFonts.title,
+      fontSize: 26,
+      fontWeight: FontWeight.w700,
+    ),
+    headerForegroundColor: AppColors.textPrimary,
+  ),
   bottomSheetTheme: const BottomSheetThemeData(
     backgroundColor: AppColors.paper,
     surfaceTintColor: Colors.transparent,

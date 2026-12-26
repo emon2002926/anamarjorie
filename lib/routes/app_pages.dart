@@ -9,6 +9,8 @@ import '../features/auth/views/sign_in_view.dart';
 import '../features/auth/views/sign_up_view.dart';
 import '../features/auth/views/subscription_view.dart';
 import '../features/base_screen/views/base_screen_view.dart';
+import '../features/children/views/child_info_view.dart';
+import '../features/children/views/children_view.dart';
 import '../features/daily_inspiration/views/daily_inspiration_view.dart';
 import '../features/memories/views/memories_view.dart';
 import '../features/memories/views/memory_detail_view.dart';
@@ -18,7 +20,6 @@ import '../features/more/views/legal_info_view.dart';
 import '../features/more/views/profile_update_view.dart';
 import '../features/more/views/select_continental_view.dart';
 import '../features/more/views/subscription_pricing_view.dart';
-import '../features/more/views/your_children_view.dart';
 import '../features/onboarding/views/onboarding_view.dart';
 import '../features/onboarding/views/sign_up_setup_view.dart';
 import 'app_routes.dart';
@@ -59,7 +60,8 @@ abstract final class AppPages {
       name: AppRoutes.profileUpdate,
       page: () => const ProfileUpdateView(),
     ),
-    GetPage(name: AppRoutes.yourChildren, page: () => const YourChildrenView()),
+    GetPage(name: AppRoutes.yourChildren, page: () => const ChildrenView()),
+    GetPage(name: AppRoutes.childInfo, page: () => const ChildInfoView()),
     GetPage(
       name: AppRoutes.changePassword,
       page: () => const ChangePasswordView(),

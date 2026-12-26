@@ -16,6 +16,7 @@ abstract final class AppRoutes {
   static const String memoryDetail = '/memory-detail';
   static const String profileUpdate = '/more/profile-update';
   static const String yourChildren = '/more/your-children';
+  static const String childInfo = '/more/child-info';
   static const String changePassword = '/more/change-password';
   static const String selectContinental = '/more/select-continental';
   static const String subscriptionPricing = '/more/subscription-pricing';

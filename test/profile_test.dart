@@ -137,26 +137,18 @@ void main() {
     controller.prepareProfileForm();
     expect(controller.profileNameController.text, 'Ana');
     controller.profileNameController.text = 'Ana Marjorie';
-    controller.childControllers.first.text = 'Mia Sofia';
 
     await controller.chooseProfileImage();
     await tester.pumpAndSettle();
     expect(controller.avatarUrl.value, 'new.png');
     await controller.loadProfile();
     expect(controller.profileNameController.text, 'Ana Marjorie');
-    expect(controller.childControllers.map((c) => c.text), [
-      'Mia Sofia',
-      'Leo',
-    ]);
     // What was not touched follows the server.
     expect(controller.profileAddressController.text, 'Main Street 1');
 
     // Opening the pages again starts from what is saved.
-    controller
-      ..prepareProfileForm()
-      ..prepareChildrenForm();
+    controller.prepareProfileForm();
     expect(controller.profileNameController.text, 'Ana');
-    expect(controller.childControllers.map((c) => c.text), ['Mia', 'Leo']);
     await tester.pump(const Duration(seconds: 5));
   });
 

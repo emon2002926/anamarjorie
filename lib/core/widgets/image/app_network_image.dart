@@ -21,6 +21,7 @@ class AppNetworkImage extends StatelessWidget {
     this.height,
     this.placeholderColor = AppColors.iconSurface,
     this.fallbackIcon,
+    this.isCropped = false,
   });
 
   /// The picture at [url] from the diary's own cache, for a page that draws it in
@@ -41,6 +42,10 @@ class AppNetworkImage extends StatelessWidget {
   /// Shown, centered on [placeholderColor], when there is no image (instead of
   /// [fallbackAsset]) — e.g. a person icon for a missing profile photo.
   final IconData? fallbackIcon;
+
+  /// The box shows only a part of the picture, like a portrait in a circle: it is
+  /// kept bigger in memory, or that part would be blurry.
+  final bool isCropped;
 
   Widget _fallback() {
     if (fallbackIcon != null) return _iconFill();
@@ -126,8 +131,9 @@ class _VisibleImageState extends State<_VisibleImage> {
     final ratio = MediaQuery.devicePixelRatioOf(context);
     final width = image.width ?? box.maxWidth;
     final height = image.height ?? box.maxHeight;
+    final scale = image.isCropped ? 2 : 1;
     int? pixels(double size) =>
-        size.isFinite && size > 0 ? (size * ratio).ceil() : null;
+        size.isFinite && size > 0 ? (size * ratio * scale).ceil() : null;
     final resized = ResizeImage(
       AppNetworkImage.provider(src),
       width: pixels(width) ?? 1600,

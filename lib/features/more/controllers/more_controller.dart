@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
@@ -58,10 +57,6 @@ class MoreController extends GetxController {
   final TextEditingController profileAddressController =
       TextEditingController();
 
-  // Your Children
-  final RxList<TextEditingController> childControllers =
-      <TextEditingController>[TextEditingController()].obs;
-
   // Change Password
   final TextEditingController oldPasswordController = TextEditingController();
   final TextEditingController newPasswordController = TextEditingController();
@@ -110,7 +105,7 @@ class MoreController extends GetxController {
   Future<void> loadProfile() async {
     profileLoadFailed.value = false;
     try {
-      _applyUser(await _api.fetchMe());
+      showUser(await _api.fetchMe());
     } catch (_) {
       profileLoadFailed.value = true;
     }
@@ -118,7 +113,7 @@ class MoreController extends GetxController {
 
   /// Shows [me] everywhere. Fields the user is editing keep what was typed: a
   /// new photo or a refresh must not undo it.
-  void _applyUser(UserModel me) {
+  void showUser(UserModel me) {
     final before = user.value;
     user.value = me;
     userName.value = me.displayName;
@@ -128,10 +123,6 @@ class MoreController extends GetxController {
     selectedContinent.value = me.regionName;
     _refill(profileNameController, before?.fullName, me.fullName);
     _refill(profileAddressController, before?.address, me.address);
-    final known = before?.children.map((c) => c.name).toList() ?? const [];
-    if (listEquals(_typedChildNames, known)) {
-      _setChildFields(me.children.map((c) => c.name).toList());
-    }
   }
 
   void _refill(TextEditingController field, String? before, String now) {
@@ -155,7 +146,7 @@ class MoreController extends GetxController {
     }
     isSaving.value = true;
     try {
-      _applyUser(
+      showUser(
         await _api.updateProfile(
           fullName: name,
           address: profileAddressController.text.trim(),
@@ -180,7 +171,7 @@ class MoreController extends GetxController {
     if (file == null) return;
     isUploadingAvatar.value = true;
     try {
-      _applyUser(await _api.uploadAvatar(File(file.path)));
+      showUser(await _api.uploadAvatar(File(file.path)));
       CustomSnackBar.success(MoreStrings.get('profile_photo_updated'));
     } catch (_) {
     } finally {
@@ -221,7 +212,7 @@ class MoreController extends GetxController {
     }
     isSaving.value = true;
     try {
-      _applyUser(await _api.updateProfile(regionId: region.id));
+      showUser(await _api.updateProfile(regionId: region.id));
       _reloadBackgrounds();
       Get.back();
       CustomSnackBar.success(
@@ -248,49 +239,13 @@ class MoreController extends GetxController {
 
   // ── Children ────────────────────────────────────────────────────────────
 
-  void _setChildFields(List<String> names) {
-    for (final c in childControllers) {
-      c.dispose();
-    }
-    childControllers.assignAll(
-      (names.isEmpty ? [''] : names).map((n) => TextEditingController(text: n)),
-    );
-  }
-
-  /// Called when the Children page opens so it shows the saved names, not ones
-  /// typed earlier and never saved.
-  void prepareChildrenForm() {
+  /// A child was added, changed or removed: shown everywhere at once.
+  void changeChildren(List<ChildModel> Function(List<ChildModel>) change) {
     final me = user.value;
-    if (me != null) _setChildFields(me.children.map((c) => c.name).toList());
-  }
-
-  List<String> get _typedChildNames => childControllers
-      .map((c) => c.text.trim())
-      .where((name) => name.isNotEmpty)
-      .toList();
-
-  void addChildField() {
-    childControllers.add(TextEditingController());
-  }
-
-  void removeChildField(int index) {
-    if (childControllers.length <= 1) return;
-    final ctrl = childControllers.removeAt(index);
-    ctrl.dispose();
-  }
-
-  Future<void> saveChildren() async {
-    if (isSaving.value) return;
-    final names = _typedChildNames;
-    isSaving.value = true;
-    try {
-      final children = await _api.saveChildren(names);
-      user.value = user.value?.copyWith(children: children);
-      Get.back();
-      CustomSnackBar.success(MoreStrings.get('children_saved'));
-    } catch (_) {
-    } finally {
-      isSaving.value = false;
+    if (me == null) {
+      loadProfile();
+    } else {
+      user.value = me.copyWith(children: change(me.children));
     }
   }
 
@@ -467,10 +422,18 @@ class MoreController extends GetxController {
     (plan) => plan.maxPerDay(kind) > currentPlan.maxPerDay(kind),
   );
 
-  /// Opens the Subscription page. For someone who needs more files of [kind],
-  /// the plan that allows them is selected already.
-  void openSubscription({String? moreOf}) {
-    final better = moreOf == null ? null : planWithMore(moreOf);
+  /// The plan Home offers: the recommended one, or for who has that one already
+  /// the biggest. Null when there is nothing bigger.
+  PlanModel? get nextPlan => plans.firstWhereOrNull(
+    (plan) =>
+        (plan.id == recommendedPlan || plan.id == plans.last.id) &&
+        plan.maxPhotos > currentPlan.maxPhotos,
+  );
+
+  /// Opens the Subscription page with [plan] selected. For someone who needs more
+  /// files of a kind, [moreOf], that is the plan that allows them.
+  void openSubscription({String? moreOf, PlanModel? plan}) {
+    final better = plan ?? (moreOf == null ? null : planWithMore(moreOf));
     _selectedPlan.value = better?.id ?? recommendedPlan;
     loadPlans();
     Get.toNamed(AppRoutes.subscriptionPricing);
@@ -489,7 +452,7 @@ class MoreController extends GetxController {
     }
     isSaving.value = true;
     try {
-      _applyUser(await _api.changePlan(selectedPlan.id));
+      showUser(await _api.changePlan(selectedPlan.id));
       CustomSnackBar.success(
         MoreStrings.get('sub_switched', {'plan': currentPlan.localizedName}),
       );
@@ -504,9 +467,6 @@ class MoreController extends GetxController {
     _languageWorker?.dispose();
     profileNameController.dispose();
     profileAddressController.dispose();
-    for (final c in childControllers) {
-      c.dispose();
-    }
     oldPasswordController.dispose();
     newPasswordController.dispose();
     confirmPasswordController.dispose();

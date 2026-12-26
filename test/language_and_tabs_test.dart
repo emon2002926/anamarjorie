@@ -107,7 +107,7 @@ void main() {
     );
     await tester.pumpWidget(const GetMaterialApp(home: BaseScreenView()));
     final tabs = Get.find<BaseScreenController>();
-    for (final tab in ['Favorites', 'Memories', 'Profile']) {
+    for (final tab in ['Favorites', 'Journal', 'Profile']) {
       await tester.tap(find.text(tab).last);
       await tester.pump();
       expect(tabs.currentIndex.value, isNot(BaseScreenController.homeTab));
@@ -128,7 +128,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const GetMaterialApp(home: BaseScreenView()));
-    for (final tab in ['Favorites', 'Memories', 'Profile', 'Home']) {
+    for (final tab in ['Favorites', 'Journal', 'Profile', 'Home']) {
       await tester.tap(find.text(tab).last);
       await tester.pump();
       expect(tester.getCenter(find.byIcon(Icons.add)).dx, 206);

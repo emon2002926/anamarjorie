@@ -2,16 +2,16 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:anamarjorie/core/constants/language_controller.dart';
+import 'package:anamarjorie/core/constants/strings/strings_base.dart';
 import 'package:anamarjorie/core/services/api/services/api_services.dart';
 import 'package:anamarjorie/core/util/app_date.dart';
-import 'package:anamarjorie/core/widgets/image/app_network_image.dart';
+import 'package:anamarjorie/features/auth/models/plan_model.dart';
 import 'package:anamarjorie/features/auth/models/user_model.dart';
 import 'package:anamarjorie/features/favorite/data/favorite_api.dart';
 import 'package:anamarjorie/features/home/controllers/home_controller.dart';
 import 'package:anamarjorie/features/home/data/home_api.dart';
-import 'package:anamarjorie/features/home/models/home_model.dart';
+import 'package:anamarjorie/features/home/models/feature_card_model.dart';
 import 'package:anamarjorie/features/home/views/home_view.dart';
-import 'package:anamarjorie/features/home/widgets/home_memory_card.dart';
 import 'package:anamarjorie/features/memories/controllers/memories_controller.dart';
 import 'package:anamarjorie/features/memories/data/memories_api.dart';
 import 'package:anamarjorie/features/memories/data/note_drafts.dart';
@@ -28,7 +28,7 @@ import 'package:visibility_detector/visibility_detector.dart';
 
 class _HomeApi extends HomeApi {
   _HomeApi(super.api);
-  final requests = <Completer<HomeModel>>[];
+  final requests = <Completer<FeatureCardModel>>[];
   List<EntryModel> latest = const [];
   bool latestFails = false;
 
@@ -37,8 +37,8 @@ class _HomeApi extends HomeApi {
       latestFails ? throw Exception('offline') : latest;
 
   @override
-  Future<HomeModel> fetchHome({bool silent = true}) {
-    requests.add(Completer<HomeModel>());
+  Future<FeatureCardModel> fetchFeatureCard({bool silent = true}) {
+    requests.add(Completer<FeatureCardModel>());
     return requests.last.future;
   }
 }
@@ -56,11 +56,15 @@ class _FavoriteApi extends FavoriteApi {
 }
 
 class _MoreApi extends MoreApi {
-  _MoreApi(super.api);
+  _MoreApi(super.api, [this.account = const {}]);
+  final Map<String, Object?> account;
 
   @override
   Future<UserModel> fetchMe({bool silent = true}) async =>
-      UserModel.fromJson(const {'full_name': 'Test Mom'});
+      UserModel.fromJson({'full_name': 'Test Mom', ...account});
+
+  @override
+  Future<List<PlanModel>> fetchPlans() async => const [];
 }
 
 class _MemoriesApi extends MemoriesApi {
@@ -75,30 +79,13 @@ class _MemoriesApi extends MemoriesApi {
 
 class _Memories extends MemoriesController {
   _Memories({super.api});
-  EntryModel? opened;
-
-  @override
-  void openMemoryDetail({EntryModel? entry, DateTime? date}) => opened = entry;
 }
 
-HomeModel _home(String title, {int memories = 0, bool hearts = true}) =>
-    HomeModel.fromJson({
-      'feature_card': {
-        'title': title,
-        'daily_inspiration': 'Be here now',
-        'date': '2026-12-23',
-      },
-      'memories': [
-        for (var i = 1; i <= memories; i++)
-          {
-            'id': i,
-            'date': '2026-12-0$i',
-            'note': i == 2 ? '' : 'Note $i',
-            'background_image': 'http://test.local/bg$i.png',
-            if (hearts) 'is_favorite': i == 1,
-          },
-      ],
-    });
+FeatureCardModel _home(String title) => FeatureCardModel.fromJson({
+  'title': title,
+  'daily_inspiration': 'Be here now',
+  'date': '2026-12-23',
+});
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -135,9 +122,9 @@ void main() {
   tearDown(() => Get.reset());
 
   test('missing fields never break parsing', () {
-    final home = HomeModel.fromJson(const {});
-    expect(home.featureCard.title, '');
-    expect(home.memories, isEmpty);
+    final card = FeatureCardModel.fromJson(const {});
+    expect(card.title, '');
+    expect(card.date, AppDate.today());
   });
 
   test('saving reloads home, and the latest answer wins', () async {
@@ -146,12 +133,11 @@ void main() {
     memories.savedCount.value++;
     await pumpEventQueue();
     expect(api.requests, hasLength(2));
-    api.requests[1].complete(_home('New', memories: 1));
+    api.requests[1].complete(_home('New'));
     await pumpEventQueue();
     api.requests[0].complete(_home('Old'));
     await pumpEventQueue();
     expect(controller.featureCard.value?.title, 'New');
-    expect(controller.memories, hasLength(1));
   });
 
   test('changing the language reloads home', () async {
@@ -166,33 +152,6 @@ void main() {
     expect(controller.featureCard.value?.title, 'Inspiración del día');
   });
 
-  test('the heart updates at once and rolls back on failure', () async {
-    Get.put(controller);
-    api.requests[0].complete(_home('Title', memories: 2));
-    await pumpEventQueue();
-    bool? heart(int i) => controller.memories[i].isFavorite;
-    expect([heart(0), heart(1)], [true, false]);
-
-    final saving = controller.toggleFavorite(controller.memories[1]);
-    expect(heart(1), isTrue);
-    await saving;
-    expect(heart(1), isTrue);
-    expect(favorites.calls, [(DateTime(2026, 12, 2), true)]);
-
-    favorites.fail = true;
-    await controller.toggleFavorite(controller.memories[0]);
-    expect(heart(0), isTrue);
-
-    // Hearted on another page.
-    controller.setFavoriteFlag(DateTime(2026, 12, 1), false);
-    expect(heart(0), isFalse);
-  });
-
-  test('no hearts until the server sends them', () {
-    final memory = _home('Title', memories: 1, hearts: false).memories.single;
-    expect(memory.isFavorite, isNull);
-  });
-
   test('the week runs from Monday and knows the written days', () async {
     final today = AppDate.today();
     api.latest = [
@@ -204,7 +163,7 @@ void main() {
       ),
     ];
     Get.put(controller);
-    api.requests[0].complete(_home('Title', memories: 1));
+    api.requests[0].complete(_home('Title'));
     await pumpEventQueue();
     final week = controller.week;
     expect(week, hasLength(7));
@@ -212,34 +171,22 @@ void main() {
     expect(week.any((day) => AppDate.sameDay(day, today)), isTrue);
     expect(controller.isWritten(today), isTrue);
     expect(controller.isWritten(DateTime(2020)), isFalse);
-    // A card opens with the files that are already known.
-    controller.openMemory(0);
-    expect(memories.opened?.media, hasLength(1));
   });
 
   test('a problem with the last memories never hides the page', () async {
     api.latestFails = true;
     Get.put(controller);
-    api.requests[0].complete(_home('Title', memories: 2));
+    api.requests[0].complete(_home('Title'));
     await pumpEventQueue();
     expect(controller.homeFailed.value, isFalse);
-    expect(controller.memories, hasLength(2));
   });
 
-  test('cards show what was typed last, also over an older copy', () async {
-    final day = DateTime(2026, 12);
-    // The copy is older than the text the draft started from.
-    NoteDrafts.save(day, 'Note 1 and more', base: 'Note 1 and');
-    NoteDrafts.save(DateTime(2026, 12, 20), 'New page', base: '');
+  test('a text still on this phone counts as written', () async {
+    final day = DateTime(2026, 12, 20);
+    NoteDrafts.save(day, 'New page', base: '');
     addTearDown(NoteDrafts.clear);
     Get.put(controller);
-    api.requests[0].complete(_home('Title', memories: 1));
-    await pumpEventQueue();
-    expect(controller.memories.map((m) => m.note), [
-      'New page',
-      'Note 1 and more',
-    ]);
-    expect(controller.isWritten(DateTime(2026, 12, 20)), isTrue);
+    expect(controller.isWritten(day), isTrue);
   });
 
   test('a name changed in Profile is greeted right away', () async {
@@ -268,71 +215,138 @@ void main() {
 
   test('a failed refresh keeps the shown data', () async {
     Get.put(controller);
-    api.requests[0].complete(_home('Title', memories: 4));
+    api.requests[0].complete(_home('Title'));
     await pumpEventQueue();
     final refresh = controller.refreshHome();
     api.requests[1].completeError(Exception('offline'));
     await refresh;
     expect(controller.homeFailed.value, isTrue);
     expect(controller.isLoading.value, isFalse);
-    expect(controller.memories, hasLength(4));
+    expect(controller.featureCard.value?.title, 'Title');
   });
 
-  for (final size in const [Size(412, 915), Size(320, 640)]) {
-    testWidgets('shows the server data on a ${size.width.toInt()} wide phone', (
-      tester,
-    ) async {
-      tester.view.physicalSize = size;
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      Get.lazyPut(() => MoreController());
-      Get.put(controller);
-      api.requests[0].complete(_home('Server title', memories: 4));
-      await tester.pumpWidget(
-        const GetMaterialApp(home: Scaffold(body: HomeView())),
-      );
-      await tester.pump();
-
-      expect(find.text('Server title'), findsOneWidget);
-      expect(find.text('Be here now'), findsOneWidget);
-      expect(find.byType(HomeMemoryCard), findsNWidgets(4));
-      expect(find.text('Note 1'), findsOneWidget);
-      expect(find.text('Dec\nTue'), findsOneWidget);
-      expect(find.text('Dec\nWed'), findsOneWidget);
-      final urls = tester
-          .widgetList<AppNetworkImage>(find.byType(AppNetworkImage))
-          .map((image) => image.url);
-      expect(find.image(const AssetImage('assets/Daily1.png')), findsOneWidget);
-      // Every card shows its own day's background, never a shared bundled one.
-      expect(
-        urls,
-        containsAll([
-          for (var i = 1; i <= 4; i++) 'http://test.local/bg$i.png',
-        ]),
-      );
-      expect(
-        find.image(const AssetImage('assets/memoryBackground.png')),
-        findsNothing,
-      );
-
-      await tester.ensureVisible(find.text('Note 1'));
-      await tester.pump();
-      expect(
-        find.descendant(
-          of: find.byType(HomeMemoryCard),
-          matching: find.byIcon(Icons.favorite_rounded),
-        ),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('Note 1'));
-      expect(memories.opened?.note, 'Note 1');
-      expect(memories.opened?.date, DateTime(2026, 12, 1));
-      expect(memories.opened?.backgroundUrl, 'http://test.local/bg1.png');
-      expect(tester.takeException(), isNull);
+  Future<MoreController> show(
+    WidgetTester tester, {
+    Map<String, Object?> account = const {},
+    Size size = const Size(412, 915),
+    double textSize = 1,
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = textSize;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    addTearDown(() async {
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 1));
     });
+    final services = Get.find<ApiServices>();
+    final more = Get.put(MoreController(api: _MoreApi(services, account)));
+    controller = Get.put(
+      HomeController(
+        homeApi: api,
+        moreApi: _MoreApi(services, account),
+        favoriteApi: favorites,
+      ),
+    );
+    api.requests[0].complete(_home('Server title'));
+    await tester.pumpWidget(
+      const GetMaterialApp(home: Scaffold(body: HomeView())),
+    );
+    await tester.pump();
+    return more;
   }
+
+  Map<String, Object?> children(int n) => {
+    'children': [
+      for (var i = 1; i <= n; i++) {'id': i, 'name': 'Child $i'},
+    ],
+  };
+
+  for (final (size, textSize) in const [
+    (Size(412, 915), 1.0),
+    (Size(320, 640), 1.0),
+    (Size(360, 740), 2.0),
+    (Size(1024, 1366), 1.0),
+  ]) {
+    for (final n in [0, 1, 2, 6]) {
+      for (final language in ['en', 'es']) {
+        testWidgets('$n children on ${size.width.toInt()} wide, text '
+            '$textSize, $language', (tester) async {
+          StringsBase.code = language;
+          addTearDown(() => StringsBase.code = 'en');
+          await show(
+            tester,
+            account: children(n),
+            size: size,
+            textSize: textSize,
+          );
+          expect(find.text('Server title'), findsOneWidget);
+          expect(find.text('Be here now'), findsOneWidget);
+          expect(
+            find.image(const AssetImage('assets/home_arch.webp')),
+            findsOneWidget,
+          );
+          for (var i = 1; i <= n; i++) {
+            expect(find.text('Child $i'), findsOneWidget);
+          }
+          final add = find.text(language == 'en' ? 'Add Child' : 'Añadir hijo');
+          await tester.ensureVisible(add);
+          await tester.pump();
+          // Swiped into view, however many there are.
+          expect(tester.getCenter(add).dx, inInclusiveRange(0, size.width));
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  }
+
+  testWidgets('nothing about children or plans before the account is known', (
+    tester,
+  ) async {
+    final more = await show(tester);
+    more.user.value = null;
+    await tester.pump();
+    expect(find.text('My Children'), findsOneWidget);
+    expect(find.text('Add Child'), findsNothing);
+    expect(find.text('Upgrade Plan'), findsNothing);
+  });
+
+  testWidgets('the plan card always offers a bigger plan', (tester) async {
+    final more = await show(tester);
+    for (final (plan, photos, offered) in const [
+      ('Free', 1, 'Premium'),
+      ('Standard', 3, 'Premium'),
+      ('Premium', 5, 'Pro'),
+      ('Monthly', 5, 'Pro'),
+      ('Pro', 10, null),
+    ]) {
+      more.user.value = UserModel.fromJson({
+        'plan': {'id': plan, 'name': plan, 'max_photos': photos},
+      });
+      await tester.pump();
+      expect(
+        find.textContaining('Unlock more with'),
+        offered == null ? findsNothing : findsOneWidget,
+        reason: plan,
+      );
+      if (offered != null) {
+        expect(find.text('Unlock more with $offered'), findsOneWidget);
+      }
+    }
+  });
+
+  testWidgets('pulling Home down also refreshes the children', (tester) async {
+    final more = await show(tester, account: children(2));
+    more.user.value = UserModel.fromJson(children(1));
+    await tester.pump();
+    expect(find.text('Child 2'), findsNothing);
+    final refresh = controller.refreshHome();
+    api.requests.last.complete(_home('Server title'));
+    await refresh;
+    await tester.pump();
+    expect(find.text('Child 2'), findsOneWidget);
+  });
 
   testWidgets('the banner opens the inspiration with today’s quote along', (
     tester,

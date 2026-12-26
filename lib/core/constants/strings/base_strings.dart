@@ -10,7 +10,7 @@ class BaseStrings {
     'en': {
       'tab_home': 'Home',
       'tab_favorite': 'Favorites',
-      'tab_memories': 'Memories',
+      'tab_memories': 'Journal',
       'tab_profile': 'Profile',
       'write_today': 'Write today’s page',
       'offline': 'Can’t connect. Showing your saved pages.',
@@ -18,7 +18,7 @@ class BaseStrings {
     'es': {
       'tab_home': 'Inicio',
       'tab_favorite': 'Favoritos',
-      'tab_memories': 'Recuerdos',
+      'tab_memories': 'Diario',
       'tab_profile': 'Perfil',
       'write_today': 'Escribir la página de hoy',
       'offline': 'Sin conexión. Mostrando tus páginas guardadas.',

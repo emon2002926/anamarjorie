@@ -25,6 +25,17 @@ abstract final class AppColors {
   static const Color tint = Color(0xFFF1E8DD);
   static const Color tintStrong = Color(0xFFE9DCCD);
   static const Color heart = Color(0xFFBB5159);
+
+  // The warmer look of the new design: so far only Home and the bottom bar.
+  static const Color warm = Color(0xFF81502F);
+  static const Color warmPaper = Color(0xFFFEF7F1);
+  static const Color warmBar = Color(0xFFFBF2E9);
+  static const Color warmTint = Color(0xFFFAE5D3);
+  static const Color warmTintStrong = Color(0xFFF5DFC8);
+  static const Color warmBorder = Color(0xFFEAD3BE);
+  static const List<BoxShadow> warmShadow = [
+    BoxShadow(color: Color(0x24704A32), blurRadius: 16, offset: Offset(0, 6)),
+  ];
   static const Color error = Color(0xFFB3261E);
 
   /// Messages at the bottom of the screen, and the tint of their icon.

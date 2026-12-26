@@ -105,8 +105,8 @@ class _BottomBar extends GetView<BaseScreenController> {
     return DecoratedBox(
       // Behind the phone's own bar too, so there is no strip in another color.
       decoration: const BoxDecoration(
-        color: AppColors.paper,
-        border: Border(top: BorderSide(color: AppColors.cardBorder)),
+        color: AppColors.warmBar,
+        border: Border(top: BorderSide(color: AppColors.warmBorder)),
       ),
       child: SafeArea(
         top: false,
@@ -131,7 +131,7 @@ class _BottomBar extends GetView<BaseScreenController> {
                   child: Tooltip(
                     message: BaseStrings.get('write_today'),
                     child: Material(
-                      color: AppColors.primary,
+                      color: AppColors.warm,
                       shape: const CircleBorder(),
                       elevation: 5,
                       shadowColor: AppColors.primaryShadow.withValues(
@@ -195,7 +195,7 @@ class _NavItem extends GetView<BaseScreenController> {
     return Expanded(
       child: Obx(() {
         final isSelected = controller.currentIndex.value == tab;
-        final color = isSelected ? AppColors.primary : AppColors.textSecondary;
+        final color = isSelected ? AppColors.warm : AppColors.textSecondary;
         return Semantics(
           button: true,
           selected: isSelected,

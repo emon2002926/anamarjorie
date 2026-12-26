@@ -22,9 +22,9 @@ class WeekStrip extends GetView<HomeController> {
         vertical: context.h(6),
       ),
       decoration: BoxDecoration(
-        color: AppColors.paper,
+        color: AppColors.warmPaper,
         borderRadius: BorderRadius.circular(context.w(18)),
-        border: Border.all(color: AppColors.cardBorder),
+        boxShadow: AppColors.warmShadow,
       ),
       child: Obx(
         () => Row(
@@ -75,7 +75,7 @@ class _WeekDay extends StatelessWidget {
                 style: TextStyle(
                   fontSize: context.sp(12.5),
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+                  color: AppColors.textPrimary,
                 ),
               ),
               SizedBox(height: context.h(4)),
@@ -86,19 +86,19 @@ class _WeekDay extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: isToday
-                      ? AppColors.primary
+                      ? AppColors.warm
                       : isWritten
-                      ? AppColors.tintStrong
+                      ? AppColors.warmTintStrong
                       : null,
                   border: onTap != null && !isToday && !isWritten
-                      ? Border.all(color: AppColors.border)
+                      ? Border.all(color: AppColors.warmBorder)
                       : null,
                 ),
                 child: isWritten
                     ? Icon(
                         Icons.check_rounded,
                         size: context.sp(20),
-                        color: isToday ? Colors.white : AppColors.primary,
+                        color: isToday ? Colors.white : AppColors.warm,
                       )
                     : Text(
                         '${day.day}',

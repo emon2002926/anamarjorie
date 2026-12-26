@@ -38,7 +38,14 @@ class _Server {
     Object? data;
     switch (request.url.path) {
       case '/me':
-        data = {'id': 1, 'full_name': 'Ana', 'email': 'ana@example.com'};
+        data = {
+          'id': 1,
+          'full_name': 'Ana',
+          'email': 'ana@example.com',
+          'children': [
+            {'id': 1, 'name': 'Mia'},
+          ],
+        };
       case '/home':
         data = {
           'feature_card': {
@@ -194,7 +201,7 @@ void main() {
     }
 
     await start();
-    expect(find.text('First steps'), findsOneWidget);
+    expect(find.text('Mia'), findsOneWidget);
     expect(find.text(notice), findsNothing);
     await stop();
 
@@ -208,8 +215,8 @@ void main() {
     expect(find.text(notice), findsOneWidget);
     expect(find.text('Hello, Ana'), findsOneWidget);
     expect(find.text('Be here now'), findsOneWidget);
-    expect(find.text('First steps'), findsOneWidget);
-    await tester.tap(find.text('Memories').last);
+    expect(find.text('Mia'), findsOneWidget);
+    await tester.tap(find.text('Journal'));
     await tester.pumpAndSettle();
     expect(find.text('First steps'), findsOneWidget);
     await tester.tap(find.text('Profile').last);
@@ -222,7 +229,7 @@ void main() {
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.text(notice), findsNothing);
-    await tester.tap(find.text('Home').last);
+    await tester.tap(find.text('Journal'));
     await tester.pumpAndSettle();
     expect(find.text('Second steps'), findsOneWidget);
     expect(tester.takeException(), isNull);

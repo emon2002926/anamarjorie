@@ -5,7 +5,9 @@ import '../../../core/constants/language_controller.dart';
 import '../../../core/services/api/services/api_services.dart';
 import '../../../core/util/app_date.dart';
 import '../../../routes/app_routes.dart';
-import '../../base_screen/controllers/base_screen_controller.dart';
+import '../../auth/models/plan_model.dart';
+import '../../auth/models/user_model.dart';
+import '../../children/controllers/child_controller.dart';
 import '../../favorite/controllers/favorite_controller.dart';
 import '../../favorite/data/favorite_api.dart';
 import '../../memories/controllers/memories_controller.dart';
@@ -14,9 +16,10 @@ import '../../memories/models/day_model.dart';
 import '../../more/controllers/more_controller.dart';
 import '../../more/data/more_api.dart';
 import '../data/home_api.dart';
-import '../models/home_model.dart';
+import '../models/feature_card_model.dart';
 
-/// Home: greeting, plus the feature card and latest memories from GET /home.
+/// Home: greeting, this week, today's inspiration, and the children and plan of
+/// the account in [MoreController].
 class HomeController extends GetxController {
   HomeController({HomeApi? homeApi, MoreApi? moreApi, FavoriteApi? favoriteApi})
     : _homeApi = homeApi ?? HomeApi(Get.find<ApiServices>()),
@@ -29,10 +32,8 @@ class HomeController extends GetxController {
 
   final RxString userName = ''.obs;
   final Rxn<FeatureCardModel> featureCard = Rxn<FeatureCardModel>();
-  final RxList<HomeMemoryModel> memories = <HomeMemoryModel>[].obs;
 
-  /// The last memories with their files, by day (yyyy-MM-dd): for the week and
-  /// the icons on the cards.
+  /// The last memories, by day (yyyy-MM-dd): for the week.
   final RxMap<String, EntryModel> latest = <String, EntryModel>{}.obs;
 
   /// Heart of today's inspiration: any day can be a favorite.
@@ -101,6 +102,7 @@ class HomeController extends GetxController {
     try {
       final user = await _moreApi.fetchMe();
       userName.value = user.displayName;
+      if (Get.isRegistered<MoreController>()) _account.showUser(user);
       userFailed.value = false;
     } catch (_) {
       userFailed.value = true;
@@ -113,45 +115,27 @@ class HomeController extends GetxController {
   Future<void> loadHome() async {
     final request = ++_homeRequest;
     _shownDay = AppDate.today();
-    await Future.wait([_loadCards(request), _loadLatest(request)]);
+    await Future.wait([_loadCard(request), _loadLatest(request)]);
   }
 
-  Future<void> _loadCards(int request) async {
+  Future<void> _loadCard(int request) async {
     try {
-      final home = await _homeApi.fetchHome();
+      final card = await _homeApi.fetchFeatureCard();
       if (request != _homeRequest) return;
-      featureCard.value = home.featureCard;
-      memories.assignAll(_withDrafts(home.memories));
+      featureCard.value = card;
       homeFailed.value = false;
     } catch (_) {
       if (request == _homeRequest) homeFailed.value = true;
     }
   }
 
-  /// Without it the cards only miss their icons, so a problem is not shown.
+  /// Without it the week only misses its ticks, so a problem is not shown.
   Future<void> _loadLatest(int request) async {
     try {
       final entries = await _homeApi.fetchLatest();
       if (request != _homeRequest) return;
       latest.assignAll({for (final e in entries) AppDate.iso(e.date): e});
     } catch (_) {}
-  }
-
-  static const _maxCards = 4;
-
-  /// The memories as the user knows them, with the texts still waiting on this
-  /// phone.
-  List<HomeMemoryModel> _withDrafts(List<HomeMemoryModel> memories) {
-    final drafts = NoteDrafts.all();
-    if (drafts.isEmpty) return memories;
-    final days = {for (final memory in memories) memory.date: memory};
-    for (final draft in drafts) {
-      final memory =
-          days[draft.date] ?? HomeMemoryModel(id: 0, date: draft.date);
-      days[draft.date] = memory.copyWith(note: draft.note);
-    }
-    final all = days.values.toList()..sort((a, b) => b.date.compareTo(a.date));
-    return all.take(_maxCards).toList();
   }
 
   // ── This week ───────────────────────────────────────────────────────────
@@ -175,11 +159,7 @@ class HomeController extends GetxController {
 
   // ── Favorites ───────────────────────────────────────────────────────────
 
-  /// Heart on a memory card: saves / removes the day in Favorites.
-  /// Updates the card right away and rolls back if the request fails.
-  Future<void> toggleFavorite(HomeMemoryModel memory) =>
-      _setFavorite(memory.date, !(memory.isFavorite ?? false));
-
+  /// Updates the heart right away and rolls back if the request fails.
   Future<void> toggleTodayFavorite() =>
       _setFavorite(AppDate.today(), !todayFavorite.value);
 
@@ -198,13 +178,9 @@ class HomeController extends GetxController {
     }
   }
 
-  /// Keeps the hearts in sync when a day is hearted on another page.
+  /// Keeps today's heart in sync when a day is hearted on another page.
   void setFavoriteFlag(DateTime date, bool favorite) {
     if (AppDate.sameDay(date, AppDate.today())) todayFavorite.value = favorite;
-    final i = memories.indexWhere((m) => AppDate.sameDay(m.date, date));
-    if (i >= 0 && memories[i].isFavorite != null) {
-      memories[i] = memories[i].copyWith(isFavorite: favorite);
-    }
   }
 
   /// The page gets today's quote along, so it is there at once.
@@ -222,25 +198,24 @@ class HomeController extends GetxController {
     );
   }
 
-  void seeAllMemories() => Get.find<BaseScreenController>().selectTab(
-    BaseScreenController.memoriesTab,
-  );
+  // ── Children and plan ───────────────────────────────────────────────────
 
-  void openMemory(int index) {
-    final memory = memories[index];
-    final known = latest[AppDate.iso(memory.date)];
-    // The page loads the rest of the day itself.
-    Get.find<MemoriesController>().openMemoryDetail(
-      entry: EntryModel(
-        id: memory.id,
-        date: memory.date,
-        note: memory.note,
-        backgroundUrl: memory.backgroundImage,
-        media: known?.media ?? const [],
-        isFavorite: memory.isFavorite ?? false,
-      ),
-    );
-  }
+  /// Null while the account is not known.
+  List<ChildModel>? get children => _account.user.value?.children;
+
+  /// The page of [child], or an empty one to add a child.
+  void openChild([ChildModel? child]) =>
+      Get.find<ChildController>().open(child);
+
+  void manageChildren() => Get.toNamed(AppRoutes.yourChildren);
+
+  /// The plan to offer; null when there is no bigger one.
+  PlanModel? get nextPlan =>
+      _account.user.value == null ? null : _account.nextPlan;
+
+  void openPlans() => _account.openSubscription(plan: nextPlan);
+
+  MoreController get _account => Get.find<MoreController>();
 
   @override
   void onClose() {

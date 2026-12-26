@@ -29,6 +29,7 @@ class UserAvatar extends StatelessWidget {
           width: size,
           height: size,
           fallbackIcon: Icons.person_rounded,
+          isCropped: true,
           placeholderColor: AppColors.tintStrong,
         ),
       ),

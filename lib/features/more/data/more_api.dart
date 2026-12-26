@@ -41,7 +41,6 @@ class MoreApi {
 
   static const _me = '/me';
   static const _avatar = '/me/avatar';
-  static const _children = '/me/children';
   static const _changePassword = '/auth/change-password';
   static const _account = '/auth/account';
   static const _faqs = '/faqs';
@@ -96,14 +95,6 @@ class MoreApi {
       imageFile: image,
     );
     return UserModel.fromJson(res.asMap ?? const {});
-  }
-
-  Future<List<ChildModel>> saveChildren(List<String> names) async {
-    final res = await _api.put(_children, body: {'children': names});
-    return (res.asList ?? const [])
-        .whereType<Map<String, dynamic>>()
-        .map(ChildModel.fromJson)
-        .toList();
   }
 
   /// Returns this device's new sign-in, which replaces the old one.

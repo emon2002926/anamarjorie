@@ -1,15 +1,46 @@
+import '../../../core/constants/strings/children_strings.dart';
+import '../../../core/util/app_date.dart';
 import 'plan_model.dart';
 
 class ChildModel {
-  const ChildModel({required this.id, required this.name});
+  const ChildModel({
+    required this.id,
+    required this.name,
+    this.birthday,
+    this.photoUrl = '',
+  });
 
   factory ChildModel.fromJson(Map<String, dynamic> json) => ChildModel(
     id: (json['id'] as num?)?.toInt() ?? 0,
     name: json['name'] as String? ?? '',
+    birthday: AppDate.parse(json['birthday']),
+    photoUrl:
+        json['photo_thumbnail_url'] as String? ??
+        json['photo_url'] as String? ??
+        '',
   );
 
   final int id;
   final String name;
+  final DateTime? birthday;
+
+  /// '' when there is none.
+  final String photoUrl;
+
+  /// "8 months" / "4 years"; null without a birthday.
+  String? get age =>
+      birthday == null ? null : ageOn(AppDate.today(), birthday!);
+
+  /// In months for the first two years, as parents say it.
+  static String ageOn(DateTime day, DateTime birthday) {
+    var months = (day.year - birthday.year) * 12 + day.month - birthday.month;
+    if (day.day < birthday.day) months--;
+    if (months < 1) return ChildrenStrings.get('age_newborn');
+    if (months == 1) return ChildrenStrings.get('age_month');
+    return months < 24
+        ? ChildrenStrings.get('age_months', {'n': '$months'})
+        : ChildrenStrings.get('age_years', {'n': '${months ~/ 12}'});
+  }
 }
 
 /// The signed-in user (GET /me).

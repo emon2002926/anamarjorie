@@ -72,10 +72,7 @@ class MoreView extends GetView<MoreController> {
                           value: controller.childNames.isEmpty
                               ? MoreStrings.get('more_children_add')
                               : controller.childNames,
-                          onTap: () {
-                            controller.prepareChildrenForm();
-                            Get.toNamed(AppRoutes.yourChildren);
-                          },
+                          onTap: () => Get.toNamed(AppRoutes.yourChildren),
                         ),
                         SettingsRow(
                           icon: Icons.public_rounded,
