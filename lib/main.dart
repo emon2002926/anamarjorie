@@ -17,7 +17,7 @@ import 'routes/app_routes.dart';
 
 String get baseUrl {
   const fromEnv = String.fromEnvironment('BASE_URL');
-  return fromEnv.isEmpty ? 'https://app-ana.sobhoy.com/api/v1' : fromEnv;
+  return fromEnv.isEmpty ? 'https://app-ana.ssh-t.com/api/v1' : fromEnv;
 }
 
 Future<void> main() async {

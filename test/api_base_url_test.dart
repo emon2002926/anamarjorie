@@ -6,7 +6,7 @@ void main() {
     const override = String.fromEnvironment('BASE_URL');
     expect(
       app.baseUrl,
-      override.isEmpty ? 'https://app-ana.sobhoy.com/api/v1' : override,
+      override.isEmpty ? 'https://app-ana.ssh-t.com/api/v1' : override,
     );
   });
 }
