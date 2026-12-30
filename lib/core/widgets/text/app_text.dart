@@ -211,7 +211,7 @@ class AppText extends StatelessWidget {
     // Explicit style passthrough
     if (style != null) return style!;
 
-    // ✅ Use ScreenSize extension sp() — already clamped for tablets
+    // Use ScreenSize extension sp() — already clamped for tablets
     final responsiveFontSize = useResponsiveFontSize && fontSize != null
         ? context.sp(fontSize!)
         : fontSize;

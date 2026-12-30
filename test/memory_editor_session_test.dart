@@ -5,6 +5,7 @@ import 'package:anamarjorie/core/services/api/services/api_services.dart';
 import 'package:anamarjorie/features/memories/controllers/memories_controller.dart';
 import 'package:anamarjorie/features/memories/data/memories_api.dart';
 import 'package:anamarjorie/features/memories/models/day_model.dart';
+import 'package:anamarjorie/features/memories/models/diary_page.dart';
 import 'package:anamarjorie/routes/app_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,17 +29,18 @@ class _DelayedApi extends MemoriesApi {
   final uploaded = Completer<EntryModel>();
 
   @override
-  Future<DayModel> fetchDay(DateTime date, {bool silent = false}) async =>
-      DayModel(date: date);
+  Future<DayModel> fetchDay(DiaryPage page, {bool silent = false}) async =>
+      DayModel(date: page.day);
 
   @override
-  Future<EntryModel> saveNote(DateTime date, String note) => saved.future;
+  Future<EntryModel> saveNote(DiaryPage page, String note) => saved.future;
 
   @override
   Future<EntryModel> addMedia(
-    DateTime date, {
+    DiaryPage page, {
     required String kind,
     required File file,
+    Duration? length,
   }) => uploaded.future;
 }
 
@@ -48,6 +50,7 @@ void main() {
   ) async {
     final api = _DelayedApi(Get.put(ApiServices(baseUrl: 'http://test.local')));
     final controller = MemoriesController(api: api, picker: _Picker());
+    controller.childId.value = 1;
     addTearDown(() => Get.reset());
     await tester.pumpWidget(
       GetMaterialApp(

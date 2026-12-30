@@ -17,12 +17,12 @@ class FavoriteApi {
         .toList();
   }
 
-  Future<void> add(DateTime date) =>
-      _api.post(_favorites, body: {'date': AppDate.iso(date)});
-
-  Future<void> remove(DateTime date) =>
-      _api.delete('$_favorites/${AppDate.iso(date)}');
-
-  Future<void> setFavorite(DateTime date, bool favorite) =>
-      favorite ? add(date) : remove(date);
+  /// The heart on the memory of a child, or without [childId] on the day's
+  /// inspiration.
+  Future<void> setFavorite(DateTime date, bool favorite, {int? childId}) {
+    final whose = '?child=${childId ?? ''}';
+    return favorite
+        ? _api.post('$_favorites$whose', body: {'date': AppDate.iso(date)})
+        : _api.delete('$_favorites/${AppDate.iso(date)}$whose');
+  }
 }

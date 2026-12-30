@@ -39,24 +39,30 @@ class AppDialog extends StatelessWidget {
   /// Shown between the text and the buttons, e.g. a password field.
   final Widget? child;
 
-  /// True only when the user tapped [confirmLabel].
+  /// True only when the user tapped [confirmLabel]. Without [dismissible] it stays
+  /// until one of the buttons is tapped.
   static Future<bool> confirm({
     required String title,
     required String message,
     required String confirmLabel,
     required String cancelLabel,
     bool destructive = false,
+    bool dismissible = true,
   }) async {
     final answer = await Get.dialog<bool>(
-      AppDialog(
-        title: title,
-        message: message,
-        confirmLabel: confirmLabel,
-        cancelLabel: cancelLabel,
-        destructive: destructive,
-        onConfirm: () => Get.back(result: true),
-        onCancel: () => Get.back(result: false),
+      PopScope(
+        canPop: dismissible,
+        child: AppDialog(
+          title: title,
+          message: message,
+          confirmLabel: confirmLabel,
+          cancelLabel: cancelLabel,
+          destructive: destructive,
+          onConfirm: () => Get.back(result: true),
+          onCancel: () => Get.back(result: false),
+        ),
       ),
+      barrierDismissible: dismissible,
     );
     return answer ?? false;
   }

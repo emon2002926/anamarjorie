@@ -11,14 +11,11 @@ import '../controllers/auth_controller.dart';
 import '../widgets/auth_error.dart';
 import '../widgets/auth_scaffold.dart';
 
-/// Stateless 5-digit OTP verification screen driven by [AuthController].
 class OtpView extends GetView<AuthController> {
   const OtpView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final boxSize = context.w(54);
-    final boxRadius = context.w(14);
     return AuthScaffold(
       title: AuthStrings.get('otp_title'),
       subtitle: controller.otpForSignUp.value
@@ -48,58 +45,7 @@ class OtpView extends GetView<AuthController> {
             ),
           ),
           SizedBox(height: context.h(14)),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: List.generate(5, (index) {
-              return Flexible(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: context.w(3)),
-                  child: SizedBox(
-                    width: boxSize,
-                    height: boxSize,
-                    child: TextField(
-                      controller: controller.otpControllers[index],
-                      focusNode: controller.otpFocusNodes[index],
-                      autofocus: index == 0,
-                      autofillHints: const [AutofillHints.oneTimeCode],
-                      textAlign: TextAlign.center,
-                      keyboardType: TextInputType.number,
-                      // No length limit: a whole code can be pasted.
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      onChanged: (value) =>
-                          controller.onOtpDigitChanged(index, value),
-                      style: TextStyle(
-                        fontSize: context.sp(21),
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: '-',
-                        hintStyle: TextStyle(
-                          fontSize: context.sp(21),
-                          color: AppColors.textHint,
-                        ),
-                        filled: true,
-                        fillColor: AppColors.paper,
-                        contentPadding: EdgeInsets.zero,
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(boxRadius),
-                          borderSide: const BorderSide(color: AppColors.border),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(boxRadius),
-                          borderSide: const BorderSide(
-                            color: AppColors.primary,
-                            width: 1.5,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }),
-          ),
+          _CodeField(controller: controller),
           const AuthError(AuthForm.otp),
           Obx(
             () => AppPrimaryButton(
@@ -112,7 +58,9 @@ class OtpView extends GetView<AuthController> {
           Center(
             child: Obx(
               () => TextButton(
-                onPressed: controller.isSubmitting.value
+                onPressed:
+                    controller.isSubmitting.value ||
+                        controller.isResending.value
                     ? null
                     : controller.resendOtp,
                 child: Text(AuthStrings.get('otp_resend')),
@@ -121,6 +69,99 @@ class OtpView extends GetView<AuthController> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Five boxes drawn over one hidden text field, so that fast typing, Backspace,
+/// pasting and the phone's own code suggestion all work as in any field.
+class _CodeField extends StatelessWidget {
+  const _CodeField({required this.controller});
+
+  final AuthController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = context.w(54);
+    return Stack(
+      children: [
+        ListenableBuilder(
+          listenable: Listenable.merge([
+            controller.otpController,
+            controller.otpFocusNode,
+          ]),
+          builder: (context, _) {
+            final code = controller.otpController.text;
+            // The box the next digit goes into.
+            final next = code.length < AuthController.otpLength
+                ? code.length
+                : AuthController.otpLength - 1;
+            return Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: List.generate(AuthController.otpLength, (index) {
+                final isNext =
+                    controller.otpFocusNode.hasFocus && index == next;
+                return Flexible(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: context.w(3)),
+                    child: Container(
+                      width: size,
+                      height: size,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: AppColors.paper,
+                        borderRadius: BorderRadius.circular(context.w(14)),
+                        border: Border.all(
+                          color: isNext ? AppColors.primary : AppColors.border,
+                          width: isNext ? 1.5 : 1,
+                        ),
+                      ),
+                      child: Text(
+                        index < code.length ? code[index] : '-',
+                        style: TextStyle(
+                          fontSize: context.sp(21),
+                          fontWeight: FontWeight.w600,
+                          color: index < code.length
+                              ? AppColors.textPrimary
+                              : AppColors.textHint,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            );
+          },
+        ),
+        Positioned.fill(
+          child: TextField(
+            controller: controller.otpController,
+            focusNode: controller.otpFocusNode,
+            autofocus: true,
+            autofillHints: const [AutofillHints.oneTimeCode],
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(AuthController.otpLength),
+            ],
+            onChanged: controller.onOtpChanged,
+            // Only the boxes are seen. A long press still offers to paste.
+            showCursor: false,
+            expands: true,
+            maxLines: null,
+            style: const TextStyle(color: Colors.transparent, height: 1),
+            decoration: const InputDecoration(
+              filled: false,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              contentPadding: EdgeInsets.zero,
+              counterText: '',
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -8,6 +8,7 @@ import '../../../core/constants/app_fonts.dart';
 import '../../../core/util/app_date.dart';
 import '../controllers/more_controller.dart';
 import '../widgets/more_subpage_scaffold.dart';
+import '../widgets/warm_panel.dart';
 import '../../../core/constants/strings/more_strings.dart';
 
 class _DocumentSection {
@@ -45,77 +46,88 @@ class _LegalDocumentView extends StatelessWidget {
             context.pagePadding,
             context.h(28),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (lastUpdated != null) ...[
-                Text(
-                  lastUpdated!,
-                  style: TextStyle(
-                    fontSize: context.sp(15.5),
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                SizedBox(height: context.h(18)),
-              ],
-              for (final section in sections) ...[
-                if (section.heading != null) ...[
-                  Text(
-                    section.heading!,
-                    style: TextStyle(
-                      fontFamily: AppFonts.title,
-                      fontSize: context.sp(18),
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  SizedBox(height: context.h(8)),
-                ],
-                if (section.body != null) ...[
-                  Text(
-                    section.body!,
-                    style: TextStyle(
-                      fontSize: context.sp(15.5),
-                      color: AppColors.textPrimary,
-                      height: 1.5,
-                    ),
-                  ),
-                  SizedBox(height: context.h(16)),
-                ],
-                if (section.bullets.isNotEmpty) ...[
-                  for (final bullet in section.bullets)
-                    Padding(
-                      padding: EdgeInsets.only(
-                        left: context.w(10),
-                        bottom: context.h(4),
+          child: WarmPanel(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                context.w(18),
+                context.h(18),
+                context.w(18),
+                context.h(6),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (lastUpdated != null) ...[
+                    Text(
+                      lastUpdated!,
+                      style: TextStyle(
+                        fontSize: context.sp(14.5),
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.warm,
                       ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '•  ',
-                            style: TextStyle(
-                              fontSize: context.sp(14),
-                              color: AppColors.textPrimary,
-                            ),
+                    ),
+                    SizedBox(height: context.h(14)),
+                  ],
+                  for (final section in sections) ...[
+                    if (section.heading != null) ...[
+                      Text(
+                        section.heading!,
+                        style: TextStyle(
+                          fontFamily: AppFonts.title,
+                          fontSize: context.sp(18),
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      SizedBox(height: context.h(8)),
+                    ],
+                    if (section.body != null) ...[
+                      Text(
+                        section.body!,
+                        style: TextStyle(
+                          fontSize: context.sp(15.5),
+                          color: AppColors.textPrimary,
+                          height: 1.5,
+                        ),
+                      ),
+                      SizedBox(height: context.h(16)),
+                    ],
+                    if (section.bullets.isNotEmpty) ...[
+                      for (final bullet in section.bullets)
+                        Padding(
+                          padding: EdgeInsets.only(
+                            left: context.w(10),
+                            bottom: context.h(4),
                           ),
-                          Expanded(
-                            child: Text(
-                              bullet,
-                              style: TextStyle(
-                                fontSize: context.sp(15.5),
-                                color: AppColors.textPrimary,
-                                height: 1.45,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '•  ',
+                                style: TextStyle(
+                                  fontSize: context.sp(14),
+                                  color: AppColors.textPrimary,
+                                ),
                               ),
-                            ),
+                              Expanded(
+                                child: Text(
+                                  bullet,
+                                  style: TextStyle(
+                                    fontSize: context.sp(15.5),
+                                    color: AppColors.textPrimary,
+                                    height: 1.45,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                    ),
-                  SizedBox(height: context.h(14)),
+                        ),
+                      SizedBox(height: context.h(14)),
+                    ],
+                  ],
                 ],
-              ],
-            ],
+              ),
+            ),
           ),
         ),
       ),

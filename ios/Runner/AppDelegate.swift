@@ -33,6 +33,32 @@ import UIKit
         DispatchQueue.main.async { result(still) }
       }
     }
+    // See lib/features/memories/services/video_shrinker.dart.
+    FlutterMethodChannel(
+      name: "anamarjorie/video_shrinker",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    ).setMethodCallHandler { call, result in
+      guard call.method == "shrink",
+        let arguments = call.arguments as? [String: Any],
+        let from = arguments["from"] as? String,
+        let to = arguments["to"] as? String,
+        let bitrate = arguments["bitrate"] as? Int
+      else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      shrinkVideo(URL(fileURLWithPath: from), to: URL(fileURLWithPath: to), bitrate: bitrate) {
+        worked in DispatchQueue.main.async { result(worked) }
+      }
+    }
+    // See lib/features/memories/services/phone_screen.dart.
+    FlutterMethodChannel(
+      name: "anamarjorie/screen",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    ).setMethodCallHandler { call, result in
+      UIApplication.shared.isIdleTimerDisabled = call.arguments as? Bool ?? false
+      result(nil)
+    }
   }
 }
 
@@ -51,4 +77,23 @@ private func readVideoStill(_ url: URL, pixels: Int) -> [String: Any]? {
     "picture": FlutterStandardTypedData(bytes: picture),
     "length": Int(seconds * 1000),
   ]
+}
+
+/// Writes a video as an MP4 that every phone can play: 1280 x 720 pixels, with normal
+/// colours, about [bitrate] bits a second. Says if it worked.
+private func shrinkVideo(
+  _ from: URL, to: URL, bitrate: Int, done: @escaping (Bool) -> Void
+) {
+  let video = AVURLAsset(url: from)
+  let seconds = video.duration.seconds
+  guard seconds.isFinite, seconds > 0,
+    let export = AVAssetExportSession(
+      asset: video, presetName: AVAssetExportPreset1280x720)
+  else { return done(false) }
+  export.outputURL = to
+  export.outputFileType = .mp4
+  export.shouldOptimizeForNetworkUse = true
+  // The preset alone makes files of three minutes too big to send.
+  export.fileLengthLimit = Int64(seconds * Double(bitrate) / 8)
+  export.exportAsynchronously { done(export.status == .completed) }
 }

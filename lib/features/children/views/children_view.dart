@@ -9,10 +9,13 @@ import '../../../core/widgets/feature/pull_to_refresh.dart';
 import '../../auth/models/user_model.dart';
 import '../../more/controllers/more_controller.dart';
 import '../../more/widgets/more_subpage_scaffold.dart';
+import '../../more/widgets/warm_panel.dart';
 import '../controllers/child_controller.dart';
 import '../widgets/child_avatar.dart';
+import '../widgets/view_child_photo.dart';
 
-/// All children of the account. A tap opens the page of one child.
+/// All children of the account. A tap opens the page of one child; a tap on the
+/// photo shows it over the whole screen.
 class ChildrenView extends GetView<ChildController> {
   const ChildrenView({super.key});
 
@@ -60,23 +63,21 @@ class ChildrenView extends GetView<ChildController> {
                   ),
                   style: TextStyle(
                     fontSize: context.sp(15.5),
-                    color: AppColors.textSecondary,
+                    color: AppColors.warmMuted,
                     height: 1.45,
                   ),
                 ),
                 SizedBox(height: context.h(18)),
                 if (children != null && children.isNotEmpty)
-                  Material(
-                    color: AppColors.paper,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(context.w(18)),
-                      side: const BorderSide(color: AppColors.cardBorder),
-                    ),
-                    clipBehavior: Clip.antiAlias,
+                  WarmPanel(
                     child: Column(
                       children: [
                         for (final (i, child) in children.indexed) ...[
-                          if (i > 0) Divider(indent: context.w(80)),
+                          if (i > 0)
+                            Divider(
+                              indent: context.w(80),
+                              endIndent: context.w(16),
+                            ),
                           _ChildRow(
                             child: child,
                             onTap: () => controller.open(child),
@@ -111,10 +112,14 @@ class _ChildRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            ChildAvatar(
-              size: context.w(52),
-              name: child.name,
-              photoUrl: child.photoUrl,
+            ViewChildPhoto(
+              child: child,
+              circle: ChildAvatar(
+                size: context.w(52),
+                color: AppColors.warmTintStrong,
+                name: child.name,
+                photoUrl: child.photoUrl,
+              ),
             ),
             SizedBox(width: context.w(14)),
             Expanded(
@@ -136,7 +141,7 @@ class _ChildRow extends StatelessWidget {
                     child.age ?? ChildrenStrings.get('children_no_birthday'),
                     style: TextStyle(
                       fontSize: context.sp(14.5),
-                      color: AppColors.textSecondary,
+                      color: AppColors.warmMuted,
                     ),
                   ),
                 ],
@@ -145,7 +150,7 @@ class _ChildRow extends StatelessWidget {
             Icon(
               Icons.chevron_right_rounded,
               size: context.sp(21),
-              color: AppColors.primaryLight,
+              color: AppColors.warm,
             ),
           ],
         ),

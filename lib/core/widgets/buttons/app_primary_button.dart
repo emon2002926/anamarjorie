@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../constants/app_colors.dart';
 import '../../constants/app_fonts.dart';
 import '../../util/screen_size.dart';
 
@@ -25,9 +24,9 @@ class AppPrimaryButton extends StatelessWidget {
       onPressed: isLoading ? null : onPressed,
       style: FilledButton.styleFrom(
         minimumSize: Size(double.infinity, context.h(54)),
-        disabledBackgroundColor: AppColors.primary.withValues(
-          alpha: isLoading ? 0.75 : 0.45,
-        ),
+        disabledBackgroundColor: Theme.of(
+          context,
+        ).colorScheme.primary.withValues(alpha: isLoading ? 0.75 : 0.45),
         textStyle: TextStyle(
           fontFamily: AppFonts.body,
           fontSize: context.sp(16.5),

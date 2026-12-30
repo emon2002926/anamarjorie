@@ -4,6 +4,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/strings/common_strings.dart';
 import '../../../core/constants/strings/more_strings.dart';
 import '../../../core/services/api/services/api_services.dart';
+import '../../../core/themes/themes.dart';
 import '../../../core/widgets/dialogs/app_dialog.dart';
 
 /// Asks for the password before the account is deleted. Closes itself with
@@ -66,6 +67,13 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
 
   @override
   Widget build(BuildContext context) {
+    return Theme(
+      data: warmTheme,
+      child: PopScope(canPop: !_busy, child: _dialog()),
+    );
+  }
+
+  Widget _dialog() {
     return AppDialog(
       title: MoreStrings.get('delete_title'),
       message: MoreStrings.get('delete_message'),
@@ -91,7 +99,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
               _hidden
                   ? Icons.visibility_off_outlined
                   : Icons.visibility_outlined,
-              color: AppColors.textSecondary,
+              color: AppColors.warmMuted,
             ),
             onPressed: () => setState(() => _hidden = !_hidden),
           ),

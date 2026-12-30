@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/constants/app_colors.dart';
 import '../../../core/util/screen_size.dart';
 import '../../../core/widgets/buttons/app_primary_button.dart';
 import '../../../core/widgets/text/text_field/AppTextFiled.dart';
@@ -9,7 +10,6 @@ import '../widgets/more_subpage_scaffold.dart';
 import '../../../core/constants/strings/more_strings.dart';
 import '../../../core/constants/strings/common_strings.dart';
 
-/// Stateless Change Password screen driven by [MoreController].
 class ChangePasswordView extends GetView<MoreController> {
   const ChangePasswordView({super.key});
 
@@ -29,6 +29,7 @@ class ChangePasswordView extends GetView<MoreController> {
           children: [
             Obx(
               () => AppTextField(
+                fillColor: AppColors.warmPaper,
                 label: MoreStrings.get('password_old'),
                 hintText: '********',
                 controller: controller.oldPasswordController,
@@ -41,6 +42,7 @@ class ChangePasswordView extends GetView<MoreController> {
             SizedBox(height: context.h(16)),
             Obx(
               () => AppTextField(
+                fillColor: AppColors.warmPaper,
                 label: MoreStrings.get('password_new'),
                 hintText: '********',
                 controller: controller.newPasswordController,
@@ -53,6 +55,7 @@ class ChangePasswordView extends GetView<MoreController> {
             SizedBox(height: context.h(16)),
             Obx(
               () => AppTextField(
+                fillColor: AppColors.warmPaper,
                 label: MoreStrings.get('password_retype'),
                 hintText: '********',
                 controller: controller.confirmPasswordController,

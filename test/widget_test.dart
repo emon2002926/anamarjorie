@@ -17,6 +17,7 @@ import 'package:anamarjorie/core/widgets/buttons/app_round_button.dart';
 import 'package:anamarjorie/features/auth/controllers/auth_controller.dart';
 import 'package:anamarjorie/features/daily_inspiration/views/daily_inspiration_view.dart';
 import 'package:anamarjorie/features/onboarding/controllers/onboarding_controller.dart';
+import 'package:anamarjorie/features/onboarding/models/onboarding_draft.dart';
 import 'package:anamarjorie/main.dart';
 import 'package:anamarjorie/routes/app_routes.dart';
 import 'package:anamarjorie/features/more/views/subscription_pricing_view.dart';
@@ -32,12 +33,12 @@ final _regions = [
     {'id': i + 1, 'name': name, 'image_url': ''},
 ];
 
-const _freePlan = {
-  'id': 'Free',
-  'name': 'Free',
+const _basicPlan = {
+  'id': 'Basic',
+  'name': 'Basic',
   'price': 0,
   'interval': null,
-  'features': ['1 photo per day'],
+  'max_children': 1,
 };
 
 final _user = {
@@ -48,7 +49,7 @@ final _user = {
   'avatar_url': '',
   'region': {'id': 1, 'name': 'Europe'},
   'notifications_enabled': false,
-  'plan': _freePlan,
+  'plan': _basicPlan,
   'children': [
     {'id': 1, 'name': 'Eleanor'},
   ],
@@ -159,33 +160,30 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Subscription'), findsOneWidget);
-    // Free is the account's plan and one of the choices.
-    expect(find.text('Free'), findsNWidgets(2));
+    // Basic is the account's plan and one of the choices.
+    expect(find.text('Basic'), findsNWidgets(2));
     expect(find.text('Current plan'), findsNWidgets(2));
-    for (final plan in ['Standard', 'Premium', 'Pro']) {
+    for (final plan in ['Silver', 'Gold']) {
       expect(find.text(plan), findsOneWidget);
     }
-    expect(find.text('Monthly'), findsNothing);
-    expect(find.text('Yearly'), findsNothing);
-
-    expect(find.text('Continue with Premium'), findsOneWidget);
-    await tester.ensureVisible(find.text('Pro'));
-    await tester.tap(find.text('Pro'));
+    expect(find.text('Continue with Silver'), findsOneWidget);
+    await tester.ensureVisible(find.text('Gold'));
+    await tester.tap(find.text('Gold'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Continue with Pro'));
+    await tester.tap(find.text('Continue with Gold'));
     await tester.pump();
     expect(
       find.text('Plans cannot be changed yet. You have not been charged.'),
       findsOneWidget,
     );
     // Nothing was bought: the account still has its own plan.
-    expect(find.text('Free'), findsNWidgets(2));
+    expect(find.text('Basic'), findsNWidgets(2));
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
     // Nothing to continue with on the plan the account has already.
-    await tester.ensureVisible(find.text('Free').last);
-    await tester.tap(find.text('Free').last);
+    await tester.ensureVisible(find.text('Basic').last);
+    await tester.tap(find.text('Basic').last);
     await tester.pumpAndSettle();
     final button = find.widgetWithText(FilledButton, 'This is your plan');
     expect(tester.widget<FilledButton>(button).onPressed, isNull);
@@ -235,13 +233,13 @@ void main() {
 
     // step 2: Child's Name -> Sign Up form
     expect(find.text('What’s your child’s name?'), findsOneWidget);
-    await tester.tap(find.text('Add another child'));
-    await tester.pump();
-    expect(find.byType(TextField), findsNWidgets(2));
+    expect(find.byType(TextField), findsOneWidget);
+    await tester.enterText(find.byType(TextField), ' Eleanor ');
 
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     expect(find.text('Create your diary'), findsOneWidget);
+    expect(OnboardingDraft.childName, 'Eleanor');
 
     // Sign Up form -> email OTP -> Home (no paid plans to choose from yet)
     final signUpFields = find.byType(TextField);
@@ -255,20 +253,17 @@ void main() {
     expect(find.textContaining('finish creating your account'), findsOneWidget);
     expect(find.text('mama@example.com'), findsOneWidget);
     final auth = Get.find<AuthController>();
-    expect(auth.otpFocusNodes.first.hasFocus, isTrue);
+    expect(auth.otpFocusNode.hasFocus, isTrue);
 
-    // Typed digit by digit, then a whole code pasted over it.
-    final otpBoxes = find.byType(TextField);
-    await tester.enterText(otpBoxes.at(0), '9');
+    // Digits land in the boxes; only digits, and no more than five.
+    await tester.enterText(find.byType(TextField), '9a8');
     await tester.pump();
-    expect(auth.otpFocusNodes[1].hasFocus, isTrue);
-    await tester.enterText(otpBoxes.at(0), '98');
-    expect(auth.otpControllers[0].text, '8');
-    await tester.enterText(otpBoxes.at(1), '12345');
-    await tester.pump();
-    expect(auth.otpCode, '12345');
-    expect(auth.otpFocusNodes.any((node) => node.hasFocus), isFalse);
-    await tester.tap(find.text('Confirm'));
+    expect(auth.otpCode, '98');
+    expect(find.text('9'), findsOneWidget);
+    expect(find.text('-'), findsNWidgets(3));
+
+    // A whole code at once, as pasted: the last digit sends it.
+    await tester.enterText(find.byType(TextField), 'code: 123456');
     await tester.pumpAndSettle();
     expect(find.text('My Children'), findsOneWidget);
     expect(find.text('Monthly'), findsNothing);
@@ -316,52 +311,45 @@ void main() {
     expect(find.byType(DailyInspirationView), findsNothing);
     expect(find.text('My Children'), findsOneWidget);
 
-    // '+' and "Write today's page" open today's page, which saves itself.
-    for (final open in [
-      find.byIcon(Icons.add),
-      find.text('Write today’s page'),
-    ]) {
-      await tester.tap(open);
-      await tester.pumpAndSettle();
-      expect(find.byTooltip('More options'), findsOneWidget);
-      expect(find.text('Write here. It saves by itself.'), findsOneWidget);
-      await tester.tap(find.byTooltip('Back'));
-      await tester.pumpAndSettle();
-      expect(find.text('My Children'), findsOneWidget);
-    }
-
-    // The card for a bigger plan opens the plans, with Premium selected.
-    await tester.ensureVisible(find.text('Upgrade Plan'));
-    await tester.tap(find.text('Upgrade Plan'));
+    // A child opens their diary, and its button today's page, which saves itself.
+    await tester.tap(find.text('Eleanor'));
     await tester.pumpAndSettle();
-    expect(find.text('Continue with Premium'), findsOneWidget);
-    Get.back();
+    expect(find.text('Memories'), findsOneWidget);
+    await tester.tap(find.text('Add New Memory'));
+    await tester.pumpAndSettle();
+    expect(find.text('Eleanor'), findsOneWidget);
+    expect(find.byTooltip('More options'), findsOneWidget);
+    expect(find.text('Write here. It saves by itself.'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
 
-    // The memories are in the Journal tab; bottom nav stays visible
-    await tester.tap(find.text('Journal'));
-    await tester.pumpAndSettle();
-    final calendar = find.byIcon(Icons.calendar_month_outlined);
-    expect(calendar, findsOneWidget);
-    expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Favorites'), findsOneWidget);
-    expect(find.text('Profile'), findsOneWidget);
-
-    // One calendar: the icon opens the one of the month menu, no pop-up.
-    await tester.tap(calendar);
+    // The month opens the calendar, no pop-up.
+    await tester.tap(find.text(AppDate.monthTitle(AppDate.today())));
     await tester.pumpAndSettle();
     expect(find.text('Memory saved'), findsOneWidget);
     expect(find.byType(Dialog), findsNothing);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('My Children'), findsOneWidget);
 
-    // Favorites tab (GET /favorites) -> open the memory page -> back
+    // The card for a bigger plan opens the plans, with Silver selected.
+    await tester.ensureVisible(find.text('Upgrade Plan'));
+    await tester.tap(find.text('Upgrade Plan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Continue with Silver'), findsOneWidget);
+    Get.back();
+    await tester.pumpAndSettle();
+
+    // Favorites tab (GET /favorites) -> open the inspiration -> back
     await tester.tap(find.text('Favorites'));
     await tester.pumpAndSettle();
     expect(find.text('Favorites'), findsNWidgets(2));
     expect(find.text('Inspiration'), findsOneWidget);
 
-    await tester.tap(find.textContaining('Every day is a new').first);
-    await tester.pumpAndSettle();
-    expect(find.text('Write here. It saves by itself.'), findsOneWidget);
+    await tester.tap(find.textContaining('Every day is a new').last);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(DailyInspirationView), findsOneWidget);
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     expect(find.text('Favorites'), findsNWidgets(2));
@@ -408,7 +396,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // The Subscription page opens from the profile.
-    expect(find.text('Free plan'), findsOneWidget);
+    expect(find.text('Basic plan'), findsOneWidget);
     await tester.ensureVisible(find.text('Subscription'));
     await tester.tap(find.text('Subscription'));
     await tester.pumpAndSettle();

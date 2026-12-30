@@ -10,9 +10,12 @@ import '../../../core/constants/strings/memories_strings.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_fonts.dart';
 import '../../../core/util/screen_size.dart';
+import '../../../core/widgets/dialogs/app_dialog.dart';
 import '../services/voice_recorder.dart';
+import 'audio_player_tile.dart';
 
-/// Longest voice memory, in seconds. Recording stops by itself at this point.
+/// Longest voice memory in seconds while the plan is not known. Recording stops
+/// by itself at this point.
 const int kMaxAudioSeconds = 5 * 60;
 
 /// "1:05" for 65 seconds.
@@ -22,10 +25,16 @@ String formatAudioDuration(Duration d) {
   return '$minutes:$seconds';
 }
 
-/// Opens the recorder; resolves to the recorded file, or null if cancelled.
-Future<File?> showAudioRecorderSheet({VoiceRecorder? recorder}) {
-  return Get.bottomSheet<File>(
-    AudioRecorderSheet(recorder: recorder ?? RecordVoiceRecorder()),
+/// Opens the recorder; resolves to the recording, or null if cancelled.
+Future<VoiceRecording?> showAudioRecorderSheet({
+  VoiceRecorder? recorder,
+  int maxSeconds = kMaxAudioSeconds,
+}) {
+  return Get.bottomSheet<VoiceRecording>(
+    AudioRecorderSheet(
+      recorder: recorder ?? RecordVoiceRecorder(),
+      maxSeconds: maxSeconds,
+    ),
     isScrollControlled: true,
     isDismissible: false,
     enableDrag: false,
@@ -43,9 +52,16 @@ void _discard(File? file) {
 }
 
 class AudioRecorderSheet extends StatefulWidget {
-  const AudioRecorderSheet({super.key, required this.recorder});
+  const AudioRecorderSheet({
+    super.key,
+    required this.recorder,
+    this.maxSeconds = kMaxAudioSeconds,
+  });
 
   final VoiceRecorder recorder;
+
+  /// What the plan allows.
+  final int maxSeconds;
 
   @override
   State<AudioRecorderSheet> createState() => _AudioRecorderSheetState();
@@ -63,6 +79,9 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
   String? _problem;
 
   bool _closing = false;
+
+  /// The question "Delete this recording?" is open.
+  bool _asking = false;
   Future<void>? _pending;
   late final VoiceRecorder _recorder = widget.recorder;
 
@@ -90,6 +109,8 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
   }
 
   Future<void> _start() async {
+    // It must not be recorded too.
+    pauseVoiceMemories();
     setState(() {
       _busy = true;
       _problem = null;
@@ -107,7 +128,7 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
       _elapsed = Duration.zero;
       _timer = Timer.periodic(const Duration(seconds: 1), (_) {
         setState(() => _elapsed += const Duration(seconds: 1));
-        if (_elapsed.inSeconds >= kMaxAudioSeconds) _recordAction();
+        if (_elapsed.inSeconds >= widget.maxSeconds) _recordAction();
       });
     } catch (_) {
       _problem = MemoriesStrings.get('audio_start_failed');
@@ -142,17 +163,43 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
     }
   }
 
+  /// Something was said that closing or starting over would throw away.
+  bool get _hasRecording =>
+      _phase == _Phase.recorded ||
+      _phase == _Phase.recording && _elapsed.inSeconds >= 1;
+
+  /// True when the user wants the recording gone. It can't be made again.
+  Future<bool> _sureToDiscard() async {
+    if (_asking) return false;
+    _asking = true;
+    try {
+      return await AppDialog.confirm(
+        title: MemoriesStrings.get('audio_discard_title'),
+        message: MemoriesStrings.get('audio_discard_body'),
+        confirmLabel: MemoriesStrings.get('delete_confirm'),
+        cancelLabel: MemoriesStrings.get('delete_keep'),
+        destructive: true,
+      );
+    } finally {
+      _asking = false;
+    }
+  }
+
   Future<void> _retake() async {
+    if (!await _sureToDiscard() || !mounted || _closing) return;
     final file = _file;
     _file = null;
     _discard(file);
     if (mounted) setState(() => _phase = _Phase.idle);
   }
 
-  void _cancel() {
+  Future<void> _cancel() async {
     if (_closing) return;
+    if (_hasRecording && !await _sureToDiscard()) return;
+    if (_closing || !mounted) return;
     _closing = true;
     _timer?.cancel();
+    pauseVoiceMemories();
     Navigator.of(context).pop();
   }
 
@@ -160,7 +207,10 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
     final file = _file;
     _file = null;
     _closing = true;
-    Navigator.of(context).pop(file);
+    pauseVoiceMemories();
+    Navigator.of(
+      context,
+    ).pop(file == null ? null : VoiceRecording(file, _elapsed));
   }
 
   @override
@@ -230,9 +280,15 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
             else
               Text(
                 _phase == _Phase.idle
-                    ? MemoriesStrings.get('audio_up_to', {
-                        'minutes': '${kMaxAudioSeconds ~/ 60}',
-                      })
+                    ? MemoriesStrings.get(
+                        widget.maxSeconds == 60
+                            ? 'audio_up_to_one'
+                            : 'audio_up_to',
+                        {'minutes': '${widget.maxSeconds ~/ 60}'},
+                      )
+                    : recording
+                    ? '${formatAudioDuration(_elapsed)} / '
+                          '${formatAudioDuration(Duration(seconds: widget.maxSeconds))}'
                     : formatAudioDuration(_elapsed),
                 key: const Key('audio_timer'),
                 style: TextStyle(
@@ -243,6 +299,17 @@ class _AudioRecorderSheetState extends State<AudioRecorderSheet> {
                 ),
               ),
             SizedBox(height: context.h(20)),
+            // Hear it before keeping it.
+            if (_phase == _Phase.recorded)
+              if (_file case final file?) ...[
+                AudioPlayerTile(
+                  key: ValueKey(file.path),
+                  // No saved recording has this number.
+                  id: -1,
+                  url: Uri.file(file.path).toString(),
+                ),
+                SizedBox(height: context.h(20)),
+              ],
             if (_phase == _Phase.recorded)
               Row(
                 children: [

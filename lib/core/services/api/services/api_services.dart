@@ -527,7 +527,7 @@ class HttpException implements Exception {
   final int statusCode;
   final Uri uri;
   final String? body;
-  final String? status; // ✅ e.g. "resend_activation"
+  final String? status; // e.g. "resend_activation"
   /// Machine-readable error from our API, e.g. "email_not_verified".
   /// Absent when the body is not our JSON (firewall HTML, for example).
   final String? code;

@@ -1,5 +1,6 @@
 import 'package:anamarjorie/core/constants/language_controller.dart';
 import 'package:anamarjorie/core/services/api/services/api_services.dart';
+import 'package:anamarjorie/features/auth/models/user_model.dart';
 import 'package:anamarjorie/features/favorite/controllers/favorite_controller.dart';
 import 'package:anamarjorie/features/favorite/data/favorite_api.dart';
 import 'package:anamarjorie/features/favorite/views/favorite_view.dart';
@@ -20,7 +21,7 @@ class _Language extends LanguageController {
 
 class _Api extends FavoriteApi {
   _Api(super.api);
-  final calls = <(DateTime, bool)>[];
+  final calls = <(DateTime, bool, int?)>[];
   String note = 'First steps';
 
   @override
@@ -31,24 +32,34 @@ class _Api extends FavoriteApi {
   ];
 
   @override
-  Future<void> setFavorite(DateTime date, bool favorite) async =>
-      calls.add((date, favorite));
+  Future<void> setFavorite(
+    DateTime date,
+    bool favorite, {
+    int? childId,
+  }) async => calls.add((date, favorite, childId));
+}
+
+class _More extends MoreController {
+  @override
+  // ignore: must_call_super
+  void onInit() {}
 }
 
 class _Memories extends MemoriesController {
-  final opened = <(DateTime?, String?)>[];
+  final opened = <(int?, DateTime?, String?)>[];
 
   @override
-  void openMemoryDetail({EntryModel? entry, DateTime? date}) =>
-      opened.add((date, entry?.note));
+  void openMemoryDetail({EntryModel? entry, DateTime? date, int? childId}) =>
+      opened.add((childId, date, entry?.note));
 
   @override
   // ignore: must_call_super
   void onInit() {}
 }
 
-/// A hearted day; [note] null means no memory was saved.
+/// A hearted memory of child 5, or with [note] null a hearted inspiration.
 DayModel _day(int day, {String? note}) => DayModel.fromJson({
+  'child_id': note == null ? null : 5,
   'date': '2026-12-$day',
   'quote': 'Quote $day',
   'background_url': 'http://test.local/bg$day.png',
@@ -57,6 +68,7 @@ DayModel _day(int day, {String? note}) => DayModel.fromJson({
   if (note != null)
     'entry': {
       'id': day,
+      'child_id': 5,
       'date': '2026-12-$day',
       'note': note,
       'cover_url': 'http://test.local/me.png',
@@ -76,7 +88,11 @@ void main() {
     addTearDown(Get.reset);
     final api = _Api(Get.put(ApiServices(baseUrl: 'http://test.local')));
     Get.put<LanguageController>(_Language());
-    Get.lazyPut(() => MoreController());
+    Get.put<MoreController>(_More()).user.value = UserModel.fromJson(const {
+      'children': [
+        {'id': 5, 'name': 'Sophia'},
+      ],
+    });
     final memories = _Memories();
     Get.put<MemoriesController>(memories);
     Get.put(FavoriteController(api: api));
@@ -93,13 +109,14 @@ void main() {
     expect(cards.map((c) => c.note), ['First steps', '', 'Quote 15']);
     expect(cards.every((c) => c.isFavorite), isTrue);
 
-    // Every card opens the memory page, also a day without a memory.
+    // Whose memory it is; an inspiration belongs to nobody.
+    expect(cards.map((c) => c.childName), ['Sophia', 'Sophia', null]);
+    expect(find.text('Sophia'), findsNWidgets(2));
+    expect(find.text('Inspiration'), findsOneWidget);
+
+    // A memory opens its page.
     await tester.tap(find.text('First steps'));
-    await tester.tap(find.text('Quote 15'));
-    expect(memories.opened, [
-      (DateTime(2026, 12, 17), 'First steps'),
-      (DateTime(2026, 12, 15), null),
-    ]);
+    expect(memories.opened, [(5, DateTime(2026, 12, 17), 'First steps')]);
 
     // Saving a memory updates its card.
     api.note = 'First steps today';
@@ -110,7 +127,11 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.favorite_rounded).first);
     await tester.pump();
-    expect(api.calls, [(DateTime(2026, 12, 17), false)]);
+    expect(api.calls, [(DateTime(2026, 12, 17), false, 5)]);
+    await tester.tap(find.byIcon(Icons.favorite_rounded).last);
+    expect(api.calls.last, (DateTime(2026, 12, 15), false, null));
+    await tester.tap(find.byIcon(Icons.favorite_border_rounded).last);
+    await tester.pump();
     expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());

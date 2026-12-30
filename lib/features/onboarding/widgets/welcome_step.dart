@@ -15,7 +15,7 @@ class WelcomeStep extends GetView<OnboardingController> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        Image.asset('assets/Welcome1.png', fit: BoxFit.cover),
+        Image.asset('assets/Welcome1.webp', fit: BoxFit.cover),
         SafeArea(
           child: Align(
             alignment: Alignment.bottomCenter,

@@ -10,7 +10,6 @@ import '../controllers/auth_controller.dart';
 import '../widgets/auth_error.dart';
 import '../widgets/auth_scaffold.dart';
 
-/// Stateless Reset Password screen driven by [AuthController].
 class ResetPasswordView extends GetView<AuthController> {
   const ResetPasswordView({super.key});
 

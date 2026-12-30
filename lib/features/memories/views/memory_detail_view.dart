@@ -10,12 +10,11 @@ import '../../../core/constants/strings/memories_strings.dart';
 import '../../../core/util/app_date.dart';
 import '../../../core/util/screen_size.dart';
 import '../../../core/widgets/buttons/app_round_button.dart';
+import '../../../core/widgets/dialogs/app_action_sheet.dart';
 import '../../../core/widgets/feature/pull_to_refresh.dart';
 import '../../../core/widgets/image/app_network_image.dart';
 import '../controllers/memories_controller.dart';
-import '../widgets/audio_player_tile.dart';
-import '../widgets/photo_line.dart';
-import '../widgets/upload_spinner.dart';
+import '../widgets/media_tray.dart';
 
 /// Full-screen diary page of one day. It saves itself while the user writes.
 /// The background is the day's picture from the server (set in the admin
@@ -47,8 +46,9 @@ class MemoryDetailView extends GetView<MemoriesController> {
         Obx(
           () => AppNetworkImage(
             url: controller.backgroundUrl.value,
-            // The scenes are painted along the edges, and most pictures are
-            // wider than a phone: stretched a little, nothing is cut off.
+            previewUrl: controller.backgroundPreviewUrl.value,
+            // The client wants the whole picture on every phone: of another
+            // shape than the screen it is stretched, never cut off.
             fit: BoxFit.fill,
             placeholderColor: AppColors.creamDark,
           ),
@@ -59,7 +59,17 @@ class MemoryDetailView extends GetView<MemoriesController> {
           backgroundColor: Colors.transparent,
           extendBody: true,
           // Down here, so messages appear above the buttons, not over them.
-          bottomNavigationBar: keyboardOpen ? null : const _MediaToolbar(),
+          // While writing they make room for the keyboard.
+          bottomNavigationBar: keyboardOpen
+              ? null
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const MediaTray(),
+                    SizedBox(height: context.h(8)),
+                    const _MediaToolbar(),
+                  ],
+                ),
           // Tapping an empty part of the page closes the keyboard.
           body: GestureDetector(
             behavior: HitTestBehavior.translucent,
@@ -98,10 +108,7 @@ class MemoryDetailView extends GetView<MemoriesController> {
                                 controller: scroll,
                                 // Short pages must notice the swipe too.
                                 physics: const AlwaysScrollableScrollPhysics(),
-                                child: _WritingArea(
-                                  minHeight: box.maxHeight,
-                                  keyboardOpen: keyboardOpen,
-                                ),
+                                child: _WritingArea(minHeight: box.maxHeight),
                               ),
                             ),
                       ),
@@ -114,17 +121,76 @@ class MemoryDetailView extends GetView<MemoriesController> {
             ),
           ),
         ),
+        Obx(
+          () => controller.isDeleting.value
+              ? const _Deleting()
+              : const SizedBox.shrink(),
+        ),
       ],
     );
     return Obx(
       () => PopScope(
         // Leaving is always safe: the text is saved, or kept on this phone.
-        // Only a wiped page asks whether the memory should go.
-        canPop: !controller.pageEmptied && !controller.isDeleting.value,
+        // Only a wiped page asks whether the memory should go. The phone's
+        // back button closes "My Media" first.
+        canPop:
+            !controller.pageEmptied &&
+            !controller.isDeleting.value &&
+            !controller.mediaOpen.value,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) controller.askAboutEmptyPage();
+          if (didPop) return;
+          if (controller.mediaOpen.value && !controller.isDeleting.value) {
+            controller.showMedia(open: false);
+          } else {
+            controller.askAboutEmptyPage();
+          }
         },
         child: page,
+      ),
+    );
+  }
+}
+
+/// Over the page while the memory is deleted: every file takes its own request,
+/// and nothing may be added or written meanwhile.
+class _Deleting extends StatelessWidget {
+  const _Deleting();
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: Colors.black26,
+      child: Center(
+        child: Material(
+          color: AppColors.paper,
+          borderRadius: BorderRadius.circular(context.w(18)),
+          child: Padding(
+            padding: EdgeInsets.all(context.w(20)),
+            child: Semantics(
+              liveRegion: true,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox.square(
+                    dimension: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2.4),
+                  ),
+                  SizedBox(width: context.w(14)),
+                  Flexible(
+                    child: Text(
+                      MemoriesStrings.get('deleting'),
+                      style: TextStyle(
+                        fontSize: context.sp(16),
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -213,120 +279,53 @@ double _rowHeight(BuildContext context) {
   return height;
 }
 
-/// Everything on the page, from top to bottom: the note, the voice memory right
-/// under its last line, and the photo line. Each pushes the next one down, so
-/// nothing can cover the writing. On a short page the photos rest at the bottom.
+/// The note. A tap anywhere on the paper below it goes on writing.
 class _WritingArea extends GetView<MemoriesController> {
-  const _WritingArea({required this.minHeight, required this.keyboardOpen});
+  const _WritingArea({required this.minHeight});
 
   final double minHeight;
 
-  /// The photos make room while the user writes.
-  final bool keyboardOpen;
-
   @override
   Widget build(BuildContext context) {
-    // Two rows, so the lines under the note keep their distance.
-    final voiceHeight = _rowHeight(context) * 2;
-    return Obx(() {
-      final voices = controller.media.where((m) => m.isAudio).toList();
-      final pictures = controller.media.where((m) => !m.isAudio).toList();
-      final uploading = controller.uploading.value;
-      final voiceComing = uploading == 'audio';
-      final pictureComing = uploading != null && !voiceComing;
-      final voiceRows = voices.length + (voiceComing ? 1 : 0);
-      return GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: controller.tapPaper,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: minHeight),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: context.w(26)),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _note(context, voiceRows * voiceHeight),
-                    for (final voice in voices)
-                      SizedBox(
-                        key: ValueKey('audio_${voice.id}'),
-                        height: voiceHeight,
-                        child: AudioPlayerTile(
-                          id: voice.id,
-                          url: voice.url,
-                          onRemove: () => controller.removeMedia(voice),
-                        ),
-                      ),
-                    if (voiceComing)
-                      SizedBox(
-                        height: voiceHeight,
-                        child: const UploadSpinner(),
-                      ),
-                  ],
-                ),
-              ),
-              if (pictures.isNotEmpty || pictureComing)
-                // Kept alive, so the line stays where it was swiped to.
-                Visibility(
-                  visible: !keyboardOpen,
-                  maintainState: true,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    // A tap just beside a photo is not meant for the paper.
-                    onTap: () {},
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        top: context.h(20),
-                        bottom: context.h(12),
-                      ),
-                      child: PhotoLine(
-                        items: pictures,
-                        onRemove: controller.removeMedia,
-                        isUploading: pictureComing,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: controller.tapPaper,
+      child: Container(
+        constraints: BoxConstraints(minHeight: minHeight),
+        padding: EdgeInsets.symmetric(horizontal: context.w(26)),
+        alignment: Alignment.topCenter,
+        child: Obx(
+          () => TextField(
+            controller: controller.noteController,
+            focusNode: controller.noteFocusNode,
+            readOnly: controller.noteLocked,
+            maxLines: null,
+            // Leaves a few empty lines to tap and write on.
+            minLines: 6,
+            textCapitalization: TextCapitalization.sentences,
+            style: _noteStyle(context),
+            strutStyle: _noteStrut(context),
+            decoration: InputDecoration(
+              hintText: controller.isLoadingDay.value
+                  ? CommonStrings.get('loading')
+                  : controller.dayFailed.value
+                  ? null
+                  : MemoriesStrings.get('detail_hint'),
+              hintStyle: _noteStyle(
+                context,
+              ).copyWith(color: AppColors.textSecondary),
+              filled: false,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              isDense: true,
+              contentPadding: EdgeInsets.zero,
+            ),
           ),
         ),
-      );
-    });
+      ),
+    );
   }
-
-  /// [below] is the height of what hangs on to the last line: it stays in sight
-  /// while writing.
-  Widget _note(BuildContext context, double below) => TextField(
-    controller: controller.noteController,
-    focusNode: controller.noteFocusNode,
-    readOnly: controller.noteLocked,
-    maxLines: null,
-    // Leaves a few empty lines to tap and write on.
-    minLines: below > 0 ? 1 : 6,
-    scrollPadding: EdgeInsets.fromLTRB(20, 20, 20, 20 + below),
-    textCapitalization: TextCapitalization.sentences,
-    style: _noteStyle(context),
-    strutStyle: _noteStrut(context),
-    decoration: InputDecoration(
-      hintText: controller.isLoadingDay.value
-          ? CommonStrings.get('loading')
-          : controller.dayFailed.value
-          ? null
-          : MemoriesStrings.get('detail_hint'),
-      hintStyle: _noteStyle(context).copyWith(color: AppColors.textSecondary),
-      // A hint on two rows must not keep the voice memory away from one row.
-      maintainHintSize: false,
-      filled: false,
-      border: InputBorder.none,
-      enabledBorder: InputBorder.none,
-      focusedBorder: InputBorder.none,
-      isDense: true,
-      contentPadding: EdgeInsets.zero,
-    ),
-  );
 }
 
 /// One soft line under each row of handwriting, over the whole screen.
@@ -459,6 +458,7 @@ class _MediaToolbar extends GetView<MemoriesController> {
         usage: switch (max) {
           null => '',
           0 => controller.planWith(kind),
+          _ when used > max => '$used',
           _ => MemoriesStrings.get('detail_used', {
             'used': '$used',
             'max': '$max',
@@ -543,7 +543,7 @@ BoxDecoration _paperDecoration(BuildContext context, {double radius = 18}) =>
       ],
     );
 
-/// Back, the day with where its text is, and the menu.
+/// Back, the child and the day with where its text is, and the menu.
 class _EditorHeader extends GetView<MemoriesController> {
   const _EditorHeader();
 
@@ -558,18 +558,39 @@ class _EditorHeader extends GetView<MemoriesController> {
       ),
       child: Row(
         children: [
-          const AppBackButton(),
+          // The arrow leaves the page even with "My Media" open, unless there
+          // is a question to ask first.
+          AppBackButton(
+            onTap: () => controller.mediaOpen.value && !controller.pageEmptied
+                ? Navigator.of(context).pop()
+                : Navigator.of(context).maybePop(),
+          ),
           Expanded(
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: context.w(8)),
               child: Column(
                 children: [
+                  Obx(
+                    () => Text(
+                      controller
+                              .childWith(controller.editing.value.childId)
+                              ?.name ??
+                          '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: context.sp(14),
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Obx(
                       () => Text(
                         AppDate.friendly(
-                          controller.editingDate.value,
+                          controller.editing.value.day,
                           short: true,
                         ),
                         style: TextStyle(
@@ -599,57 +620,19 @@ class _EditorHeader extends GetView<MemoriesController> {
     );
   }
 
-  void _showMenu(BuildContext context) {
-    Widget action(
-      IconData icon,
-      String label,
-      VoidCallback? onTap, {
-      Color color = AppColors.textPrimary,
-    }) => ListTile(
-      enabled: onTap != null,
-      iconColor: color,
-      textColor: color,
-      leading: Icon(icon),
-      title: Text(
-        label,
-        style: TextStyle(
-          fontSize: context.sp(16.5),
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-      onTap: () {
-        Get.back();
-        onTap?.call();
-      },
-    );
-    Get.bottomSheet(
-      SafeArea(
-        child: Padding(
-          padding: EdgeInsets.all(context.w(12)),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              action(
-                Icons.undo_rounded,
-                MemoriesStrings.get('undo_changes'),
-                controller.canUndo ? controller.undoChanges : null,
-              ),
-              action(
-                Icons.delete_outline_rounded,
-                MemoriesStrings.get('delete_memory'),
-                controller.canDelete ? controller.deleteMemory : null,
-                color: AppColors.error,
-              ),
-            ],
-          ),
-        ),
-      ),
-      backgroundColor: AppColors.paper,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-    );
-  }
+  void _showMenu(BuildContext context) => showAppActionSheet(context, [
+    AppAction(
+      icon: Icons.undo_rounded,
+      label: MemoriesStrings.get('undo_changes'),
+      onTap: controller.canUndo ? controller.undoChanges : null,
+    ),
+    AppAction(
+      icon: Icons.delete_outline_rounded,
+      label: MemoriesStrings.get('delete_memory'),
+      onTap: controller.canDelete ? controller.deleteMemory : null,
+      destructive: true,
+    ),
+  ]);
 }
 
 /// "Saving…", "Saved" or "Kept on this phone" under the date.

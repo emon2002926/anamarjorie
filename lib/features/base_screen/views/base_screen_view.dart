@@ -3,14 +3,15 @@ import 'package:get/get.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/strings/base_strings.dart';
-import '../../../core/constants/strings/common_strings.dart';
-import '../../../core/services/api/services/api_services.dart';
 import '../../../core/util/screen_size.dart';
+import '../../../core/widgets/background/app_background.dart';
 import '../../favorite/views/favorite_view.dart';
+import '../../gallery/controllers/gallery_controller.dart';
+import '../../gallery/views/gallery_view.dart';
 import '../../home/views/home_view.dart';
-import '../../memories/views/memories_view.dart';
 import '../../more/views/more_view.dart';
 import '../controllers/base_screen_controller.dart';
+import '../widgets/offline_bar.dart';
 
 /// Base shell holding all tab pages and the persistent bottom navigation bar.
 class BaseScreenView extends GetView<BaseScreenController> {
@@ -20,78 +21,36 @@ class BaseScreenView extends GetView<BaseScreenController> {
   Widget build(BuildContext context) {
     return Obx(
       () => PopScope(
-        // The phone's back button goes to Home first, then closes the app.
+        // The phone's back button closes the Gallery's search, then goes to
+        // Home, then closes the app.
         canPop: controller.currentIndex.value == BaseScreenController.homeTab,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) controller.selectTab(BaseScreenController.homeTab);
+          if (didPop) return;
+          if (controller.currentIndex.value ==
+                  BaseScreenController.galleryTab &&
+              Get.find<GalleryController>().closeSearchOnBack()) {
+            return;
+          }
+          controller.selectTab(BaseScreenController.homeTab);
         },
         child: Scaffold(
           backgroundColor: AppColors.background,
-          body: IndexedStack(
-            index: controller.currentIndex.value,
-            children: const [
-              HomeView(),
-              FavoriteView(),
-              MemoriesView(),
-              MoreView(),
-            ],
+          body: AppBackground(
+            child: IndexedStack(
+              index: controller.currentIndex.value,
+              children: const [
+                HomeView(),
+                FavoriteView(),
+                GalleryView(),
+                MoreView(),
+              ],
+            ),
           ),
           bottomNavigationBar: const Column(
             mainAxisSize: MainAxisSize.min,
-            children: [_OfflineBar(), _BottomBar()],
+            children: [OfflineBar(), _BottomBar()],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Tells that the pages come from this phone because the server is out of
-/// reach.
-class _OfflineBar extends GetView<BaseScreenController> {
-  const _OfflineBar();
-
-  @override
-  Widget build(BuildContext context) {
-    final offline = Get.find<ApiServices>().offline;
-    return Obx(
-      () => AnimatedSize(
-        duration: const Duration(milliseconds: 200),
-        child: !offline.value
-            ? const SizedBox(width: double.infinity)
-            : Material(
-                color: AppColors.tintStrong,
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    left: context.pagePadding,
-                    right: context.w(8),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.cloud_off_rounded,
-                        size: context.sp(18),
-                        color: AppColors.primary,
-                      ),
-                      SizedBox(width: context.w(8)),
-                      Expanded(
-                        child: Text(
-                          BaseStrings.get('offline'),
-                          style: TextStyle(
-                            fontSize: context.sp(14),
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: controller.reloadAll,
-                        child: Text(CommonStrings.get('retry')),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
       ),
     );
   }
@@ -112,54 +71,27 @@ class _BottomBar extends GetView<BaseScreenController> {
         top: false,
         child: SizedBox(
           height: context.h(68),
-          child: Row(
+          child: const Row(
             children: [
-              const _NavItem(
+              _NavItem(
                 tab: BaseScreenController.homeTab,
                 icon: Icons.home_outlined,
                 selectedIcon: Icons.home_rounded,
                 label: 'tab_home',
               ),
-              const _NavItem(
+              _NavItem(
                 tab: BaseScreenController.favoritesTab,
                 icon: Icons.favorite_border_rounded,
                 selectedIcon: Icons.favorite_rounded,
                 label: 'tab_favorite',
               ),
-              Expanded(
-                child: Center(
-                  child: Tooltip(
-                    message: BaseStrings.get('write_today'),
-                    child: Material(
-                      color: AppColors.warm,
-                      shape: const CircleBorder(),
-                      elevation: 5,
-                      shadowColor: AppColors.primaryShadow.withValues(
-                        alpha: 0.5,
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: controller.openCreateMemory,
-                        child: SizedBox.square(
-                          dimension: context.w(54),
-                          child: Icon(
-                            Icons.add,
-                            color: Colors.white,
-                            size: context.sp(29),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+              _NavItem(
+                tab: BaseScreenController.galleryTab,
+                icon: Icons.photo_library_outlined,
+                selectedIcon: Icons.photo_library_rounded,
+                label: 'tab_gallery',
               ),
-              const _NavItem(
-                tab: BaseScreenController.memoriesTab,
-                icon: Icons.auto_stories_outlined,
-                selectedIcon: Icons.auto_stories_rounded,
-                label: 'tab_memories',
-              ),
-              const _NavItem(
+              _NavItem(
                 tab: BaseScreenController.profileTab,
                 icon: Icons.person_outline_rounded,
                 selectedIcon: Icons.person_rounded,
@@ -195,7 +127,7 @@ class _NavItem extends GetView<BaseScreenController> {
     return Expanded(
       child: Obx(() {
         final isSelected = controller.currentIndex.value == tab;
-        final color = isSelected ? AppColors.warm : AppColors.textSecondary;
+        final color = isSelected ? AppColors.warm : AppColors.warmMuted;
         return Semantics(
           button: true,
           selected: isSelected,

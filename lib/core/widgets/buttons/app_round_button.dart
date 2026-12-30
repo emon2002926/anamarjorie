@@ -20,13 +20,12 @@ class AppRoundButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: AppColors.paper,
-        shape: const CircleBorder(
-          side: BorderSide(color: AppColors.cardBorder),
-        ),
+        color: colors.surface,
+        shape: CircleBorder(side: BorderSide(color: colors.outlineVariant)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,

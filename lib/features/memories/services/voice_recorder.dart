@@ -3,6 +3,16 @@ import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
+import 'phone_screen.dart';
+
+/// A finished recording, still only on this phone.
+class VoiceRecording {
+  const VoiceRecording(this.file, this.length);
+
+  final File file;
+  final Duration length;
+}
+
 /// Thin wrapper over the `record` plugin so the recorder sheet can be tested
 /// with a fake.
 abstract class VoiceRecorder {
@@ -41,10 +51,12 @@ class RecordVoiceRecorder implements VoiceRecorder {
       ),
       path: _path!,
     );
+    await PhoneScreen.keepOn(true);
   }
 
   @override
   Future<File?> stop() async {
+    await PhoneScreen.keepOn(false);
     final path = await _recorder.stop() ?? _path;
     if (path == null) return null;
     final file = File(path);
@@ -53,6 +65,7 @@ class RecordVoiceRecorder implements VoiceRecorder {
 
   @override
   Future<void> cancel() async {
+    await PhoneScreen.keepOn(false);
     await _recorder.cancel();
     final path = _path;
     if (path != null) {

@@ -1,42 +1,47 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_fonts.dart';
 import '../../../core/util/screen_size.dart';
+import 'warm_panel.dart';
 
-/// One flat card of settings under a small title.
+/// One card of settings, under a title if it has one.
 class SettingsGroup extends StatelessWidget {
-  const SettingsGroup({super.key, required this.title, required this.rows});
+  const SettingsGroup({super.key, this.title, required this.rows});
 
-  final String title;
+  final String? title;
   final List<SettingsRow> rows;
 
   @override
   Widget build(BuildContext context) {
+    final title = this.title;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: EdgeInsets.only(left: context.w(4), bottom: context.h(8)),
-          child: Text(
-            title,
-            style: TextStyle(
-              fontSize: context.sp(14.5),
-              fontWeight: FontWeight.w700,
-              color: AppColors.textSecondary,
+        if (title != null)
+          Padding(
+            padding: EdgeInsets.only(left: context.w(4), bottom: context.h(8)),
+            child: Text(
+              title,
+              style: TextStyle(
+                fontFamily: AppFonts.title,
+                fontSize: context.sp(19),
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
             ),
           ),
-        ),
-        Material(
-          color: AppColors.paper,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(context.w(18)),
-            side: const BorderSide(color: AppColors.cardBorder),
-          ),
-          clipBehavior: Clip.antiAlias,
+        WarmPanel(
           child: Column(
             children: [
               for (final (i, row) in rows.indexed) ...[
-                if (i > 0) Divider(indent: context.w(58)),
+                if (i > 0)
+                  Divider(
+                    height: 1,
+                    indent: context.w(64),
+                    endIndent: context.w(16),
+                    color: AppColors.warmBorder,
+                  ),
                 row,
               ],
             ],
@@ -70,18 +75,18 @@ class SettingsRow extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.symmetric(
           horizontal: context.w(14),
-          vertical: context.h(10),
+          vertical: context.h(11),
         ),
         child: Row(
           children: [
             Container(
-              width: context.w(32),
-              height: context.w(32),
-              decoration: BoxDecoration(
-                color: AppColors.tint,
-                borderRadius: BorderRadius.circular(context.w(10)),
+              width: context.w(38),
+              height: context.w(38),
+              decoration: const BoxDecoration(
+                color: AppColors.warmTintStrong,
+                shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: context.sp(18), color: AppColors.primary),
+              child: Icon(icon, size: context.sp(20), color: AppColors.warm),
             ),
             SizedBox(width: context.w(12)),
             Expanded(
@@ -105,7 +110,7 @@ class SettingsRow extends StatelessWidget {
                   textAlign: TextAlign.end,
                   style: TextStyle(
                     fontSize: context.sp(15),
-                    color: AppColors.textSecondary,
+                    color: AppColors.warmMuted,
                   ),
                 ),
               ),
@@ -113,7 +118,7 @@ class SettingsRow extends StatelessWidget {
             Icon(
               Icons.chevron_right_rounded,
               size: context.sp(21),
-              color: AppColors.primaryLight,
+              color: AppColors.warm,
             ),
           ],
         ),

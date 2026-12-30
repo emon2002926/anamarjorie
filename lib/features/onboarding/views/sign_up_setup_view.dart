@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/background/app_background.dart';
 import '../controllers/onboarding_controller.dart';
 import '../widgets/child_name_step.dart';
 import '../widgets/continent_step.dart';
@@ -22,10 +23,12 @@ class SignUpSetupView extends GetView<OnboardingController> {
         },
         child: Scaffold(
           backgroundColor: AppColors.background,
-          body: PageView(
-            controller: controller.pageController,
-            onPageChanged: controller.onPageChanged,
-            children: const [ContinentStep(), ChildNameStep()],
+          body: AppBackground(
+            child: PageView(
+              controller: controller.pageController,
+              onPageChanged: controller.onPageChanged,
+              children: const [ContinentStep(), ChildNameStep()],
+            ),
           ),
         ),
       ),

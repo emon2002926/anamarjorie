@@ -17,6 +17,7 @@ class _Api extends MemoriesApi {
 
   @override
   Future<List<EntryModel>> fetchMonth(
+    int childId,
     DateTime month, {
     bool silent = true,
   }) async {
@@ -45,6 +46,7 @@ void main() {
     addTearDown(Get.reset);
     api = _Api(Get.put(ApiServices(baseUrl: 'http://test.local')));
     controller = Get.put<MemoriesController>(_Controller(api: api));
+    controller.childId.value = 1;
     await controller.loadMonth(DateTime(2025, 3));
     await tester.pumpWidget(
       GetMaterialApp(

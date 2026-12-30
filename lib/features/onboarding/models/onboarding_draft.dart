@@ -4,10 +4,10 @@
 /// the selection is handed over here instead of living on the controller.
 abstract final class OnboardingDraft {
   static int? regionId;
-  static List<String> childNames = const [];
+  static String childName = '';
 
   static void clear() {
     regionId = null;
-    childNames = const [];
+    childName = '';
   }
 }

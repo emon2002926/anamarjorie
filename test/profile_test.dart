@@ -36,12 +36,14 @@ class _Picker extends Fake implements ImagePicker {
 class _Api extends MoreApi {
   _Api(super.api);
   final pages = <String>[];
+  Map<String, int>? storage;
 
   UserModel _me(String photo) => UserModel.fromJson({
     'full_name': 'Ana',
     'email': 'ana@example.com',
     'address': 'Main Street 1',
     'avatar_url': photo,
+    'storage': storage,
     'region': {'id': 1, 'name': 'Europe', 'display_name': 'Europa'},
     'children': [
       {'id': 1, 'name': 'Mia'},
@@ -121,6 +123,10 @@ void main() {
             page: () => const PrivacyPolicyView(),
           ),
           GetPage(
+            name: AppRoutes.subscriptionPricing,
+            page: () => const SubscriptionPricingView(),
+          ),
+          GetPage(
             name: AppRoutes.changePassword,
             page: () => const ChangePasswordView(),
           ),
@@ -175,9 +181,43 @@ void main() {
     expect(find.text('Mia, Leo'), findsOneWidget);
     expect(find.text('Europa'), findsOneWidget);
     expect(find.text('English'), findsOneWidget);
-    expect(find.text('Free plan'), findsOneWidget);
+    expect(find.text('Basic plan'), findsOneWidget);
     expect(find.text('Subscription'), findsOneWidget);
-    expect(find.text('Free'), findsOneWidget);
+    expect(find.text('Basic'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the storage: how much is used, and when it gets full', (
+    tester,
+  ) async {
+    const gb = 1024 * 1024 * 1024;
+    await open(tester, const Scaffold(body: MoreView()));
+    // An older server doesn't say.
+    expect(find.text('Storage'), findsNothing);
+    Future<void> use(double used) async {
+      api.storage = {'used': (used * gb).round(), 'total': gb};
+      await controller.loadProfile();
+      await tester.pumpAndSettle();
+    }
+
+    await use(0.25);
+    expect(find.text('Storage'), findsOneWidget);
+    expect(find.text('256 MB of 1 GB used'), findsOneWidget);
+    expect(find.text('768 MB free'), findsOneWidget);
+    expect(find.text('See plans'), findsNothing);
+    final bar = find.byType(LinearProgressIndicator);
+    expect(tester.widget<LinearProgressIndicator>(bar).value, 0.25);
+    await use(0.81);
+    expect(find.text('See plans'), findsOneWidget);
+    // More than a smaller plan has.
+    await use(3);
+    expect(find.text('0 MB free'), findsOneWidget);
+    expect(find.textContaining('Your storage is full.'), findsOneWidget);
+    expect(tester.widget<LinearProgressIndicator>(bar).value, 1);
+    // The page opens with a plan that has more.
+    await tester.tap(find.text('See plans'));
+    expect(controller.selectedPlan.id, 'Silver');
+    await tester.pump();
     expect(tester.takeException(), isNull);
   });
 

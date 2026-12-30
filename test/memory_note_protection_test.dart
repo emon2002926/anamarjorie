@@ -4,6 +4,7 @@ import 'package:anamarjorie/core/services/api/services/api_services.dart';
 import 'package:anamarjorie/features/memories/controllers/memories_controller.dart';
 import 'package:anamarjorie/features/memories/data/memories_api.dart';
 import 'package:anamarjorie/features/memories/models/day_model.dart';
+import 'package:anamarjorie/features/memories/models/diary_page.dart';
 import 'package:anamarjorie/features/memories/views/memory_detail_view.dart';
 import 'package:anamarjorie/routes/app_routes.dart';
 import 'package:flutter/material.dart';
@@ -25,15 +26,15 @@ class _Api extends MemoriesApi {
   final saved = <String>[];
 
   @override
-  Future<DayModel> fetchDay(DateTime date, {bool silent = false}) {
+  Future<DayModel> fetchDay(DiaryPage page, {bool silent = false}) {
     days.add(Completer<DayModel>());
     return days.last.future;
   }
 
   @override
-  Future<EntryModel> saveNote(DateTime date, String note) async {
+  Future<EntryModel> saveNote(DiaryPage page, String note) async {
     saved.add(note);
-    return EntryModel(id: 1, date: date, note: note);
+    return EntryModel(id: 1, date: page.day, note: note);
   }
 }
 
@@ -64,7 +65,7 @@ void main() {
         ],
       ),
     );
-    controller.openMemoryDetail(date: day);
+    controller.openMemoryDetail(date: day, childId: 1);
     await tester.pumpAndSettle();
   }
 

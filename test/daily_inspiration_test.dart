@@ -66,7 +66,8 @@ class _Favorites extends FavoriteApi {
   bool fails = false;
 
   @override
-  Future<void> setFavorite(DateTime date, bool favorite) async {
+  Future<void> setFavorite(DateTime date, bool favorite, {int? childId}) async {
+    expect(childId, isNull, reason: 'the heart of the inspiration');
     if (fails) throw Exception('offline');
     calls.add((date, favorite));
   }
@@ -192,8 +193,20 @@ void main() {
     });
 
     testWidgets('says so when there is nothing to show', (tester) async {
-      await open(tester, api: (server) => _Api(server)..fails = true);
+      await open(tester, api: (server) => _Api(server, days: 0));
       expect(find.text('No inspiration to show yet.'), findsOneWidget);
+    });
+
+    testWidgets('pages that could not be loaded can be asked for again', (
+      tester,
+    ) async {
+      late _Api api;
+      await open(tester, api: (server) => api = _Api(server)..fails = true);
+      expect(find.text('Could not load the inspiration.'), findsOneWidget);
+      api.fails = false;
+      await tester.tap(find.text('Try again'));
+      await pass(tester);
+      expect(find.text('Quote 0'), findsOneWidget);
     });
 
     testWidgets('stays still when the phone asks for less motion', (
@@ -360,14 +373,22 @@ void main() {
       });
     });
 
-    test('only paintings are stretched, real photos keep their shape', () {
-      expect(photoFit(const Size(1024, 1536), phone), BoxFit.fill);
-      expect(photoFit(const Size(1080, 2340), phone), BoxFit.fill);
-      expect(photoFit(const Size(1200, 1600), phone), BoxFit.cover);
-      expect(photoFit(const Size(1600, 1067), phone), BoxFit.cover);
-      // A tall photo on a wide tablet would get twice as wide.
-      const tablet = Size(820, 1180);
-      expect(photoFit(const Size(1080, 2340), tablet), BoxFit.cover);
+    testWidgets('follow the part of the photo that is shown', (tester) async {
+      await tester.runAsync(() async {
+        // Day on the left, night on the right: a phone shows one of them.
+        final wide = await draw(const Size(1200, 800), (canvas, size) {
+          canvas
+            ..drawColor(const Color(0xFFFFF4E6), BlendMode.src)
+            ..drawRect(
+              Rect.fromLTRB(600, 0, size.width, size.height),
+              Paint()..color = const Color(0xFF10142C),
+            );
+        });
+        Future<Color> ink(Alignment focus) async =>
+            (await PhotoMood.of(wide, phone, focus: focus)).ink;
+        expect(await ink(Alignment.centerLeft), AppColors.textPrimary);
+        expect(await ink(Alignment.centerRight), AppColors.paper);
+      });
     });
   });
 }

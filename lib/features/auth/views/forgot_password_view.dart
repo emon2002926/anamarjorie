@@ -9,7 +9,6 @@ import '../controllers/auth_controller.dart';
 import '../widgets/auth_error.dart';
 import '../widgets/auth_scaffold.dart';
 
-/// Stateless Forgot Password screen driven by [AuthController].
 class ForgotPasswordView extends GetView<AuthController> {
   const ForgotPasswordView({super.key});
 

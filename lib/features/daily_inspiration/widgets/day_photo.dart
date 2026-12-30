@@ -90,6 +90,7 @@ class _DayPhotoState extends State<DayPhoto>
     final photo = await (_photos[url] ??= _open(
       AppNetworkImage.provider(item.thumbnailUrl),
       AppNetworkImage.provider(url),
+      item.focus,
     ));
     // Tried again the next time the day is shown.
     if (photo == null) _photos.remove(url);
@@ -98,29 +99,30 @@ class _DayPhotoState extends State<DayPhoto>
 
   /// The scene of the banner on Home, for a day without a photo.
   Future<_Photo?> _bundled() {
-    const scene = AssetImage('assets/Daily1.png');
-    return _photos[scene.assetName] ??= _open(scene, scene);
+    const scene = AssetImage('assets/Daily1.webp');
+    return _photos[scene.assetName] ??= _open(scene, scene, Alignment.center);
   }
 
-  Future<_Photo?> _open(ImageProvider small, ImageProvider large) async {
+  Future<_Photo?> _open(
+    ImageProvider small,
+    ImageProvider large,
+    Alignment focus,
+  ) async {
     if (!mounted) return null;
     final screen = MediaQuery.sizeOf(context);
     final height = screen.height * MediaQuery.devicePixelRatioOf(context);
     final info = await _decode(small);
     if (info == null) return null;
-    final size = Size(
-      info.image.width.toDouble(),
-      info.image.height.toDouble(),
-    );
     final mood = await PhotoMood.of(
       info.image,
       screen,
+      focus: focus,
     ).catchError((_) => PhotoMood.paper);
     info.dispose();
     if (!mounted) return null;
     final sharp = ResizeImage.resizeIfNeeded(null, height.round(), large);
     unawaited(precacheImage(sharp, context, onError: (_, _) {}));
-    return _Photo(small, sharp, photoFit(size, screen), mood);
+    return _Photo(small, sharp, focus, mood);
   }
 
   Future<ImageInfo?> _decode(ImageProvider provider) {
@@ -175,17 +177,19 @@ class _DayPhotoState extends State<DayPhoto>
 
 /// A photo that is ready to be shown.
 class _Photo {
-  const _Photo(this.small, this.large, this.fit, this.mood);
+  const _Photo(this.small, this.large, this.focus, this.mood);
 
   /// Shown until the sharp one is there.
   final ImageProvider small;
   final ImageProvider large;
-  final BoxFit fit;
+
+  /// Which part of it the screen shows.
+  final Alignment focus;
   final PhotoMood mood;
 }
 
 /// Moves slowly closer and back. A photo that is wider than the screen also moves
-/// from side to side, so more of it can be seen.
+/// a little from side to side, around the part that was chosen.
 class _Drifting extends StatefulWidget {
   const _Drifting({super.key, required this.photo, required this.drift});
 
@@ -207,11 +211,14 @@ class _DriftingState extends State<_Drifting> {
       animation: widget.drift,
       builder: (context, _) {
         final way = Curves.easeInOut.transform(widget.drift.value);
-        final side = Alignment(way - 0.5, way - 0.5);
+        // Not past its edges.
+        double around(double focus) =>
+            (focus + (way - 0.5) * 0.3).clamp(-1.0, 1.0);
+        final side = Alignment(around(photo.focus.x), around(photo.focus.y));
         Widget image(ImageProvider provider, [ImageFrameBuilder? appear]) =>
             Image(
               image: provider,
-              fit: photo.fit,
+              fit: BoxFit.cover,
               alignment: side,
               gaplessPlayback: true,
               excludeFromSemantics: true,

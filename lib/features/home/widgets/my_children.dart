@@ -9,13 +9,12 @@ import '../../auth/models/user_model.dart';
 import '../../children/widgets/child_avatar.dart';
 import '../controllers/home_controller.dart';
 
-/// The children with their photos, and a place to add one. More than fit next
-/// to each other can be swiped.
+/// The children with their photos, and a place to add one, in rows of three.
+/// A tap opens the diary of the child.
 class MyChildren extends GetView<HomeController> {
   const MyChildren({super.key});
 
-  /// Circles next to each other without swiping.
-  static const _fitting = 3;
+  static const _inARow = 3;
 
   @override
   Widget build(BuildContext context) {
@@ -30,26 +29,27 @@ class MyChildren extends GetView<HomeController> {
                 child: Text(
                   HomeStrings.get('my_children'),
                   style: TextStyle(
-                    fontFamily: AppFonts.title,
+                    fontFamily: AppFonts.home,
                     fontSize: context.sp(22),
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.textPrimary,
                   ),
                 ),
               ),
-              TextButton(
-                onPressed: controller.manageChildren,
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.warm,
-                  padding: EdgeInsets.only(left: context.w(10)),
+              if (children != null && children.isNotEmpty)
+                TextButton(
+                  onPressed: controller.manageChildren,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.warm,
+                    padding: EdgeInsets.only(left: context.w(10)),
+                  ),
+                  child: Row(
+                    children: [
+                      Text(HomeStrings.get('manage')),
+                      Icon(Icons.chevron_right_rounded, size: context.sp(20)),
+                    ],
+                  ),
                 ),
-                child: Row(
-                  children: [
-                    Text(HomeStrings.get('manage')),
-                    Icon(Icons.chevron_right_rounded, size: context.sp(20)),
-                  ],
-                ),
-              ),
             ],
           ),
           SizedBox(height: context.h(6)),
@@ -66,60 +66,55 @@ class MyChildren extends GetView<HomeController> {
     List<ChildModel>? children,
     BoxConstraints box,
   ) {
+    final width = box.maxWidth / _inARow;
     // Not known yet: only the places, nothing to tap by mistake.
     if (children == null) {
       return Row(
         children: [
-          for (var i = 0; i < _fitting; i++)
+          for (var i = 0; i < _inARow; i++)
             const Expanded(child: _Circle(label: '', child: null)),
         ],
       );
     }
-    final fits = children.length < _fitting;
-    // When it can be swiped, half a circle at the edge shows that.
-    final width = box.maxWidth / (fits ? _fitting : _fitting + 0.4);
-    final circles = [
-      for (final child in children)
-        SizedBox(
-          width: width,
-          child: _Circle(
-            label: child.name,
-            onTap: () => controller.openChild(child),
-            child: ChildAvatar(
-              size: _Circle.size(context),
-              name: child.name,
-              photoUrl: child.photoUrl,
-              color: AppColors.warmTintStrong,
+    return SizedBox(
+      // As wide as the page, or the circles would stay on the left.
+      width: double.infinity,
+      child: Wrap(
+        // One or two rest in the middle; from the second row on they line up.
+        alignment: children.length < _inARow
+            ? WrapAlignment.spaceEvenly
+            : WrapAlignment.start,
+        runSpacing: context.h(8),
+        children: [
+          for (final child in children)
+            SizedBox(
+              width: width,
+              child: _Circle(
+                label: child.name,
+                onTap: () => controller.openDiary(child),
+                child: ChildAvatar(
+                  size: _Circle.size(context),
+                  name: child.name,
+                  photoUrl: child.photoUrl,
+                  color: AppColors.warmTintStrong,
+                ),
+              ),
+            ),
+          SizedBox(
+            width: width,
+            child: _Circle(
+              label: HomeStrings.get('add_child'),
+              onTap: controller.addChild,
+              child: Icon(
+                Icons.add_rounded,
+                size: context.sp(30),
+                color: AppColors.warm,
+              ),
             ),
           ),
-        ),
-      SizedBox(
-        width: width,
-        child: _Circle(
-          label: HomeStrings.get('add_child'),
-          onTap: controller.openChild,
-          child: Icon(
-            Icons.add_rounded,
-            size: context.sp(30),
-            color: AppColors.warm,
-          ),
-        ),
+        ],
       ),
-    ];
-    return fits
-        ? Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: circles,
-          )
-        : SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            // The circles may run up to the edge of the screen.
-            clipBehavior: Clip.none,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: circles,
-            ),
-          );
+    );
   }
 }
 

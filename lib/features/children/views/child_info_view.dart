@@ -7,6 +7,7 @@ import '../../../core/constants/strings/common_strings.dart';
 import '../../../core/util/app_date.dart';
 import '../../../core/util/screen_size.dart';
 import '../../../core/widgets/buttons/app_primary_button.dart';
+import '../../../core/widgets/dialogs/discard_guard.dart';
 import '../../../core/widgets/text/text_field/AppTextFiled.dart';
 import '../../auth/models/user_model.dart';
 import '../../more/widgets/more_subpage_scaffold.dart';
@@ -19,7 +20,7 @@ class ChildInfoView extends GetView<ChildController> {
 
   @override
   Widget build(BuildContext context) {
-    return Obx(
+    final page = Obx(
       () => MoreSubpageScaffold(
         title: ChildrenStrings.get(
           controller.child.value == null ? 'child_new' : 'child_edit',
@@ -38,6 +39,7 @@ class ChildInfoView extends GetView<ChildController> {
               const _Photo(),
               SizedBox(height: context.h(14)),
               AppTextField(
+                fillColor: AppColors.warmPaper,
                 label: ChildrenStrings.get('child_name'),
                 hintText: ChildrenStrings.get('child_name_hint'),
                 controller: controller.nameController,
@@ -67,7 +69,15 @@ class ChildInfoView extends GetView<ChildController> {
                           style: TextButton.styleFrom(
                             foregroundColor: AppColors.error,
                           ),
-                          child: Text(ChildrenStrings.get('child_remove')),
+                          child: controller.isWaiting.value
+                              ? const SizedBox.square(
+                                  dimension: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                    color: AppColors.error,
+                                  ),
+                                )
+                              : Text(ChildrenStrings.get('child_remove')),
                         ),
                       ),
               ),
@@ -76,6 +86,19 @@ class ChildInfoView extends GetView<ChildController> {
         ),
       ),
     );
+    return Obx(() {
+      // Read here so that a new photo or birthday also counts as a change.
+      controller.newPhoto.value;
+      controller.birthday.value;
+      controller.child.value;
+      controller.isSaving.value;
+      controller.isRemoving.value;
+      return DiscardGuard(
+        watch: [controller.nameController],
+        isDirty: () => controller.isEdited,
+        child: page,
+      );
+    });
   }
 }
 
@@ -96,6 +119,7 @@ class _Photo extends GetView<ChildController> {
             excludeFromSemantics: true,
             child: ChildAvatar(
               size: context.w(116),
+              color: AppColors.warmTintStrong,
               name: child?.name ?? '',
               photoUrl: child?.photoUrl ?? '',
               file: file,
@@ -157,10 +181,10 @@ class _Birthday extends GetView<ChildController> {
           ),
           SizedBox(height: context.h(8)),
           Material(
-            color: AppColors.inputFill,
+            color: AppColors.warmPaper,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(context.w(14)),
-              side: const BorderSide(color: AppColors.inputBorder),
+              side: const BorderSide(color: AppColors.warmBorder),
             ),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -215,7 +239,7 @@ class _Birthday extends GetView<ChildController> {
                 style: TextStyle(
                   fontSize: context.sp(15),
                   fontWeight: FontWeight.w600,
-                  color: AppColors.primary,
+                  color: AppColors.warm,
                 ),
               ),
             ),

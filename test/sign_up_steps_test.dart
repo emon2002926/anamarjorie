@@ -4,6 +4,7 @@ import 'dart:io' show Directory;
 
 import 'package:anamarjorie/core/bindings/app_bindings.dart';
 import 'package:anamarjorie/core/services/api/services/api_services.dart';
+import 'package:anamarjorie/features/auth/data/auth_api.dart';
 import 'package:anamarjorie/main.dart';
 import 'package:anamarjorie/routes/app_routes.dart';
 import 'package:flutter/foundation.dart';
@@ -118,6 +119,32 @@ void main() {
     expect(find.text(invalid), findsNothing);
   });
 
+  test('the account is made with one child, or none', () async {
+    final sent = <Object?>[];
+    final api = AuthApi(
+      ApiServices(
+        baseUrl: 'http://test.local',
+        httpClient: MockClient((request) async {
+          sent.add((jsonDecode(request.body) as Map)['children']);
+          return http.Response('{"success": true, "data": {}}', 200);
+        }),
+      ),
+    );
+    for (final name in ['Mia', '']) {
+      await api.register(
+        fullName: 'Ana',
+        email: 'ana@example.com',
+        password: 'secret123',
+        code: '12345',
+        childName: name,
+      );
+    }
+    expect(sent, [
+      ['Mia'],
+      <String>[],
+    ]);
+  });
+
   testWidgets('every sign-up step has a back arrow', (tester) async {
     await openSignIn(tester);
     await tester.tap(find.text('Create an account'));
@@ -193,5 +220,48 @@ void main() {
     final route = Get.currentRoute;
     debugDefaultTargetPlatformOverride = null;
     expect(route, AppRoutes.signIn);
+  });
+
+  testWidgets('after a password reset, Sign In no longer holds the old one', (
+    tester,
+  ) async {
+    await openSignIn(tester);
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), 'ana@example.com');
+    await tester.enterText(fields.at(1), 'forgotten-one');
+    await tester.tap(find.text('Forgot password?'));
+    await tester.pumpAndSettle();
+    await tester.enterText(fields, 'ana@example.com');
+    await tester.tap(find.text('Send code'));
+    await tester.pumpAndSettle();
+    await tester.enterText(fields, '12345');
+    await tester.pumpAndSettle();
+    await tester.enterText(fields.at(0), 'brand-new-one');
+    await tester.enterText(fields.at(1), 'brand-new-one');
+    await tester.tap(find.text('Save password'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome back'), findsOneWidget);
+    String typed(int field) =>
+        tester.widget<TextField>(fields.at(field)).controller!.text;
+    expect(typed(0), 'ana@example.com');
+    expect(typed(1), isEmpty);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('sign-up links the Terms and the Privacy Policy', (tester) async {
+    await openSignIn(tester);
+    Get.toNamed(AppRoutes.signUp);
+    await tester.pumpAndSettle();
+    for (final (name, route) in [
+      ('Terms & Conditions', AppRoutes.termsConditions),
+      ('Privacy Policy', AppRoutes.privacyPolicy),
+    ]) {
+      await tester.tapOnText(find.textRange.ofSubstring(name));
+      await tester.pumpAndSettle();
+      expect(Get.currentRoute, route);
+      Get.back();
+      await tester.pumpAndSettle();
+    }
   });
 }

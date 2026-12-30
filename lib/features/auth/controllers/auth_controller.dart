@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../../core/constants/strings/auth_strings.dart';
@@ -9,7 +10,6 @@ import '../../../core/widgets/snakbar/custom_snackbar.dart';
 import '../../../routes/app_routes.dart';
 import '../../onboarding/models/onboarding_draft.dart';
 import '../data/auth_api.dart';
-import '../models/plan_model.dart';
 
 /// The forms that can show an error above their button.
 enum AuthForm { signIn, signUp, forgot, otp, reset }
@@ -39,11 +39,9 @@ class AuthController extends GetxController {
 
   // Forgot Password & OTP
   final TextEditingController forgotEmailController = TextEditingController();
-  final List<TextEditingController> otpControllers = List.generate(
-    5,
-    (_) => TextEditingController(),
-  );
-  final List<FocusNode> otpFocusNodes = List.generate(5, (_) => FocusNode());
+  static const otpLength = 5;
+  final TextEditingController otpController = TextEditingController();
+  final FocusNode otpFocusNode = FocusNode();
 
   // Reset Password
   final TextEditingController resetPasswordController = TextEditingController();
@@ -54,6 +52,10 @@ class AuthController extends GetxController {
 
   /// A request is running: the buttons show it and ignore more taps.
   final RxBool isSubmitting = false.obs;
+
+  /// A new code is on its way. Apart from [isSubmitting], so that asking for
+  /// one does not spin the Confirm button.
+  final RxBool isResending = false.obs;
 
   /// What is wrong with each form, until the user types again.
   final RxMap<AuthForm, String> errors = <AuthForm, String>{}.obs;
@@ -66,7 +68,7 @@ class AuthController extends GetxController {
     signUpPasswordController,
     signUpConfirmPasswordController,
     forgotEmailController,
-    ...otpControllers,
+    otpController,
     resetPasswordController,
     resetConfirmPasswordController,
   ];
@@ -150,6 +152,7 @@ class AuthController extends GetxController {
     await _submit(() async {
       final session = await _api.login(email: email, password: password);
       await _startSession(session);
+      TextInput.finishAutofillContext();
       signInPasswordController.clear();
       Get.offAllNamed(AppRoutes.home);
     });
@@ -170,44 +173,23 @@ class AuthController extends GetxController {
       await _api.forgotPassword(email);
       _resetEmail = email;
       otpForSignUp.value = false;
-      for (final c in otpControllers) {
-        c.clear();
-      }
+      otpController.clear();
       // The page itself says that a code was sent.
       Get.toNamed(AppRoutes.otp);
     });
   }
 
-  /// One digit moves on to the next box; a pasted code fills all the boxes.
-  void onOtpDigitChanged(int index, String value) {
-    if (value.isEmpty) {
-      if (index > 0) otpFocusNodes[index - 1].requestFocus();
-      return;
-    }
-    final count = otpControllers.length;
-    final whole = value.length >= count;
-    // A whole code may be pasted into any box. Otherwise the last digit counts,
-    // so typing over a digit replaces it.
-    final digits = value.substring(value.length - (whole ? count : 1));
-    var box = whole ? 0 : index;
-    for (final digit in digits.split('')) {
-      if (box >= count) break;
-      otpControllers[box++].value = TextEditingValue(
-        text: digit,
-        selection: const TextSelection.collapsed(offset: 1),
-      );
-    }
-    if (box < count) {
-      otpFocusNodes[box].requestFocus();
-    } else if (whole) {
-      otpFocusNodes[index].unfocus();
-    }
+  /// The last digit closes the keyboard and sends the code.
+  void onOtpChanged(String value) {
+    if (value.length < otpLength) return;
+    otpFocusNode.unfocus();
+    confirmOtp();
   }
 
-  String get otpCode => otpControllers.map((c) => c.text.trim()).join();
+  String get otpCode => otpController.text;
 
   Future<void> confirmOtp() async {
-    if (otpCode.length < 5) {
+    if (otpCode.length < otpLength) {
       errors[AuthForm.otp] = AuthStrings.get('err_enter_code');
       return;
     }
@@ -223,15 +205,20 @@ class AuthController extends GetxController {
 
   /// Sends a fresh code to the email on the OTP screen.
   Future<void> resendOtp() async {
-    await _submit(() async {
+    if (isSubmitting.value || isResending.value) return;
+    isResending.value = true;
+    try {
       final message = otpForSignUp.value
           ? await _api.sendSignUpCode(otpEmail)
           : await _api.forgotPassword(otpEmail);
-      for (final c in otpControllers) {
-        c.clear();
-      }
+      otpController.clear();
+      otpFocusNode.requestFocus();
       if (message != null) CustomSnackBar.info(message);
-    });
+    } catch (_) {
+      // ApiServices has shown the server's message.
+    } finally {
+      isResending.value = false;
+    }
   }
 
   Future<void> confirmResetPassword() async {
@@ -253,6 +240,8 @@ class AuthController extends GetxController {
       );
       resetPasswordController.clear();
       resetConfirmPasswordController.clear();
+      // Whatever was typed on Sign In before is the old password.
+      signInPasswordController.clear();
       _resetToken = '';
       backToSignIn();
       CustomSnackBar.success(AuthStrings.get('password_updated_msg'));
@@ -295,9 +284,7 @@ class AuthController extends GetxController {
     await _submit(() async {
       await _api.sendSignUpCode(email);
       otpForSignUp.value = true;
-      for (final c in otpControllers) {
-        c.clear();
-      }
+      otpController.clear();
       // The page itself says that a code was sent.
       Get.toNamed(AppRoutes.otp);
     });
@@ -312,18 +299,15 @@ class AuthController extends GetxController {
         password: signUpPasswordController.text,
         code: otpCode,
         regionId: OnboardingDraft.regionId,
-        children: OnboardingDraft.childNames,
+        childName: OnboardingDraft.childName,
       );
       await _startSession(session);
+      TextInput.finishAutofillContext();
       OnboardingDraft.clear();
       signUpPasswordController.clear();
       signUpConfirmPasswordController.clear();
       otpForSignUp.value = false;
-      if (PlanModel.paidPlansAvailable) {
-        Get.offNamed(AppRoutes.subscription);
-      } else {
-        Get.offAllNamed(AppRoutes.home);
-      }
+      Get.offAllNamed(AppRoutes.home);
     });
   }
 
@@ -332,9 +316,7 @@ class AuthController extends GetxController {
     for (final field in _fields) {
       field.dispose();
     }
-    for (final f in otpFocusNodes) {
-      f.dispose();
-    }
+    otpFocusNode.dispose();
     super.onClose();
   }
 }

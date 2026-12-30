@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:anamarjorie/features/memories/services/voice_recorder.dart';
 import 'package:anamarjorie/features/memories/widgets/audio_recorder_sheet.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
@@ -56,19 +57,32 @@ void main() {
   setUp(() => tmp = Directory.systemTemp.createTempSync('rec_test'));
   tearDown(() => tmp.deleteSync(recursive: true));
 
+  // The player on the "Keep this recording?" step has no phone to play on.
+  setUp(
+    () => TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('com.ryanheise.just_audio.methods'),
+          (call) async => <String, dynamic>{},
+        ),
+  );
+
   // Opens the sheet from a button and stores what it resolves to.
-  Future<ValueNotifier<File?>> open(
+  Future<ValueNotifier<VoiceRecording?>> open(
     WidgetTester tester,
-    FakeRecorder recorder,
-  ) async {
-    final result = ValueNotifier<File?>(null);
+    FakeRecorder recorder, {
+    int maxSeconds = kMaxAudioSeconds,
+  }) async {
+    final result = ValueNotifier<VoiceRecording?>(null);
     await tester.pumpWidget(
       GetMaterialApp(
         home: Scaffold(
           body: Builder(
             builder: (context) => TextButton(
-              onPressed: () async => result.value =
-                  await showAudioRecorderSheet(recorder: recorder),
+              onPressed: () async =>
+                  result.value = await showAudioRecorderSheet(
+                    recorder: recorder,
+                    maxSeconds: maxSeconds,
+                  ),
               child: const Text('open'),
             ),
           ),
@@ -98,7 +112,7 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     expect(
       tester.widget<Text>(find.byKey(const Key('audio_timer'))).data,
-      '0:03',
+      '0:03 / 5:00',
     );
 
     await tester.tap(find.byKey(const Key('audio_record_button'))); // stop
@@ -107,11 +121,12 @@ void main() {
 
     await tester.tap(find.byKey(const Key('audio_use')));
     await tester.pumpAndSettle();
-    expect(result.value?.path, recorder.last!.path);
+    expect(result.value?.file.path, recorder.last!.path);
+    expect(result.value?.length, const Duration(seconds: 3));
     expect(recorder.last!.existsSync(), isTrue);
   });
 
-  testWidgets('retake deletes the first recording and starts over', (
+  testWidgets('retake asks, then deletes the recording and starts over', (
     tester,
   ) async {
     final recorder = FakeRecorder(dir: tmp);
@@ -122,13 +137,26 @@ void main() {
     await tester.tap(find.byKey(const Key('audio_record_button')));
     await tester.pumpAndSettle();
 
+    // It can be heard before it is kept.
+    expect(find.byKey(const Key('audio_play_button')), findsOneWidget);
+
     await tester.tap(find.byKey(const Key('audio_retake')));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete this recording?'), findsOneWidget);
+    await tester.tap(find.text('Keep it'));
+    await tester.pumpAndSettle();
+    expect(first.existsSync(), isTrue);
+    expect(find.text('Keep this recording?'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('audio_retake')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
     await settleIo(tester);
     expect(first.existsSync(), isFalse);
     expect(find.text('Record a voice memory'), findsOneWidget);
   });
 
-  testWidgets('cancel while recording discards the file and returns null', (
+  testWidgets('cancel while recording asks, then discards the file', (
     tester,
   ) async {
     final recorder = FakeRecorder(dir: tmp);
@@ -136,7 +164,17 @@ void main() {
     await tester.tap(find.byKey(const Key('audio_record_button')));
     await tester.pump(const Duration(seconds: 2));
 
+    // The phone's back button asks too.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Keep it'));
+    await tester.pumpAndSettle();
+    expect(find.text('Recording…'), findsOneWidget);
+    expect(recorder.cancels, 0);
+
     await tester.tap(find.byKey(const Key('audio_cancel')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
     await settleIo(tester);
     expect(recorder.cancels, greaterThanOrEqualTo(1));
     expect(recorder.last!.existsSync(), isFalse);
@@ -186,23 +224,35 @@ void main() {
     expect(recorder.last!.existsSync(), isFalse);
   });
 
-  testWidgets('recording stops by itself at the maximum length', (
-    tester,
-  ) async {
-    final recorder = FakeRecorder(dir: tmp);
-    await open(tester, recorder);
-    await tester.tap(find.byKey(const Key('audio_record_button')));
-    await tester.pump();
-    for (var i = 0; i < kMaxAudioSeconds; i++) {
+  for (final (minutes, before) in const [
+    (1, 'Up to 1 minute'),
+    (5, 'Up to 5 minutes'),
+    (10, 'Up to 10 minutes'),
+  ]) {
+    testWidgets('$minutes min: said before, and it stops by itself', (
+      tester,
+    ) async {
+      final recorder = FakeRecorder(dir: tmp);
+      final result = await open(tester, recorder, maxSeconds: minutes * 60);
+      expect(find.text(before), findsOneWidget);
+      await tester.tap(find.byKey(const Key('audio_record_button')));
+      await tester.pump();
+      for (var i = 0; i < minutes * 60 - 1; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(find.text('Recording…'), findsOneWidget);
       await tester.pump(const Duration(seconds: 1));
-    }
-    await tester.pumpAndSettle();
-    expect(find.text('Keep this recording?'), findsOneWidget);
-    expect(
-      tester.widget<Text>(find.byKey(const Key('audio_timer'))).data,
-      '5:00',
-    );
-  });
+      await tester.pumpAndSettle();
+      expect(find.text('Keep this recording?'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('audio_timer'))).data,
+        '$minutes:00',
+      );
+      await tester.tap(find.byKey(const Key('audio_use')));
+      await tester.pumpAndSettle();
+      expect(result.value?.length, Duration(minutes: minutes));
+    });
+  }
 
   testWidgets('no microphone permission: never starts recording', (
     tester,

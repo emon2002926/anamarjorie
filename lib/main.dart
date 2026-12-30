@@ -7,11 +7,13 @@ import 'package:get_storage/get_storage.dart';
 
 import 'core/bindings/app_bindings.dart';
 import 'core/constants/language_controller.dart';
+import 'core/constants/strings/common_strings.dart';
 import 'core/services/api/services/api_cache.dart';
 import 'core/services/api/services/api_services.dart';
 import 'core/themes/themes.dart';
 import 'core/util/app_navigation.dart';
 import 'core/util/storage_service.dart';
+import 'core/widgets/snakbar/custom_snackbar.dart';
 import 'routes/app_pages.dart';
 import 'routes/app_routes.dart';
 
@@ -36,6 +38,7 @@ Future<void> main() async {
         await StorageService.logout();
         if (Get.currentRoute != AppRoutes.signIn) {
           Get.offAllNamed(AppRoutes.signIn);
+          CustomSnackBar.info(CommonStrings.get('session_expired'));
         }
       },
     ),
@@ -50,7 +53,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GetMaterialApp(
-      title: 'Diario de Mama',
+      title: 'Diario de Mamá',
       locale: LanguageController.initialLocale,
       supportedLocales: const [Locale('en'), Locale('es')],
       localizationsDelegates: const [
@@ -62,7 +65,13 @@ class MyApp extends StatelessWidget {
       theme: appTheme,
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: appSystemBars,
-        child: child!,
+        // A tap beside the fields and buttons puts the keyboard away.
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          excludeFromSemantics: true,
+          onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+          child: child,
+        ),
       ),
       navigatorKey: AppNavigation.navigatorKey,
       defaultTransition: Transition.cupertino,

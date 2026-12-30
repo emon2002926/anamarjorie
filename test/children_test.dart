@@ -12,7 +12,13 @@ import 'package:anamarjorie/features/auth/models/user_model.dart';
 import 'package:anamarjorie/features/children/controllers/child_controller.dart';
 import 'package:anamarjorie/features/children/views/child_info_view.dart';
 import 'package:anamarjorie/features/children/views/children_view.dart';
+import 'package:anamarjorie/features/children/widgets/child_avatar.dart';
+import 'package:anamarjorie/features/memories/data/note_drafts.dart';
+import 'package:anamarjorie/features/memories/models/diary_page.dart';
+import 'package:anamarjorie/features/memories/views/memories_view.dart';
+import 'package:anamarjorie/features/memories/widgets/photo_viewer.dart';
 import 'package:anamarjorie/features/more/controllers/more_controller.dart';
+import 'package:anamarjorie/features/more/views/subscription_pricing_view.dart';
 import 'package:anamarjorie/routes/app_pages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -44,7 +50,13 @@ class _Server {
     {'id': 2, 'name': 'Amelia', 'birthday': null, 'photo_url': ''},
   ];
   final calls = <String>[];
+
+  /// How many memories each child has.
+  int memories = 0;
   bool photosFail = false;
+
+  /// How many children the plan includes; null: any number.
+  int? room;
 
   /// Holds every answer to a change until it is completed.
   Completer<void>? wait;
@@ -53,7 +65,10 @@ class _Server {
     final path = request.url.path;
     final sent = await body.toBytes();
     if (request.method != 'GET') {
-      calls.add('${request.method} $path');
+      calls.add(
+        '${request.method} $path'
+        '${request.url.hasQuery ? '?${request.url.query}' : ''}',
+      );
       await wait?.future;
     }
     Object? data;
@@ -62,7 +77,22 @@ class _Server {
     final child = children.firstWhereOrNull((c) => c['id'] == id);
     switch (request.method) {
       case 'GET' when path == '/me':
-        data = {'id': 1, 'full_name': 'Ana', 'children': children};
+        data = {
+          'id': 1,
+          'full_name': 'Ana',
+          'plan': {
+            'id': 'Silver',
+            'name': 'Silver',
+            'price': 3.99,
+            'max_photos': 5,
+            'max_children': room,
+          },
+          'children': children,
+        };
+      case 'GET' when child != null:
+        data = {...child, 'memories': memories};
+      case 'GET' when path == '/entries' || path == '/favorites':
+        data = <Object>[];
       case 'POST' when path == '/me/children':
         children.add({'id': 9, 'photo_url': '', ..._json(sent)});
         data = children.last;
@@ -164,6 +194,36 @@ void main() {
     expect(done, isTrue);
   }
 
+  testWidgets('a tap on a child’s photo shows it over the screen', (
+    tester,
+  ) async {
+    await start(tester);
+    server.children[0]
+      ..['photo_url'] = 'http://test.local/full.jpg'
+      ..['photo_thumbnail_url'] = 'http://test.local/small.jpg';
+    await Get.find<MoreController>().loadProfile();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(ChildAvatar).first);
+    // The spinner of a loading photo never comes to rest.
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final viewer = tester.widget<PhotoViewer>(find.byType(PhotoViewer));
+    expect(viewer.urls, ['http://test.local/full.jpg']);
+    expect(find.byType(ChildInfoView), findsNothing);
+
+    await tester.tap(find.byType(CloseButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(PhotoViewer), findsNothing);
+
+    // The name still opens the page, and so does a circle without a photo.
+    await tester.tap(find.byType(ChildAvatar).last);
+    await tester.pumpAndSettle();
+    expect(find.byType(PhotoViewer), findsNothing);
+    expect(find.byType(ChildInfoView), findsOneWidget);
+    await settle(tester);
+  });
+
   test('the age is told as parents say it', () {
     String age(String birthday, [String day = '2026-12-26']) =>
         ChildModel.ageOn(AppDate.parse(day)!, AppDate.parse(birthday)!);
@@ -183,6 +243,49 @@ void main() {
   test('an older server sends only names', () {
     final child = ChildModel.fromJson(const {'id': 1, 'name': 'Mia'});
     expect((child.birthday, child.age, child.photoUrl), (null, null, ''));
+  });
+
+  testWidgets('a plan without room says so instead of taking a name', (
+    tester,
+  ) async {
+    await start(tester);
+    final account = Get.find<MoreController>();
+    Future<void> add(int? room) async {
+      server.room = room;
+      await account.loadProfile();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add child'));
+      await tester.pumpAndSettle();
+    }
+
+    await add(2);
+    expect(find.text('Your Silver plan includes 2 children.'), findsOneWidget);
+    expect(find.byType(ChildInfoView), findsNothing);
+    // The way to the smallest plan with room for a third child.
+    await tester.tap(find.text('See plans'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SubscriptionPricingView), findsOneWidget);
+    expect(account.selectedPlan.id, 'Silver');
+    Get.back();
+    await settle(tester);
+
+    // Two children from a bigger plan: both stay and can be changed.
+    await add(1);
+    expect(find.text('Your Silver plan includes 1 child.'), findsOneWidget);
+    await settle(tester);
+    await tester.tap(find.text('Sophia'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChildInfoView), findsOneWidget);
+    Get.back();
+    await tester.pumpAndSettle();
+
+    for (final room in [3, null]) {
+      await add(room);
+      expect(find.byType(ChildInfoView), findsOneWidget, reason: '$room');
+      Get.back();
+      await tester.pumpAndSettle();
+    }
+    expect(server.calls, isEmpty);
   });
 
   testWidgets('the list shows names and ages', (tester) async {
@@ -226,6 +329,8 @@ void main() {
     await saveWithPhoto(tester);
     await tester.pumpAndSettle();
     expect(find.byType(ChildInfoView), findsNothing);
+    // Straight to the diary of the new child.
+    expect(find.byType(MemoriesView), findsOneWidget);
     expect(find.text('Leo'), findsOneWidget);
     expect(server.calls, ['POST /me/children', 'POST /me/children/9/photo']);
     expect(server.children.last['name'], 'Leo');
@@ -292,18 +397,27 @@ void main() {
     await tester.tap(find.text('Remove child'));
     await tester.pumpAndSettle();
     expect(find.text('Remove Sophia?'), findsOneWidget);
+    expect(find.textContaining('Their diary'), findsNothing);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(server.calls, isEmpty);
 
+    // Its diary goes too, which the question says.
+    server.memories = 12;
+    NoteDrafts.save(DiaryPage(1, DateTime(2026, 12, 5)), 'Sophia', base: '');
+    NoteDrafts.save(DiaryPage(2, DateTime(2026, 12, 5)), 'Amelia', base: '');
+    addTearDown(NoteDrafts.clear);
     await tester.tap(find.text('Remove child'));
     await tester.pumpAndSettle();
+    expect(find.textContaining('12 memories'), findsOneWidget);
     await tester.tap(find.text('Remove'));
     await tester.pumpAndSettle();
     expect(find.byType(ChildInfoView), findsNothing);
     expect(find.text('Sophia'), findsNothing);
     expect(find.text('Amelia'), findsOneWidget);
     expect(server.children, hasLength(1));
+    expect(server.calls, ['DELETE /me/children/1?memories=delete']);
+    expect(NoteDrafts.all().single.note, 'Amelia');
     await settle(tester);
   });
 

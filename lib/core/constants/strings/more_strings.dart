@@ -71,9 +71,24 @@ class MoreStrings {
       'legal_terms_title': 'Terms & conditions',
       'legal_privacy_title': 'Privacy policy',
       // Subscription
+      'storage_title': 'Storage',
+      'storage_used': '{used} of {total} used',
+      'storage_left': '{left} free',
+      'storage_nearly':
+          'You have used {n}% of your storage. {left} are still free.',
+      'storage_too_little':
+          'This does not fit any more: only {left} of your storage are free.',
+      'storage_full':
+          'Your storage is full. You can still write, but not add files.',
       'sub_title': 'Subscription',
       'sub_current_plan': 'Current plan',
       'sub_plans': 'Choose a plan',
+      'sub_per_child':
+          'Photos, videos and recordings count for each child, every day.',
+      'sub_monthly': 'Monthly',
+      'sub_yearly': 'Yearly',
+      'sub_save': 'Save {n}%',
+      'sub_see_plans': 'See plans',
       'sub_recommended': 'Recommended',
       'sub_continue': 'Continue with {plan}',
       'sub_is_current': 'This is your plan',
@@ -148,9 +163,24 @@ class MoreStrings {
       'legal_about_title': 'Sobre nosotros',
       'legal_terms_title': 'Términos y condiciones',
       'legal_privacy_title': 'Política de privacidad',
+      'storage_title': 'Almacenamiento',
+      'storage_used': '{used} de {total} usados',
+      'storage_left': '{left} libres',
+      'storage_nearly':
+          'Has usado el {n} % de tu almacenamiento. Quedan {left} libres.',
+      'storage_too_little':
+          'Esto ya no cabe: solo quedan {left} libres en tu almacenamiento.',
+      'storage_full':
+          'Tu almacenamiento está lleno. Puedes seguir escribiendo, pero no añadir archivos.',
       'sub_title': 'Suscripción',
       'sub_current_plan': 'Plan actual',
       'sub_plans': 'Elige un plan',
+      'sub_per_child':
+          'Las fotos, los videos y las grabaciones cuentan por hijo y por día.',
+      'sub_monthly': 'Mensual',
+      'sub_yearly': 'Anual',
+      'sub_save': 'Ahorra {n} %',
+      'sub_see_plans': 'Ver planes',
       'sub_recommended': 'Recomendado',
       'sub_continue': 'Continuar con {plan}',
       'sub_is_current': 'Este es tu plan',

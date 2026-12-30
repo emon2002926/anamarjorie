@@ -12,7 +12,11 @@ class _Months extends MemoriesApi {
   final requests = <Completer<List<EntryModel>>>[];
 
   @override
-  Future<List<EntryModel>> fetchMonth(DateTime month, {bool silent = true}) {
+  Future<List<EntryModel>> fetchMonth(
+    int childId,
+    DateTime month, {
+    bool silent = true,
+  }) {
     final request = Completer<List<EntryModel>>();
     requests.add(request);
     return request.future;
@@ -24,6 +28,7 @@ void main() {
   test('latest month wins and a failed refresh keeps its entries', () async {
     final api = _Months(Get.put(ApiServices(baseUrl: 'http://test.local')));
     final controller = MemoriesController(api: api);
+    controller.childId.value = 1;
     addTearDown(() => Get.reset());
     final first = controller.loadMonth(DateTime(2025, 1));
     final second = controller.loadMonth(DateTime(2025, 2));

@@ -11,15 +11,14 @@ import '../../children/controllers/child_controller.dart';
 import '../../favorite/controllers/favorite_controller.dart';
 import '../../favorite/data/favorite_api.dart';
 import '../../memories/controllers/memories_controller.dart';
-import '../../memories/data/note_drafts.dart';
 import '../../memories/models/day_model.dart';
 import '../../more/controllers/more_controller.dart';
 import '../../more/data/more_api.dart';
 import '../data/home_api.dart';
 import '../models/feature_card_model.dart';
 
-/// Home: greeting, this week, today's inspiration, and the children and plan of
-/// the account in [MoreController].
+/// Home: greeting, today's inspiration, and the children and plan of the account
+/// in [MoreController].
 class HomeController extends GetxController {
   HomeController({HomeApi? homeApi, MoreApi? moreApi, FavoriteApi? favoriteApi})
     : _homeApi = homeApi ?? HomeApi(Get.find<ApiServices>()),
@@ -33,16 +32,12 @@ class HomeController extends GetxController {
   final RxString userName = ''.obs;
   final Rxn<FeatureCardModel> featureCard = Rxn<FeatureCardModel>();
 
-  /// The last memories, by day (yyyy-MM-dd): for the week.
-  final RxMap<String, EntryModel> latest = <String, EntryModel>{}.obs;
-
   /// Heart of today's inspiration: any day can be a favorite.
   final RxBool todayFavorite = false.obs;
   final homeFailed = false.obs;
   final userFailed = false.obs;
   final RxBool isLoading = false.obs;
 
-  Worker? _memoriesWorker;
   Worker? _languageWorker;
   Worker? _favoritesWorker;
   Worker? _nameWorker;
@@ -63,12 +58,6 @@ class HomeController extends GetxController {
       Get.find<LanguageController>().code,
       (_) => loadHome(),
     );
-    if (Get.isRegistered<MemoriesController>()) {
-      _memoriesWorker = ever<int>(
-        Get.find<MemoriesController>().savedCount,
-        (_) => loadHome(),
-      );
-    }
     if (Get.isRegistered<FavoriteController>()) {
       final favorites = Get.find<FavoriteController>();
       _favoritesWorker = ever(
@@ -83,10 +72,15 @@ class HomeController extends GetxController {
         (name) => userName.value = name,
       );
     }
-    // Left open overnight: the page, the quote and the week are of a new day.
+    // Left open overnight: the quote is of a new day.
     _lifecycle = AppLifecycleListener(
       onResume: () {
-        if (!AppDate.sameDay(_shownDay, AppDate.today())) refreshHome();
+        if (AppDate.sameDay(_shownDay, AppDate.today())) return;
+        // Nor is yesterday's heart today's.
+        todayFavorite.value =
+            Get.isRegistered<FavoriteController>() &&
+            Get.find<FavoriteController>().isFavorite(AppDate.today());
+        refreshHome();
       },
     );
   }
@@ -115,10 +109,6 @@ class HomeController extends GetxController {
   Future<void> loadHome() async {
     final request = ++_homeRequest;
     _shownDay = AppDate.today();
-    await Future.wait([_loadCard(request), _loadLatest(request)]);
-  }
-
-  Future<void> _loadCard(int request) async {
     try {
       final card = await _homeApi.fetchFeatureCard();
       if (request != _homeRequest) return;
@@ -128,34 +118,6 @@ class HomeController extends GetxController {
       if (request == _homeRequest) homeFailed.value = true;
     }
   }
-
-  /// Without it the week only misses its ticks, so a problem is not shown.
-  Future<void> _loadLatest(int request) async {
-    try {
-      final entries = await _homeApi.fetchLatest();
-      if (request != _homeRequest) return;
-      latest.assignAll({for (final e in entries) AppDate.iso(e.date): e});
-    } catch (_) {}
-  }
-
-  // ── This week ───────────────────────────────────────────────────────────
-
-  /// Monday to Sunday.
-  List<DateTime> get week {
-    final today = AppDate.today();
-    final monday = today.day - today.weekday + 1;
-    return [
-      for (var i = 0; i < 7; i++) DateTime(today.year, today.month, monday + i),
-    ];
-  }
-
-  bool isWritten(DateTime day) =>
-      latest.containsKey(AppDate.iso(day)) || NoteDrafts.of(day) != null;
-
-  void openDay(DateTime day) => Get.find<MemoriesController>().openMemoryDetail(
-    entry: latest[AppDate.iso(day)],
-    date: day,
-  );
 
   // ── Favorites ───────────────────────────────────────────────────────────
 
@@ -167,9 +129,6 @@ class HomeController extends GetxController {
     setFavoriteFlag(date, favorite);
     try {
       await _favoriteApi.setFavorite(date, favorite);
-      if (Get.isRegistered<MemoriesController>()) {
-        Get.find<MemoriesController>().setFavoriteFlag(date, favorite);
-      }
       if (Get.isRegistered<FavoriteController>()) {
         Get.find<FavoriteController>().loadFavorites();
       }
@@ -203,9 +162,10 @@ class HomeController extends GetxController {
   /// Null while the account is not known.
   List<ChildModel>? get children => _account.user.value?.children;
 
-  /// The page of [child], or an empty one to add a child.
-  void openChild([ChildModel? child]) =>
-      Get.find<ChildController>().open(child);
+  void openDiary(ChildModel child) =>
+      Get.find<MemoriesController>().openDiary(child.id);
+
+  void addChild() => Get.find<ChildController>().open();
 
   void manageChildren() => Get.toNamed(AppRoutes.yourChildren);
 
@@ -219,7 +179,6 @@ class HomeController extends GetxController {
 
   @override
   void onClose() {
-    _memoriesWorker?.dispose();
     _languageWorker?.dispose();
     _favoritesWorker?.dispose();
     _nameWorker?.dispose();

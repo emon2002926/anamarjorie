@@ -11,7 +11,7 @@ import '../../../core/util/screen_size.dart';
 import '../../../core/widgets/image/app_network_image.dart';
 import '../models/day_model.dart';
 
-/// Look of a day on Home, in the Memories grid and in Favorites: a big day
+/// Look of a day in the diary of a child and in Favorites: a big day
 /// number, the heart, the note on the day's faded background, and what else is
 /// inside. The user's photos are never shown here, only counted.
 class DayCard extends StatelessWidget {
@@ -21,9 +21,11 @@ class DayCard extends StatelessWidget {
     required this.note,
     required this.backgroundUrl,
     this.media = const [],
+    this.childName,
     this.isFavorite = false,
     this.isInspiration = false,
     this.onFavoriteTap,
+    this.onTap,
   });
 
   /// Width / height of the card in a grid.
@@ -33,6 +35,9 @@ class DayCard extends StatelessWidget {
   final String note;
   final String backgroundUrl;
   final List<MediaModel> media;
+
+  /// Whose memory it is, where the memories of several children are mixed.
+  final String? childName;
   final bool isFavorite;
 
   /// [note] is the day's inspiration, not something the user wrote.
@@ -40,6 +45,9 @@ class DayCard extends StatelessWidget {
 
   /// Tapping the heart; when null the heart is not shown.
   final VoidCallback? onFavoriteTap;
+
+  /// Tapping anywhere else on the card.
+  final VoidCallback? onTap;
 
   static const _icons = {
     'photo': Icons.photo_outlined,
@@ -93,50 +101,68 @@ class DayCard extends StatelessWidget {
               ),
             ),
           ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              context.w(14),
-              context.w(4),
-              context.w(4),
-              context.w(12),
+          // Above the picture, or it would hide what a tap draws.
+          if (onTap == null)
+            _content(context, files, hasNote)
+          else
+            Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: onTap,
+                child: _content(context, files, hasNote),
+              ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _top(context),
-                SizedBox(height: context.h(2)),
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.only(right: context.w(10)),
-                    child: hasNote ? _note(context) : _inside(context, files),
-                  ),
-                ),
-                if (hasNote && (files.isNotEmpty || isInspiration)) ...[
-                  SizedBox(height: context.h(6)),
-                  Wrap(
-                    spacing: context.w(6),
-                    children: [
-                      if (isInspiration)
-                        _Tag(
-                          icon: Icons.auto_awesome_outlined,
-                          label: FavoriteStrings.get('favorite_inspiration'),
-                        ),
-                      for (final MapEntry(key: kind, value: n) in files.entries)
-                        _Tag(
-                          icon: _icons[kind]!,
-                          label: '$n',
-                          meaning: _count(kind, n),
-                        ),
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
         ],
       ),
     );
   }
+
+  Widget _content(BuildContext context, Map<String, int> files, bool hasNote) =>
+      Padding(
+        padding: EdgeInsets.fromLTRB(
+          context.w(14),
+          context.w(4),
+          context.w(4),
+          context.w(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _top(context),
+            SizedBox(height: context.h(2)),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(right: context.w(10)),
+                child: hasNote ? _note(context) : _inside(context, files),
+              ),
+            ),
+            if (childName != null ||
+                hasNote && (files.isNotEmpty || isInspiration)) ...[
+              SizedBox(height: context.h(6)),
+              Wrap(
+                spacing: context.w(6),
+                runSpacing: context.w(4),
+                children: [
+                  if (childName case final name?)
+                    _Tag(icon: Icons.face_rounded, label: name),
+                  if (isInspiration)
+                    _Tag(
+                      icon: Icons.auto_awesome_outlined,
+                      label: FavoriteStrings.get('favorite_inspiration'),
+                    ),
+                  if (hasNote)
+                    for (final MapEntry(key: kind, value: n) in files.entries)
+                      _Tag(
+                        icon: _icons[kind]!,
+                        label: '$n',
+                        meaning: _count(kind, n),
+                      ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      );
 
   Widget _top(BuildContext context) {
     final small = TextStyle(
@@ -224,8 +250,31 @@ class DayCard extends StatelessWidget {
     );
   }
 
-  /// A day without a note says what it holds instead of looking empty.
-  Widget _inside(BuildContext context, Map<String, int> files) => Column(
+  /// A day without a note says what it holds instead of looking empty: a line
+  /// for each kind, or small labels beside each other where those lines don't
+  /// fit (the list, small phones, bigger text).
+  Widget _inside(BuildContext context, Map<String, int> files) => LayoutBuilder(
+    builder: (context, box) {
+      final line =
+          MediaQuery.textScalerOf(context).scale(context.sp(14.5)) * 1.4;
+      final row = context.h(6) + math.max(context.w(32), line);
+      if (files.length * row <= box.maxHeight) return _lines(context, files);
+      return Padding(
+        padding: EdgeInsets.only(top: context.h(4)),
+        child: Wrap(
+          spacing: context.w(6),
+          runSpacing: context.w(4),
+          clipBehavior: Clip.hardEdge,
+          children: [
+            for (final MapEntry(key: kind, value: n) in files.entries)
+              _Tag(icon: _icons[kind]!, label: _count(kind, n)),
+          ],
+        ),
+      );
+    },
+  );
+
+  Widget _lines(BuildContext context, Map<String, int> files) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       for (final MapEntry(key: kind, value: n) in files.entries)
@@ -244,14 +293,18 @@ class DayCard extends StatelessWidget {
               ),
               SizedBox(width: context.w(9)),
               Expanded(
-                child: Text(
-                  _count(kind, n),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: context.sp(14.5),
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
+                // Smaller rather than "1 voice mem…" on a narrow card.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    _count(kind, n),
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: context.sp(14.5),
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
                   ),
                 ),
               ),

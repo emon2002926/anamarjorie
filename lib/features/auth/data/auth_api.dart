@@ -54,7 +54,7 @@ class AuthApi {
     required String password,
     required String code,
     int? regionId,
-    List<String> children = const [],
+    String childName = '',
   }) async {
     final res = await _api.post(
       _register,
@@ -64,7 +64,7 @@ class AuthApi {
         'password': password,
         'code': code,
         'region': ?regionId,
-        'children': children,
+        'children': [if (childName.isNotEmpty) childName],
       },
     );
     return AuthSession.fromJson(res.asMap ?? const {});

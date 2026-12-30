@@ -42,6 +42,13 @@ class _DayPrintsState extends State<DayPrints> {
   double get _gap => context.w(11);
 
   @override
+  void initState() {
+    super.initState();
+    // It can be built with an older day open already, e.g. from Favorites.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _follow(jump: true));
+  }
+
+  @override
   void didUpdateWidget(DayPrints old) {
     super.didUpdateWidget(old);
     if (old.selected != widget.selected) _follow();
@@ -54,13 +61,18 @@ class _DayPrintsState extends State<DayPrints> {
   }
 
   /// Keeps the open one in the middle, where there is enough on both sides.
-  void _follow() {
-    if (!_scroll.hasClients) return;
+  void _follow({bool jump = false}) {
+    if (!mounted || !_scroll.hasClients) return;
     final ScrollPosition(:viewportDimension, :maxScrollExtent) =
         _scroll.position;
     final left = context.pagePadding + widget.selected * (_width + _gap);
+    final to = (left + _width / 2 - viewportDimension / 2).clamp(
+      0.0,
+      maxScrollExtent,
+    );
+    if (jump) return _scroll.jumpTo(to);
     _scroll.animateTo(
-      (left + _width / 2 - viewportDimension / 2).clamp(0, maxScrollExtent),
+      to,
       duration: const Duration(milliseconds: 450),
       curve: Curves.easeOutCubic,
     );

@@ -10,17 +10,15 @@ class BaseStrings {
     'en': {
       'tab_home': 'Home',
       'tab_favorite': 'Favorites',
-      'tab_memories': 'Journal',
+      'tab_gallery': 'Gallery',
       'tab_profile': 'Profile',
-      'write_today': 'Write today’s page',
       'offline': 'Can’t connect. Showing your saved pages.',
     },
     'es': {
       'tab_home': 'Inicio',
       'tab_favorite': 'Favoritos',
-      'tab_memories': 'Diario',
+      'tab_gallery': 'Galería',
       'tab_profile': 'Perfil',
-      'write_today': 'Escribir la página de hoy',
       'offline': 'Sin conexión. Mostrando tus páginas guardadas.',
     },
   };

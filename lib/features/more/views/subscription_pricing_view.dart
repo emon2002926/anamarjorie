@@ -11,6 +11,7 @@ import '../../../routes/app_routes.dart';
 import '../../auth/models/plan_model.dart';
 import '../controllers/more_controller.dart';
 import '../widgets/more_subpage_scaffold.dart';
+import '../widgets/warm_panel.dart';
 
 /// Subscription page: the plan the user has, and the ones to choose from.
 class SubscriptionPricingView extends GetView<MoreController> {
@@ -44,7 +45,18 @@ class SubscriptionPricingView extends GetView<MoreController> {
                   color: AppColors.textPrimary,
                 ),
               ),
-              SizedBox(height: context.h(12)),
+              SizedBox(height: context.h(4)),
+              Text(
+                MoreStrings.get('sub_per_child'),
+                style: TextStyle(
+                  fontSize: context.sp(14.5),
+                  height: 1.35,
+                  color: AppColors.warmMuted,
+                ),
+              ),
+              SizedBox(height: context.h(14)),
+              const _IntervalSwitch(),
+              SizedBox(height: context.h(14)),
               Obx(
                 () => Column(
                   children: [
@@ -53,6 +65,7 @@ class SubscriptionPricingView extends GetView<MoreController> {
                         padding: EdgeInsets.only(bottom: context.h(14)),
                         child: _PlanCard(
                           plan: plan,
+                          yearly: controller.showsYearly.value,
                           isSelected: controller.selectedPlan.id == plan.id,
                           badge: controller.isCurrentPlan(plan)
                               ? MoreStrings.get('sub_current_plan')
@@ -80,6 +93,59 @@ class SubscriptionPricingView extends GetView<MoreController> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The prices for a month or for a year.
+class _IntervalSwitch extends GetView<MoreController> {
+  const _IntervalSwitch();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(context.w(4)),
+      decoration: BoxDecoration(
+        color: AppColors.warmTintStrong,
+        borderRadius: BorderRadius.circular(context.w(26)),
+      ),
+      child: Obx(
+        () => Row(
+          children: [
+            for (final yearly in const [false, true])
+              Expanded(
+                child: Semantics(
+                  selected: controller.showsYearly.value == yearly,
+                  child: TextButton(
+                    onPressed: () => controller.showsYearly.value = yearly,
+                    style: TextButton.styleFrom(
+                      backgroundColor: controller.showsYearly.value == yearly
+                          ? AppColors.warm
+                          : null,
+                      foregroundColor: controller.showsYearly.value == yearly
+                          ? AppColors.white
+                          : AppColors.textPrimary,
+                      minimumSize: Size(0, context.h(42)),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      shape: const StadiumBorder(),
+                      textStyle: TextStyle(
+                        fontFamily: AppFonts.body,
+                        fontSize: context.sp(15.5),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        MoreStrings.get(yearly ? 'sub_yearly' : 'sub_monthly'),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -114,7 +180,7 @@ class _SwitchBar extends GetView<MoreController> {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: context.sp(14),
-                    color: AppColors.textSecondary,
+                    color: AppColors.warmMuted,
                   ),
                 ),
               ),
@@ -140,55 +206,54 @@ class _CurrentPlanCard extends GetView<MoreController> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.all(context.w(16)),
-      decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(context.w(18)),
-      ),
-      child: Obx(
-        () => Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    MoreStrings.get('sub_current_plan'),
-                    style: TextStyle(
-                      fontSize: context.sp(14),
-                      color: Colors.white.withValues(alpha: 0.9),
+    return WarmPanel(
+      color: AppColors.warm,
+      child: Padding(
+        padding: EdgeInsets.all(context.w(16)),
+        child: Obx(
+          () => Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      MoreStrings.get('sub_current_plan'),
+                      style: TextStyle(
+                        fontSize: context.sp(14),
+                        color: Colors.white.withValues(alpha: 0.9),
+                      ),
                     ),
-                  ),
-                  Text(
-                    controller.currentPlan.localizedName,
-                    style: TextStyle(
-                      fontFamily: AppFonts.title,
-                      fontSize: context.sp(22),
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                    Text(
+                      controller.currentPlan.localizedName,
+                      style: TextStyle(
+                        fontFamily: AppFonts.title,
+                        fontSize: context.sp(22),
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
                     ),
-                  ),
-                  Text(
-                    controller.currentPlanSubtitle,
-                    style: TextStyle(
-                      fontSize: context.sp(14),
-                      color: Colors.white.withValues(alpha: 0.9),
+                    Text(
+                      controller.currentPlanSubtitle,
+                      style: TextStyle(
+                        fontSize: context.sp(14),
+                        color: Colors.white.withValues(alpha: 0.9),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            if (!controller.currentPlan.isFree && !controller.planTesting)
-              Text(
-                controller.currentPlan.priceLabel,
-                style: TextStyle(
-                  fontSize: context.sp(18),
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                  ],
                 ),
               ),
-          ],
+              if (!controller.currentPlan.isFree && !controller.planTesting)
+                Text(
+                  controller.currentPlan.priceLabel,
+                  style: TextStyle(
+                    fontSize: context.sp(18),
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -200,12 +265,16 @@ class _CurrentPlanCard extends GetView<MoreController> {
 class _PlanCard extends StatelessWidget {
   const _PlanCard({
     required this.plan,
+    required this.yearly,
     required this.isSelected,
     required this.onTap,
     this.badge,
   });
 
   final PlanModel plan;
+
+  /// Shows the price of a year.
+  final bool yearly;
   final bool isSelected;
   final VoidCallback onTap;
 
@@ -214,90 +283,90 @@ class _PlanCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(context.w(18));
     return Semantics(
       button: true,
       selected: isSelected,
-      child: Material(
-        color: AppColors.paper,
-        borderRadius: radius,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: radius,
-          child: Container(
-            padding: EdgeInsets.all(context.w(16)),
-            decoration: BoxDecoration(
-              borderRadius: radius,
-              border: Border.all(
-                color: isSelected ? AppColors.primary : AppColors.cardBorder,
-                width: isSelected ? 1.5 : 1,
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Wrap(
-                        spacing: context.w(8),
-                        runSpacing: context.h(4),
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            plan.localizedName,
-                            style: TextStyle(
-                              fontFamily: AppFonts.title,
-                              fontSize: context.sp(19),
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                          if (badge != null) _Badge(badge!),
-                        ],
-                      ),
-                    ),
-                    SizedBox(width: context.w(8)),
-                    _CheckMark(isSelected: isSelected),
-                  ],
-                ),
-                SizedBox(height: context.h(2)),
-                Text(
-                  // The name says "Free" already.
-                  plan.isFree ? '\$0' : plan.priceWithInterval,
-                  style: TextStyle(
-                    fontSize: context.sp(16.5),
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
-                  ),
-                ),
-                SizedBox(height: context.h(10)),
-                for (final (i, feature) in plan.includes.indexed)
-                  Padding(
-                    padding: EdgeInsets.only(top: i == 0 ? 0 : context.h(6)),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+      child: WarmPanel(
+        isSelected: isSelected,
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.all(context.w(16)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Wrap(
+                      spacing: context.w(8),
+                      runSpacing: context.h(4),
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Icon(
-                          Icons.check_rounded,
-                          size: context.sp(18),
-                          color: AppColors.primary,
-                        ),
-                        SizedBox(width: context.w(8)),
-                        Expanded(
-                          child: Text(
-                            feature,
-                            style: TextStyle(
-                              fontSize: context.sp(15),
-                              color: AppColors.textSecondary,
-                            ),
+                        Text(
+                          plan.localizedName,
+                          style: TextStyle(
+                            fontFamily: AppFonts.title,
+                            fontSize: context.sp(19),
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
                           ),
                         ),
+                        if (badge != null) _Badge(badge!),
                       ],
                     ),
                   ),
-              ],
-            ),
+                  SizedBox(width: context.w(8)),
+                  _CheckMark(isSelected: isSelected),
+                ],
+              ),
+              SizedBox(height: context.h(2)),
+              Wrap(
+                spacing: context.w(10),
+                runSpacing: context.h(4),
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    plan.priceFor(yearly: yearly),
+                    style: TextStyle(
+                      fontSize: context.sp(16.5),
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.warm,
+                    ),
+                  ),
+                  if (yearly && plan.yearlySaving > 0)
+                    _Badge(
+                      MoreStrings.get('sub_save', {
+                        'n': '${plan.yearlySaving}',
+                      }),
+                    ),
+                ],
+              ),
+              SizedBox(height: context.h(10)),
+              for (final (i, feature) in plan.includes.indexed)
+                Padding(
+                  padding: EdgeInsets.only(top: i == 0 ? 0 : context.h(6)),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.check_rounded,
+                        size: context.sp(18),
+                        color: AppColors.warm,
+                      ),
+                      SizedBox(width: context.w(8)),
+                      Expanded(
+                        child: Text(
+                          feature,
+                          style: TextStyle(
+                            fontSize: context.sp(15),
+                            color: AppColors.warmMuted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
           ),
         ),
       ),
@@ -318,7 +387,7 @@ class _Badge extends StatelessWidget {
         vertical: context.h(3),
       ),
       decoration: BoxDecoration(
-        color: AppColors.tint,
+        color: AppColors.warmTintStrong,
         borderRadius: BorderRadius.circular(context.w(20)),
       ),
       child: Text(
@@ -326,7 +395,7 @@ class _Badge extends StatelessWidget {
         style: TextStyle(
           fontSize: context.sp(13),
           fontWeight: FontWeight.w700,
-          color: AppColors.primary,
+          color: AppColors.warm,
         ),
       ),
     );
@@ -344,9 +413,11 @@ class _CheckMark extends StatelessWidget {
       width: context.w(22),
       height: context.w(22),
       decoration: BoxDecoration(
-        color: isSelected ? AppColors.primary : null,
+        color: isSelected ? AppColors.warm : null,
         shape: BoxShape.circle,
-        border: isSelected ? null : Border.all(color: AppColors.border),
+        border: isSelected
+            ? null
+            : Border.all(color: AppColors.warm.withValues(alpha: 0.4)),
       ),
       child: isSelected
           ? Icon(Icons.check, size: context.sp(14), color: Colors.white)

@@ -20,7 +20,7 @@ class UserAvatar extends StatelessWidget {
         width: size,
         height: size,
         decoration: const BoxDecoration(
-          color: AppColors.tintStrong,
+          color: AppColors.warmTintStrong,
           shape: BoxShape.circle,
         ),
         clipBehavior: Clip.antiAlias,
@@ -29,8 +29,7 @@ class UserAvatar extends StatelessWidget {
           width: size,
           height: size,
           fallbackIcon: Icons.person_rounded,
-          isCropped: true,
-          placeholderColor: AppColors.tintStrong,
+          placeholderColor: AppColors.warmTintStrong,
         ),
       ),
     );

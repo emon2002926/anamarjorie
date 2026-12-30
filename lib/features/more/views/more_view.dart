@@ -13,6 +13,8 @@ import '../../../core/widgets/language_selector.dart';
 import '../../../routes/app_routes.dart';
 import '../controllers/more_controller.dart';
 import '../widgets/settings_group.dart';
+import '../widgets/storage_card.dart';
+import '../widgets/warm_panel.dart';
 
 /// Profile tab: the user, then every setting with its current value.
 class MoreView extends GetView<MoreController> {
@@ -20,7 +22,7 @@ class MoreView extends GetView<MoreController> {
 
   @override
   Widget build(BuildContext context) {
-    final gap = SizedBox(height: context.h(18));
+    final gap = SizedBox(height: context.h(22));
     return SafeArea(
       bottom: false,
       child: Align(
@@ -61,6 +63,7 @@ class MoreView extends GetView<MoreController> {
                         : const SizedBox.shrink(),
                   ),
                   const _ProfileCard(),
+                  const StorageCard(),
                   gap,
                   Obx(
                     () => SettingsGroup(
@@ -147,22 +150,25 @@ class MoreView extends GetView<MoreController> {
                       ),
                     ],
                   ),
-                  SizedBox(height: context.h(12)),
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    children: [
-                      TextButton(
-                        onPressed: controller.logOut,
-                        child: Text(MoreStrings.get('more_log_out')),
-                      ),
-                      TextButton(
-                        onPressed: controller.confirmDeleteAccount,
-                        style: TextButton.styleFrom(
-                          foregroundColor: AppColors.error,
-                        ),
-                        child: Text(MoreStrings.get('more_delete_account')),
+                  gap,
+                  SettingsGroup(
+                    rows: [
+                      SettingsRow(
+                        icon: Icons.logout_rounded,
+                        title: MoreStrings.get('more_log_out'),
+                        onTap: controller.logOut,
                       ),
                     ],
+                  ),
+                  SizedBox(height: context.h(8)),
+                  Center(
+                    child: TextButton(
+                      onPressed: controller.confirmDeleteAccount,
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.error,
+                      ),
+                      child: Text(MoreStrings.get('more_delete_account')),
+                    ),
                   ),
                 ],
               ),
@@ -180,79 +186,75 @@ class _ProfileCard extends GetView<MoreController> {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(context.w(20));
-    return Material(
-      color: AppColors.paper,
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: const BorderSide(color: AppColors.cardBorder),
-      ),
-      child: InkWell(
-        borderRadius: radius,
-        onTap: () {
-          controller.prepareProfileForm();
-          Get.toNamed(AppRoutes.profileUpdate);
-        },
-        child: Padding(
-          padding: EdgeInsets.all(context.w(14)),
-          child: Obx(
-            () => Row(
-              children: [
-                UserAvatar(size: context.w(58)),
-                SizedBox(width: context.w(14)),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        controller.userName.value,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+    return WarmPanel(
+      onTap: () {
+        controller.prepareProfileForm();
+        Get.toNamed(AppRoutes.profileUpdate);
+      },
+      child: Padding(
+        padding: EdgeInsets.all(context.w(16)),
+        child: Obx(
+          () => Row(
+            children: [
+              UserAvatar(size: context.w(68)),
+              SizedBox(width: context.w(14)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      controller.userName.value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: AppFonts.title,
+                        fontSize: context.sp(21),
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      controller.userEmail.value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: context.sp(14.5),
+                        color: AppColors.warmMuted,
+                      ),
+                    ),
+                    SizedBox(height: context.h(6)),
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: context.w(10),
+                        vertical: context.h(3),
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.warmTintStrong,
+                        borderRadius: BorderRadius.circular(context.w(20)),
+                      ),
+                      child: Text(
+                        controller.planLabel,
                         style: TextStyle(
-                          fontFamily: AppFonts.title,
-                          fontSize: context.sp(19),
+                          fontSize: context.sp(13),
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
+                          color: AppColors.warm,
                         ),
                       ),
-                      Text(
-                        controller.userEmail.value,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: context.sp(14.5),
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      SizedBox(height: context.h(6)),
-                      Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: context.w(10),
-                          vertical: context.h(3),
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.tint,
-                          borderRadius: BorderRadius.circular(context.w(20)),
-                        ),
-                        child: Text(
-                          controller.planLabel,
-                          style: TextStyle(
-                            fontSize: context.sp(13),
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                Icon(
+              ),
+              SizedBox(width: context.w(10)),
+              CircleAvatar(
+                radius: context.w(18),
+                backgroundColor: AppColors.warm,
+                child: Icon(
                   Icons.edit_outlined,
-                  size: context.sp(21),
-                  color: AppColors.primary,
+                  size: context.sp(18),
+                  color: AppColors.white,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

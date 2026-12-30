@@ -85,4 +85,43 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });
+
+  testWidgets('a low card puts what is inside side by side', (tester) async {
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var opened = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: SizedBox(
+            width: 353,
+            // As high as in the list.
+            height: 151,
+            child: MemoryCard(
+              entry: EntryModel(
+                id: 1,
+                date: DateTime(2026, 12, 17),
+                media: const [
+                  MediaModel(id: 1, kind: 'photo', url: ''),
+                  MediaModel(id: 2, kind: 'video', url: ''),
+                  MediaModel(id: 3, kind: 'audio', url: ''),
+                ],
+              ),
+              onTap: () => opened++,
+              onFavoriteTap: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    for (final text in ['1 photo', '1 video', '1 voice memory']) {
+      expect(find.text(text), findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('1 video'));
+    expect(opened, 1);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
 }

@@ -10,8 +10,8 @@ import '../../memories/widgets/day_card.dart';
 import '../controllers/favorite_controller.dart';
 import '../../../core/constants/strings/favorite_strings.dart';
 
-/// Stateless Favorite tab view: the days the user hearted, with the same cards
-/// as Home and Memories.
+/// Stateless Favorite tab view: what the user hearted, with the same cards as
+/// the diary of a child.
 class FavoriteView extends GetView<FavoriteController> {
   const FavoriteView({super.key});
 
@@ -101,20 +101,19 @@ class FavoriteView extends GetView<FavoriteController> {
                                     ),
                                 itemBuilder: (context, index) {
                                   final item = controller.favorites[index];
-                                  return GestureDetector(
-                                    onTap: () =>
-                                        controller.openFavoriteDetail(item),
-                                    child: Obx(
-                                      () => DayCard(
-                                        date: item.day.date,
-                                        note: item.text,
-                                        backgroundUrl: item.backgroundUrl,
-                                        media: item.entry?.media ?? const [],
-                                        isInspiration: item.isInspiration,
-                                        isFavorite: item.isFavorite.value,
-                                        onFavoriteTap: () =>
-                                            controller.toggleFavorite(index),
-                                      ),
+                                  return Obx(
+                                    () => DayCard(
+                                      date: item.day.date,
+                                      note: item.text,
+                                      childName: controller.childName(item),
+                                      backgroundUrl: item.backgroundUrl,
+                                      media: item.entry?.media ?? const [],
+                                      isInspiration: item.isInspiration,
+                                      isFavorite: item.isFavorite.value,
+                                      onTap: () =>
+                                          controller.openFavoriteDetail(item),
+                                      onFavoriteTap: () =>
+                                          controller.toggleFavorite(index),
                                     ),
                                   );
                                 },

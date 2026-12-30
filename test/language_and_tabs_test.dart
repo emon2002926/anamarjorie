@@ -107,7 +107,7 @@ void main() {
     );
     await tester.pumpWidget(const GetMaterialApp(home: BaseScreenView()));
     final tabs = Get.find<BaseScreenController>();
-    for (final tab in ['Favorites', 'Journal', 'Profile']) {
+    for (final tab in ['Favorites', 'Gallery', 'Profile']) {
       await tester.tap(find.text(tab).last);
       await tester.pump();
       expect(tabs.currentIndex.value, isNot(BaseScreenController.homeTab));
@@ -122,17 +122,24 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
-  testWidgets('the + button stays in the middle on every tab', (tester) async {
+  testWidgets('memories are written from the page of a child only', (
+    tester,
+  ) async {
     AppBindings.init();
     tester.view.physicalSize = const Size(412, 915);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const GetMaterialApp(home: BaseScreenView()));
-    for (final tab in ['Favorites', 'Journal', 'Profile', 'Home']) {
-      await tester.tap(find.text(tab).last);
-      await tester.pump();
-      expect(tester.getCenter(find.byIcon(Icons.add)).dx, 206);
+    final middles = [
+      for (final tab in ['Home', 'Favorites', 'Gallery', 'Profile'])
+        tester.getCenter(find.text(tab).last).dx,
+    ];
+    // Four equally wide tabs.
+    for (final (i, middle) in middles.indexed) {
+      expect(middle, moreOrLessEquals(412 / 4 * (i + 0.5)));
     }
+    expect(find.byIcon(Icons.add), findsNothing);
+    expect(find.text('Journal'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));
   });

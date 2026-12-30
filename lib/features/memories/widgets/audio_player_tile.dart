@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
@@ -9,6 +8,7 @@ import '../../../core/constants/app_fonts.dart';
 import '../../../core/constants/strings/memories_strings.dart';
 import '../../../core/util/screen_size.dart';
 import 'audio_recorder_sheet.dart' show formatAudioDuration;
+import 'voice_wave.dart';
 
 /// Which audio tile is playing right now, so starting one pauses the other.
 final ValueNotifier<int?> _nowPlaying = ValueNotifier<int?>(null);
@@ -16,29 +16,13 @@ final ValueNotifier<int?> _nowPlaying = ValueNotifier<int?>(null);
 /// Stops the voice memory that is playing, e.g. when a video starts.
 void pauseVoiceMemories() => _nowPlaying.value = null;
 
-/// Fixed bar heights (0..1) for the decorative waveform: bursts with short
-/// pauses, like someone talking.
-const List<double> _wave = [
-  ...[.28, .58, .71, .54, .76, .48, .56, .64, .61, .69, .71, .49, .26, .19],
-  ...[.25, .46, .46, .39, .90, .65, .54, .77, 1, .87, .58, .74, .57, .41],
-  ...[.27, .30, .27, .44, .38, .42, .66, .69, .48, .80, .87, .78, .46, .70],
-  ...[.52, .50, .28, .26, .17, .26],
-];
-
 /// A saved voice memory, written on the page in the same ink as the note:
-/// play / pause, a waveform that fills as it plays and its length. Holding it
-/// asks to remove it.
+/// play / pause, a waveform that fills as it plays and its length.
 class AudioPlayerTile extends StatefulWidget {
-  const AudioPlayerTile({
-    super.key,
-    required this.id,
-    required this.url,
-    required this.onRemove,
-  });
+  const AudioPlayerTile({super.key, required this.id, required this.url});
 
   final int id;
   final String url;
-  final VoidCallback onRemove;
 
   @override
   State<AudioPlayerTile> createState() => _AudioPlayerTileState();
@@ -152,11 +136,9 @@ class _AudioPlayerTileState extends State<AudioPlayerTile> {
     final ink = AppColors.textPrimary.withValues(alpha: 0.85);
     return Semantics(
       label: MemoriesStrings.get('detail_audio'),
-      onLongPressHint: MemoriesStrings.get('remove_confirm'),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _toggle,
-        onLongPress: widget.onRemove,
         child: Align(
           alignment: Alignment.centerLeft,
           child: ConstrainedBox(
@@ -176,12 +158,10 @@ class _AudioPlayerTileState extends State<AudioPlayerTile> {
                             color: AppColors.error,
                           ),
                         )
-                      : CustomPaint(
-                          size: Size.fromHeight(context.h(34)),
-                          painter: _WavePainter(
-                            played: started ? progress : 1,
-                            ink: ink,
-                          ),
+                      : VoiceWave(
+                          height: context.h(34),
+                          played: started ? progress : 1,
+                          ink: ink,
                         ),
                 ),
                 SizedBox(width: context.w(12)),
@@ -228,30 +208,4 @@ class _AudioPlayerTileState extends State<AudioPlayerTile> {
             ),
     ),
   );
-}
-
-/// Draws [_wave] over the whole width; what is still to come is lighter.
-class _WavePainter extends CustomPainter {
-  const _WavePainter({required this.played, required this.ink});
-
-  /// 0..1
-  final double played;
-  final Color ink;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final step = size.width / _wave.length;
-    final bar = Paint()
-      ..strokeWidth = math.min(step / 2, 2.4)
-      ..strokeCap = StrokeCap.round;
-    for (final (i, height) in _wave.indexed) {
-      bar.color = i / _wave.length < played ? ink : AppColors.primaryLight;
-      final half = Offset(0, size.height * height / 2);
-      final middle = Offset(step * (i + 0.5), size.height / 2);
-      canvas.drawLine(middle - half, middle + half, bar);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_WavePainter old) => old.played != played;
 }

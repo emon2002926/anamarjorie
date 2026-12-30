@@ -6,14 +6,6 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 
-/// How a photo fills the screen. The paintings made for the app are a little
-/// wider than a phone: they are stretched to fit, like on the memory page, so
-/// nothing of the scene is cut off. Any other photo keeps its shape.
-BoxFit photoFit(Size photo, Size screen) =>
-    photo.aspectRatio < 0.7 && photo.aspectRatio / screen.aspectRatio > 0.85
-    ? BoxFit.fill
-    : BoxFit.cover;
-
 /// The colours that go with a photo, read from the photo itself. The words on it
 /// are always easy to read: dark letters on a light photo, light ones on a dark
 /// photo, and behind them no more shade than that takes.
@@ -64,9 +56,14 @@ class PhotoMood {
     isBottomDark: (t < 0.5 ? a : b).isBottomDark,
   );
 
-  /// The mood of [photo] on a phone with this [screen].
-  static Future<PhotoMood> of(ui.Image photo, Size screen) async {
-    final copy = await _SmallCopy.of(photo, screen);
+  /// The mood of [photo] on a phone with this [screen], which shows the part of it
+  /// around [focus].
+  static Future<PhotoMood> of(
+    ui.Image photo,
+    Size screen, {
+    Alignment focus = Alignment.center,
+  }) async {
+    final copy = await _SmallCopy.of(photo, screen, focus);
     final behindWords = copy.part(const Rect.fromLTRB(0.24, 0.14, 0.76, 0.5))
       ..sort((a, b) => a.computeLuminance().compareTo(b.computeLuminance()));
     // Leaves out the few spots that are darker or lighter than all the rest.
@@ -179,7 +176,11 @@ class _SmallCopy {
   final int _height;
   final ByteData _pixels;
 
-  static Future<_SmallCopy> of(ui.Image photo, Size screen) async {
+  static Future<_SmallCopy> of(
+    ui.Image photo,
+    Size screen,
+    Alignment focus,
+  ) async {
     final height = (_width / screen.aspectRatio).round();
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder)
@@ -189,10 +190,8 @@ class _SmallCopy {
       canvas: canvas,
       rect: Rect.fromLTWH(0, 0, _width.toDouble(), height.toDouble()),
       image: photo,
-      fit: photoFit(
-        Size(photo.width.toDouble(), photo.height.toDouble()),
-        screen,
-      ),
+      fit: BoxFit.cover,
+      alignment: focus,
       filterQuality: FilterQuality.medium,
     );
     final picture = recorder.endRecording();

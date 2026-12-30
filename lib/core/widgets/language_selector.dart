@@ -11,7 +11,7 @@ import '../util/screen_size.dart';
 Future<void> showLanguageSelector() {
   return Get.bottomSheet(
     const _LanguageSheet(),
-    backgroundColor: AppColors.paper,
+    backgroundColor: AppColors.warmCard,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
@@ -110,7 +110,7 @@ class _LanguageOption extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       title: Text(label),
       trailing: selected
-          ? const Icon(Icons.check_rounded, color: AppColors.primary)
+          ? const Icon(Icons.check_rounded, color: AppColors.warm)
           : null,
       onTap: onTap,
     );

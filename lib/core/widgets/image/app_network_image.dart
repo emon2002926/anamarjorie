@@ -5,6 +5,7 @@ import 'package:visibility_detector/visibility_detector.dart';
 
 import '../../constants/strings/common_strings.dart';
 import '../../util/storage_service.dart';
+import 'covering_image.dart';
 import 'diary_image_cache.dart';
 
 import '../../constants/app_colors.dart';
@@ -15,13 +16,15 @@ class AppNetworkImage extends StatelessWidget {
   const AppNetworkImage({
     super.key,
     required this.url,
+    this.previewUrl,
     this.fallbackAsset,
     this.fit = BoxFit.cover,
     this.width,
     this.height,
     this.placeholderColor = AppColors.iconSurface,
     this.fallbackIcon,
-    this.isCropped = false,
+    this.alignment = Alignment.center,
+    this.spinner = false,
   });
 
   /// The picture at [url] from the diary's own cache, for a page that draws it in
@@ -33,6 +36,9 @@ class AppNetworkImage extends StatelessWidget {
   );
 
   final String? url;
+
+  /// A small copy of the same picture: shown at once, until the sharp one is there.
+  final String? previewUrl;
   final String? fallbackAsset;
   final BoxFit fit;
   final double? width;
@@ -43,9 +49,12 @@ class AppNetworkImage extends StatelessWidget {
   /// [fallbackAsset]) — e.g. a person icon for a missing profile photo.
   final IconData? fallbackIcon;
 
-  /// The box shows only a part of the picture, like a portrait in a circle: it is
-  /// kept bigger in memory, or that part would be blurry.
-  final bool isCropped;
+  /// Which part of the picture is shown when it has another shape than the box.
+  final Alignment alignment;
+
+  /// A spinner instead of the shimmer while it loads, for a photo alone on a
+  /// black page.
+  final bool spinner;
 
   Widget _fallback() {
     if (fallbackIcon != null) return _iconFill();
@@ -110,6 +119,11 @@ class _VisibleImageState extends State<_VisibleImage> {
 
   Widget _loading() {
     final image = widget.config;
+    if (image.spinner) {
+      return const Center(
+        child: CircularProgressIndicator(color: Colors.white),
+      );
+    }
     final fill = Container(
       width: image.width,
       height: image.height,
@@ -124,37 +138,80 @@ class _VisibleImageState extends State<_VisibleImage> {
     );
   }
 
+  /// [provider] just as big in memory as it is seen, and not more.
+  ImageProvider _sized(ImageProvider provider, BoxConstraints box) {
+    final image = widget.config;
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+    int? pixels(double size) =>
+        size.isFinite && size > 0 ? (size * ratio).ceil() : null;
+    final across = pixels(image.width ?? box.maxWidth) ?? 1600;
+    final down = pixels(image.height ?? box.maxHeight) ?? 2400;
+    // Stretched over the box, it needs enough pixels in both directions as well.
+    return image.fit == BoxFit.cover || image.fit == BoxFit.fill
+        ? CoveringImage(provider, width: across, height: down)
+        : ResizeImage(
+            provider,
+            width: across,
+            height: down,
+            policy: ResizeImagePolicy.fit,
+          );
+  }
+
+  /// The small copy, or null when there is none of its own.
+  Widget? _preview(BoxConstraints box) {
+    final image = widget.config;
+    final src = image.previewUrl ?? '';
+    if (src.isEmpty || src == image.url) return null;
+    return Image(
+      image: _sized(AppNetworkImage.provider(src), box),
+      fit: image.fit,
+      alignment: image.alignment,
+      width: image.width,
+      height: image.height,
+      excludeFromSemantics: true,
+      frameBuilder: (_, child, frame, sync) =>
+          sync || frame != null ? child : _loading(),
+      errorBuilder: (_, _, _) => _loading(),
+    );
+  }
+
   Widget _image(BuildContext context, BoxConstraints box) {
     final image = widget.config;
     final src = image.url!;
     final cacheKey = DiaryImageCache.key(StorageService.accessToken, src);
-    final ratio = MediaQuery.devicePixelRatioOf(context);
-    final width = image.width ?? box.maxWidth;
-    final height = image.height ?? box.maxHeight;
-    final scale = image.isCropped ? 2 : 1;
-    int? pixels(double size) =>
-        size.isFinite && size > 0 ? (size * ratio * scale).ceil() : null;
-    final resized = ResizeImage(
-      AppNetworkImage.provider(src),
-      width: pixels(width) ?? 1600,
-      height: pixels(height) ?? 2400,
-      policy: ResizeImagePolicy.fit,
-    );
+    final resized = _sized(AppNetworkImage.provider(src), box);
+    final preview = _preview(box);
     return Image(
       key: ValueKey(_attempt),
       image: resized,
       fit: image.fit,
+      alignment: image.alignment,
       width: image.width,
       height: image.height,
-      frameBuilder: (_, child, frame, sync) =>
-          sync || frame != null ? child : _loading(),
+      frameBuilder: (_, child, frame, sync) {
+        if (sync) return child;
+        if (preview == null) return frame != null ? child : _loading();
+        return Stack(
+          fit: StackFit.passthrough,
+          children: [
+            preview,
+            AnimatedOpacity(
+              opacity: frame == null ? 0 : 1,
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 300),
+              child: child,
+            ),
+          ],
+        );
+      },
       errorBuilder: (_, error, stack) => SizedBox(
         width: image.width,
         height: image.height,
         child: Stack(
           fit: StackFit.expand,
           children: [
-            image._fallback(),
+            preview ?? image._fallback(),
             Center(
               child: IconButton.filledTonal(
                 tooltip: CommonStrings.get('retry'),

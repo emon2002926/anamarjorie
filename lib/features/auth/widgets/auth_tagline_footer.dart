@@ -26,7 +26,7 @@ class AuthTaglineFooter extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(width: context.w(56), height: 1, color: AppColors.border),
+            _line(context),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: context.w(10)),
               child: Icon(
@@ -35,10 +35,17 @@ class AuthTaglineFooter extends StatelessWidget {
                 color: AppColors.primary,
               ),
             ),
-            Container(width: context.w(56), height: 1, color: AppColors.border),
+            _line(context),
           ],
         ),
       ],
     );
   }
+
+  // Darker than a field's border, which is lost on the wall.
+  Widget _line(BuildContext context) => Container(
+    width: context.w(56),
+    height: 1,
+    color: AppColors.primary.withValues(alpha: 0.3),
+  );
 }

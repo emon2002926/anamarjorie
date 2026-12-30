@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/constants/strings/favorite_strings.dart';
 import '../../../core/constants/strings/memories_strings.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -187,11 +190,13 @@ class _MiniCalendarState extends State<MiniCalendar> {
     children: [
       mark,
       SizedBox(width: context.w(5)),
-      Text(
-        MemoriesStrings.get(label),
-        style: TextStyle(
-          fontSize: context.sp(13),
-          color: AppColors.textSecondary,
+      Flexible(
+        child: Text(
+          MemoriesStrings.get(label),
+          style: TextStyle(
+            fontSize: context.sp(13),
+            color: AppColors.textSecondary,
+          ),
         ),
       ),
     ],
@@ -227,7 +232,9 @@ class _MiniCalendarState extends State<MiniCalendar> {
     Map<int, dynamic> entries,
   ) {
     final size = context.w(38);
-    if (day < 1 || day > daysInMonth) return SizedBox(height: size);
+    // The row is higher than the circle on a small phone, for the finger.
+    final row = math.max(size, 42.0);
+    if (day < 1 || day > daysInMonth) return SizedBox(height: row);
     final date = DateTime(month.year, month.month, day);
     final isFuture = date.isAfter(today);
     final isToday = AppDate.sameDay(date, today);
@@ -245,7 +252,7 @@ class _MiniCalendarState extends State<MiniCalendar> {
       behavior: HitTestBehavior.opaque,
       onTap: isFuture ? null : () => _selected.value = date,
       child: SizedBox(
-        height: size,
+        height: row,
         child: Center(
           child: Container(
             width: size * 0.84,
@@ -317,14 +324,18 @@ class _NavButton extends StatelessWidget {
       message: tooltip,
       child: InkResponse(
         onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.all(context.w(7)),
-          child: Icon(
-            icon,
-            size: context.sp(24),
-            color: onTap != null
-                ? AppColors.textPrimary
-                : AppColors.textHint.withValues(alpha: 0.4),
+        // Big enough for a finger also on a small phone.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
+          child: Padding(
+            padding: EdgeInsets.all(context.w(7)),
+            child: Icon(
+              icon,
+              size: context.sp(24),
+              color: onTap != null
+                  ? AppColors.textPrimary
+                  : AppColors.textHint.withValues(alpha: 0.4),
+            ),
           ),
         ),
       ),
@@ -428,20 +439,26 @@ class _DayPreview extends StatelessWidget {
                       ],
                     ),
                   ),
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: onFavorite,
-                    child: Padding(
-                      padding: EdgeInsets.all(context.w(4)),
-                      child: Icon(
-                        e.isFavorite
-                            ? Icons.favorite_rounded
-                            : Icons.favorite_border_rounded,
-                        size: context.sp(20),
-                        color: e.isFavorite
-                            ? AppColors.heart
-                            : AppColors.textSecondary,
-                      ),
+                  // A near miss would open the memory: a full-size button.
+                  IconButton(
+                    tooltip: FavoriteStrings.get(
+                      e.isFavorite ? 'favorite_remove' : 'favorite_add',
+                    ),
+                    onPressed: onFavorite,
+                    alignment: Alignment.topRight,
+                    padding: EdgeInsets.all(context.w(4)),
+                    constraints: const BoxConstraints.tightFor(
+                      width: 48,
+                      height: 48,
+                    ),
+                    icon: Icon(
+                      e.isFavorite
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      size: context.sp(20),
+                      color: e.isFavorite
+                          ? AppColors.heart
+                          : AppColors.textSecondary,
                     ),
                   ),
                 ],

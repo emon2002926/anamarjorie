@@ -56,7 +56,6 @@ class ChildAvatar extends StatelessWidget {
       width: size,
       height: size,
       placeholderColor: color,
-      isCropped: true,
     );
   }
 

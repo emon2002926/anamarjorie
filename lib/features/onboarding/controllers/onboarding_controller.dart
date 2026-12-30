@@ -12,7 +12,7 @@ import '../models/region_model.dart';
 ///
 /// * First launch: a single Welcome screen, then Sign In.
 /// * Tapping Sign Up on the Sign In screen opens a two-step setup (continent,
-///   then child names) before the Sign Up form. On finish, the choices go to
+///   then the child's name) before the Sign Up form. On finish, the choices go to
 ///   [OnboardingDraft] and sign-up sends them with the new account.
 class OnboardingController extends GetxController {
   OnboardingController({OnboardingApi? api})
@@ -30,8 +30,8 @@ class OnboardingController extends GetxController {
   /// Name of the selected region ('' until the user picks one).
   final RxString selectedContinent = ''.obs;
 
-  final RxList<TextEditingController> childNameControllers =
-      <TextEditingController>[TextEditingController()].obs;
+  /// One child: new accounts start on Basic. More can be added later.
+  final TextEditingController childNameController = TextEditingController();
 
   @override
   void onInit() {
@@ -73,21 +73,6 @@ class OnboardingController extends GetxController {
   void selectContinent(String continent) {
     selectedContinent.value = continent;
   }
-
-  void addChildField() {
-    childNameControllers.add(TextEditingController());
-  }
-
-  void removeChildField(int index) {
-    if (childNameControllers.length <= 1) return;
-    final controller = childNameControllers.removeAt(index);
-    controller.dispose();
-  }
-
-  List<String> get childNames => childNameControllers
-      .map((c) => c.text.trim())
-      .where((name) => name.isNotEmpty)
-      .toList();
 
   /// Starts the Sign Up journey: continent step, child-name step, then the
   /// Sign Up form. Safe to call from anywhere.
@@ -131,7 +116,7 @@ class OnboardingController extends GetxController {
 
   void completeOnboarding() {
     OnboardingDraft.regionId = selectedRegionId;
-    OnboardingDraft.childNames = childNames;
+    OnboardingDraft.childName = childNameController.text.trim();
     Get.toNamed(AppRoutes.signUp);
   }
 
@@ -139,9 +124,7 @@ class OnboardingController extends GetxController {
   void onClose() {
     _languageWorker?.dispose();
     pageController.dispose();
-    for (final controller in childNameControllers) {
-      controller.dispose();
-    }
+    childNameController.dispose();
     super.onClose();
   }
 }

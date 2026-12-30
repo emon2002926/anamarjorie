@@ -18,7 +18,7 @@ class AppLog {
   static void response(String endpoint, dynamic response) {
     assert(() {
       debugPrint('┌─────────────────────────────────────────');
-      debugPrint('│ ✅ RESPONSE ← $endpoint');
+      debugPrint('│ RESPONSE ← $endpoint');
       debugPrint('│ 📬 ${jsonEncode(response)}');
       debugPrint('└─────────────────────────────────────────');
       return true;

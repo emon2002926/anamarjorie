@@ -6,9 +6,11 @@ import 'package:anamarjorie/core/services/api/services/api_cache.dart';
 import 'package:anamarjorie/core/services/api/services/api_services.dart';
 import 'package:anamarjorie/core/util/app_date.dart';
 import 'package:anamarjorie/core/util/storage_service.dart';
-import 'package:anamarjorie/features/base_screen/views/base_screen_view.dart';
 import 'package:anamarjorie/features/memories/data/memories_api.dart';
 import 'package:anamarjorie/features/memories/data/note_drafts.dart';
+import 'package:anamarjorie/features/memories/models/diary_page.dart';
+import 'package:anamarjorie/routes/app_pages.dart';
+import 'package:anamarjorie/routes/app_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,6 +29,7 @@ class _Server {
 
   Map<String, dynamic> get _entry => {
     'id': 1,
+    'child_id': 1,
     'date': AppDate.iso(today),
     'note': note,
     'media': <Object>[],
@@ -58,7 +61,7 @@ class _Server {
       case '/entries' || '/favorites':
         data = request.url.path == '/entries' ? [_entry] : <Object>[];
       case final path when path.startsWith('/days/'):
-        data = {'date': AppDate.iso(today), 'entry': _entry};
+        data = {'child_id': 1, 'date': AppDate.iso(today), 'entry': _entry};
       case final path when path.startsWith('/entries/'):
         note = (jsonDecode(request.body) as Map)['note'] as String;
         data = _entry;
@@ -138,38 +141,39 @@ void main() {
   test('the copies are never older than what was just saved', () async {
     final api = MemoriesApi(services);
     final day = server.today;
-    await api.fetchDay(day, silent: true);
-    await api.fetchMonth(day);
-    await api.saveNote(day, 'Second steps');
+    final page = DiaryPage(1, day);
+    await api.fetchDay(page, silent: true);
+    await api.fetchMonth(1, day);
+    await api.saveNote(page, 'Second steps');
     server.offline = true;
-    final copy = await api.fetchDay(day, silent: true);
+    final copy = await api.fetchDay(page, silent: true);
     expect(copy.isCopy, isTrue);
     expect(copy.entry?.note, 'Second steps');
-    expect((await api.fetchMonth(day)).single.note, 'Second steps');
+    expect((await api.fetchMonth(1, day)).single.note, 'Second steps');
 
     // A removed day is gone from the copies as well.
     server.offline = false;
-    await api.saveNote(day, '');
+    await api.saveNote(page, '');
     server.offline = true;
-    expect((await api.fetchDay(day, silent: true)).entry, isNull);
-    expect(await api.fetchMonth(day), isEmpty);
+    expect((await api.fetchDay(page, silent: true)).entry, isNull);
+    expect(await api.fetchMonth(1, day), isEmpty);
   });
 
   test(
     'logout removes the copies, unsent notes wait for their account',
     () async {
-      final day = DateTime(2026, 12, 17);
+      final page = DiaryPage(1, DateTime(2026, 12, 17));
       await StorageService.saveToken(_token(1));
       await StorageService.write('app_lang_code', 'es');
       await services.get('/me', silent: true, cache: true);
-      NoteDrafts.save(day, 'Mine', base: '');
-      expect(NoteDrafts.of(day)?.note, 'Mine');
+      NoteDrafts.save(page, 'Mine', base: '');
+      expect(NoteDrafts.of(page)?.note, 'Mine');
 
       await StorageService.logout();
       expect(StorageService.hasToken, isFalse);
       expect(StorageService.read<String>('app_lang_code'), 'es');
       expect(ApiCache.read('en /me'), isNull);
-      expect(NoteDrafts.of(day), isNull);
+      expect(NoteDrafts.of(page), isNull);
 
       await StorageService.saveToken(_token(2));
       expect(NoteDrafts.all(), isEmpty, reason: 'another account');
@@ -191,7 +195,9 @@ void main() {
 
     Future<void> start() async {
       AppBindings.init();
-      await tester.pumpWidget(const GetMaterialApp(home: BaseScreenView()));
+      await tester.pumpWidget(
+        GetMaterialApp(initialRoute: AppRoutes.home, getPages: AppPages.pages),
+      );
       await tester.pumpAndSettle();
     }
 
@@ -216,9 +222,12 @@ void main() {
     expect(find.text('Hello, Ana'), findsOneWidget);
     expect(find.text('Be here now'), findsOneWidget);
     expect(find.text('Mia'), findsOneWidget);
-    await tester.tap(find.text('Journal'));
+    await tester.tap(find.text('Mia'));
     await tester.pumpAndSettle();
     expect(find.text('First steps'), findsOneWidget);
+    expect(find.text(notice), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Profile').last);
     await tester.pumpAndSettle();
     expect(find.text('ana@example.com'), findsOneWidget);
@@ -229,7 +238,9 @@ void main() {
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.text(notice), findsNothing);
-    await tester.tap(find.text('Journal'));
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mia'));
     await tester.pumpAndSettle();
     expect(find.text('Second steps'), findsOneWidget);
     expect(tester.takeException(), isNull);

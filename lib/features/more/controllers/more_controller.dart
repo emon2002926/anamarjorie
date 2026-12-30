@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/language_controller.dart';
 import '../../../core/services/api/services/api_services.dart';
 import '../../../core/util/storage_service.dart';
@@ -11,6 +12,7 @@ import '../../../core/widgets/dialogs/app_dialog.dart';
 import '../../../core/widgets/snakbar/custom_snackbar.dart';
 import '../../../routes/app_routes.dart';
 import '../../auth/models/plan_model.dart';
+import '../../auth/models/storage_space.dart';
 import '../../auth/models/user_model.dart';
 import '../../onboarding/data/onboarding_api.dart';
 import '../../favorite/controllers/favorite_controller.dart';
@@ -48,7 +50,7 @@ class MoreController extends GetxController {
   final RxString userName = ''.obs;
   final RxString userEmail = ''.obs;
   final RxString avatarUrl = ''.obs;
-  PlanModel get currentPlan => user.value?.plan ?? PlanModel.free;
+  PlanModel get currentPlan => user.value?.plan ?? PlanModel.basic;
   final RxBool isSaving = false.obs;
   final RxBool isUploadingAvatar = false.obs;
 
@@ -77,6 +79,7 @@ class MoreController extends GetxController {
   // FAQs
   final RxList<FaqItem> faqs = <FaqItem>[].obs;
   final RxBool isLoadingFaqs = false.obs;
+  final RxBool faqsFailed = false.obs;
 
   // Legal pages, by slug (about / terms / privacy).
   final RxMap<String, PageModel> pages = <String, PageModel>{}.obs;
@@ -135,6 +138,14 @@ class MoreController extends GetxController {
     if (me == null) return;
     profileNameController.text = me.fullName;
     profileAddressController.text = me.address;
+  }
+
+  /// The name or address on the Profile form was changed and not saved.
+  bool get profileEdited {
+    final me = user.value;
+    if (me == null) return false;
+    return profileNameController.text.trim() != me.fullName.trim() ||
+        profileAddressController.text.trim() != me.address.trim();
   }
 
   Future<void> saveProfile() async {
@@ -249,6 +260,60 @@ class MoreController extends GetxController {
     }
   }
 
+  // ── Storage ─────────────────────────────────────────────────────────────
+
+  /// Null while the account is not known.
+  StorageSpace? get storage => user.value?.storage;
+
+  /// "1.2 GB" / "1,2 GB"
+  String sizeLabel(int bytes) => StorageSpace.label(
+    bytes,
+    spanish: Get.find<LanguageController>().isSpanish,
+  );
+
+  /// The smallest plan with more storage; null when there is none.
+  PlanModel? get planWithMoreStorage => plans.firstWhereOrNull(
+    (plan) => (plan.storageGb ?? 0) > (currentPlan.storageGb ?? 0),
+  );
+
+  /// Files were added or removed. Says so once when the storage gets nearly full.
+  void showStorage(StorageSpace? now) {
+    final me = user.value;
+    if (me == null || now == null) return;
+    final before = me.storage;
+    user.value = me.copyWith(storage: now);
+    if (now.isFull) {
+      if (before?.isFull != true) explainFullStorage();
+    } else if (now.mark > (before?.mark ?? 0)) {
+      explainLimit(
+        MoreStrings.get('storage_nearly', {
+          'n': '${now.mark}',
+          'left': sizeLabel(now.left),
+        }),
+        planWithMoreStorage,
+      );
+    }
+  }
+
+  /// Whether [bytes] more fit into the storage. If not, it says so. The server
+  /// has the last word.
+  bool hasStorageFor(int bytes) {
+    final space = storage;
+    if (space == null || bytes <= space.left) return true;
+    if (space.isFull) {
+      explainFullStorage();
+    } else {
+      explainLimit(
+        MoreStrings.get('storage_too_little', {'left': sizeLabel(space.left)}),
+        planWithMoreStorage,
+      );
+    }
+    return false;
+  }
+
+  void explainFullStorage() =>
+      explainLimit(MoreStrings.get('storage_full'), planWithMoreStorage);
+
   // ── Password & account ──────────────────────────────────────────────────
 
   /// Called when the Change Password page opens: nothing typed earlier may
@@ -302,8 +367,11 @@ class MoreController extends GetxController {
   }
 
   Future<void> confirmDeleteAccount() async {
+    // Only its buttons close it: while it deletes there is no way out, or the
+    // account would be gone with the app still signed in.
     final deleted = await Get.dialog<bool>(
       DeleteAccountDialog(onDelete: _api.deleteAccount),
+      barrierDismissible: false,
     );
     if (deleted != true) return;
     NoteDrafts.clear();
@@ -333,12 +401,14 @@ class MoreController extends GetxController {
   Future<void> loadFaqs({bool force = false}) async {
     if (faqs.isNotEmpty && !force) return;
     isLoadingFaqs.value = true;
+    faqsFailed.value = false;
     try {
       final items = await _api.fetchFaqs();
       faqs.assignAll(
         items.map((f) => FaqItem(question: f.question, answer: f.answer)),
       );
     } catch (_) {
+      faqsFailed.value = true;
     } finally {
       isLoadingFaqs.value = false;
     }
@@ -365,7 +435,7 @@ class MoreController extends GetxController {
 
   // ── Plans ───────────────────────────────────────────────────────────────
 
-  /// "Free plan" / "Plan gratis"
+  /// "Basic plan" / "Plan básico"
   String get planLabel => MoreStrings.get('more_plan', {
     'plan': Get.find<LanguageController>().isSpanish
         ? currentPlan.localizedName.toLowerCase()
@@ -404,7 +474,7 @@ class MoreController extends GetxController {
     }
   }
 
-  static const recommendedPlan = 'Premium';
+  static const recommendedPlan = 'Silver';
 
   final RxString _selectedPlan = recommendedPlan.obs;
 
@@ -414,6 +484,9 @@ class MoreController extends GetxController {
 
   void selectPlan(PlanModel plan) => _selectedPlan.value = plan.id;
 
+  /// Prices for a year paid at once instead of for a month.
+  final RxBool showsYearly = false.obs;
+
   bool isCurrentPlan(PlanModel plan) => currentPlan.id == plan.id;
 
   /// The smallest plan with room for more files of [kind] a day; null when the
@@ -421,6 +494,34 @@ class MoreController extends GetxController {
   PlanModel? planWithMore(String kind) => plans.firstWhereOrNull(
     (plan) => plan.maxPerDay(kind) > currentPlan.maxPerDay(kind),
   );
+
+  /// The smallest plan with longer files of [kind]; null when there is none.
+  PlanModel? planWithLonger(String kind) {
+    final now = currentPlan.maxSeconds(kind);
+    if (now == null) return null;
+    return plans.firstWhereOrNull((plan) => (plan.maxSeconds(kind) ?? 0) > now);
+  }
+
+  /// The smallest plan with room for one more child.
+  PlanModel? get planWithMoreChildren {
+    final next = (user.value?.children.length ?? 0) + 1;
+    return plans.firstWhereOrNull((plan) => plan.hasRoomFor(next));
+  }
+
+  /// Says what the plan of the user does not allow, with the way to [bigger],
+  /// the plan that does, if there is one.
+  void explainLimit(String message, PlanModel? bigger) =>
+      CustomSnackBar.warning(
+        message,
+        duration: const Duration(seconds: 5),
+        action: bigger == null
+            ? null
+            : SnackBarAction(
+                label: MoreStrings.get('sub_see_plans'),
+                textColor: AppColors.toastInfo,
+                onPressed: () => openSubscription(plan: bigger),
+              ),
+      );
 
   /// The plan Home offers: the recommended one, or for who has that one already
   /// the biggest. Null when there is nothing bigger.
@@ -430,11 +531,9 @@ class MoreController extends GetxController {
         plan.maxPhotos > currentPlan.maxPhotos,
   );
 
-  /// Opens the Subscription page with [plan] selected. For someone who needs more
-  /// files of a kind, [moreOf], that is the plan that allows them.
-  void openSubscription({String? moreOf, PlanModel? plan}) {
-    final better = plan ?? (moreOf == null ? null : planWithMore(moreOf));
-    _selectedPlan.value = better?.id ?? recommendedPlan;
+  /// Opens the Subscription page with [plan] selected.
+  void openSubscription({PlanModel? plan}) {
+    _selectedPlan.value = plan?.id ?? recommendedPlan;
     loadPlans();
     Get.toNamed(AppRoutes.subscriptionPricing);
   }

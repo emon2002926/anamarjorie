@@ -3,7 +3,7 @@ import 'package:anamarjorie/core/widgets/image/app_network_image.dart';
 import 'package:anamarjorie/features/memories/controllers/memories_controller.dart';
 import 'package:anamarjorie/features/memories/models/day_model.dart';
 import 'package:anamarjorie/features/memories/views/memory_detail_view.dart';
-import 'package:anamarjorie/features/memories/widgets/photo_line.dart';
+import 'package:anamarjorie/features/memories/widgets/media_place.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -30,12 +30,17 @@ void main() {
         tester.widget<AppNetworkImage>(find.byType(AppNetworkImage).first).url!;
 
     await tester.pumpWidget(const GetMaterialApp(home: MemoryDetailView()));
+    controller.backgroundPreviewUrl.value = 'http://test.local/small.png';
     controller.backgroundUrl.value = 'http://test.local/admin.png';
     await tester.pump();
     expect(background(), 'http://test.local/admin.png');
-    // The whole picture on the whole screen: not cropped, no empty edges.
+    // On the whole screen, and the whole picture: nothing is cut off.
     final picture = find.byType(AppNetworkImage).first;
     expect(tester.widget<AppNetworkImage>(picture).fit, BoxFit.fill);
+    expect(
+      tester.widget<AppNetworkImage>(picture).previewUrl,
+      'http://test.local/small.png',
+    );
     expect(tester.getSize(picture), const Size(412, 915));
 
     controller.media.assignAll(const [
@@ -43,7 +48,7 @@ void main() {
     ]);
     await tester.pump();
     expect(background(), 'http://test.local/admin.png');
-    expect(find.byType(PhotoLine), findsOneWidget);
+    expect(find.byType(MediaPicture), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     controller.media.clear();

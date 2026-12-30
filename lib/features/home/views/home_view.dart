@@ -10,27 +10,14 @@ import '../../../core/util/screen_size.dart';
 import '../../../core/widgets/feature/pull_to_refresh.dart';
 import '../../base_screen/widgets/tab_header.dart';
 import '../controllers/home_controller.dart';
-import '../widgets/home_background.dart';
 import '../widgets/my_children.dart';
 import '../widgets/premium_card.dart';
-import '../widgets/week_strip.dart';
 
-/// Stateless Home tab view driven by [HomeController].
 class HomeView extends GetView<HomeController> {
   const HomeView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        const Positioned.fill(child: HomeBackground()),
-        // Above the picture, or it would hide what a tap draws.
-        Material(type: MaterialType.transparency, child: _page(context)),
-      ],
-    );
-  }
-
-  Widget _page(BuildContext context) {
     return SafeArea(
       bottom: false,
       child: Align(
@@ -64,8 +51,6 @@ class HomeView extends GetView<HomeController> {
                           )
                         : const SizedBox.shrink(),
                   ),
-                  SizedBox(height: context.h(14)),
-                  const WeekStrip(),
                   SizedBox(height: context.h(14)),
                   const _TodayCard(),
                   SizedBox(height: context.h(14)),
@@ -110,9 +95,9 @@ class _Header extends GetView<HomeController> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontFamily: AppFonts.title,
+                    fontFamily: AppFonts.home,
                     fontSize: context.sp(28),
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.textPrimary,
                   ),
                 ),
@@ -127,8 +112,7 @@ class _Header extends GetView<HomeController> {
   }
 }
 
-/// Today's inspiration and the one main action of Home: today's page. The rest
-/// of the card opens the inspiration.
+/// Today's inspiration with its heart. A tap opens it.
 class _TodayCard extends GetView<HomeController> {
   const _TodayCard();
 
@@ -190,7 +174,6 @@ class _TodayCard extends GetView<HomeController> {
 
   Widget _content(BuildContext context) {
     final card = controller.featureCard.value;
-    final written = controller.isWritten(AppDate.today());
     final quote = card?.dailyInspiration ?? '';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -229,15 +212,32 @@ class _TodayCard extends GetView<HomeController> {
                 ],
               ),
               SizedBox(height: context.h(6)),
+              if (card == null && !controller.homeFailed.value) ...[
+                // Holds the place of the quote while it is on its way.
+                for (final width in const [1.0, 0.85, 0.6])
+                  FractionallySizedBox(
+                    widthFactor: width,
+                    child: Container(
+                      height: context.h(14),
+                      margin: EdgeInsets.only(bottom: context.h(9)),
+                      decoration: BoxDecoration(
+                        color: AppColors.warm.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(context.w(7)),
+                      ),
+                    ),
+                  ),
+              ],
               Text(
                 quote,
                 maxLines: 6,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontFamily: AppFonts.title,
+                  fontFamily: AppFonts.home,
                   // Long ones a little smaller, so they are not cut off.
                   fontSize: context.sp(quote.length > 50 ? 18 : 20),
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
+                  // Numbers stand on the line instead of dipping below it.
+                  fontFeatures: const [FontFeature.liningFigures()],
                   height: 1.28,
                   color: AppColors.textPrimary,
                 ),
@@ -247,51 +247,26 @@ class _TodayCard extends GetView<HomeController> {
         ),
         Padding(
           padding: EdgeInsets.only(top: context.h(16)),
-          child: Row(
-            children: [
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: FilledButton.icon(
-                    onPressed: () => controller.openDay(AppDate.today()),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.warm,
-                      minimumSize: Size(0, context.h(46)),
-                      textStyle: TextStyle(
-                        fontFamily: AppFonts.body,
-                        fontSize: context.sp(15.5),
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    icon: Icon(Icons.edit_rounded, size: context.sp(18)),
-                    label: Text(
-                      HomeStrings.get(written ? 'open_today' : 'write_today'),
-                    ),
-                  ),
-                ),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: IconButton(
+              tooltip: FavoriteStrings.get(
+                controller.todayFavorite.value
+                    ? 'favorite_remove'
+                    : 'favorite_add',
               ),
-              SizedBox(width: context.w(10)),
-              IconButton(
-                tooltip: FavoriteStrings.get(
-                  controller.todayFavorite.value
-                      ? 'favorite_remove'
-                      : 'favorite_add',
-                ),
-                onPressed: controller.toggleTodayFavorite,
-                style: IconButton.styleFrom(
-                  backgroundColor: AppColors.warmPaper,
-                ),
-                icon: Icon(
-                  controller.todayFavorite.value
-                      ? Icons.favorite_rounded
-                      : Icons.favorite_border_rounded,
-                  size: context.sp(22),
-                  color: controller.todayFavorite.value
-                      ? AppColors.heart
-                      : AppColors.warm,
-                ),
+              onPressed: controller.toggleTodayFavorite,
+              style: IconButton.styleFrom(backgroundColor: AppColors.warmPaper),
+              icon: Icon(
+                controller.todayFavorite.value
+                    ? Icons.favorite_rounded
+                    : Icons.favorite_border_rounded,
+                size: context.sp(22),
+                color: controller.todayFavorite.value
+                    ? AppColors.heart
+                    : AppColors.warm,
               ),
-            ],
+            ),
           ),
         ),
       ],

@@ -6,6 +6,7 @@ import '../../features/base_screen/di/base_screen_binding.dart';
 import '../../features/children/di/children_binding.dart';
 import '../../features/daily_inspiration/di/daily_inspiration_binding.dart';
 import '../../features/favorite/di/favorite_binding.dart';
+import '../../features/gallery/di/gallery_binding.dart';
 import '../../features/home/di/home_binding.dart';
 import '../../features/memories/di/memories_binding.dart';
 import '../../features/more/di/more_binding.dart';
@@ -18,12 +19,12 @@ class AppBindings {
   static void init() {
     Get.put<LanguageController>(LanguageController(), permanent: true);
 
-    // Feature bindings
     OnboardingBinding.dependencies();
     AuthBinding.dependencies();
     BaseScreenBinding.dependencies();
     HomeBinding.dependencies();
     FavoriteBinding.dependencies();
+    GalleryBinding.dependencies();
     MemoriesBinding.dependencies();
     MoreBinding.dependencies();
     ChildrenBinding.dependencies();

@@ -9,6 +9,7 @@ import 'package:anamarjorie/features/memories/controllers/memories_controller.da
 import 'package:anamarjorie/features/memories/data/memories_api.dart';
 import 'package:anamarjorie/features/memories/data/note_drafts.dart';
 import 'package:anamarjorie/features/memories/models/day_model.dart';
+import 'package:anamarjorie/features/memories/models/diary_page.dart';
 import 'package:anamarjorie/features/memories/views/memory_detail_view.dart';
 import 'package:anamarjorie/features/memories/widgets/video_player_page.dart';
 import 'package:anamarjorie/features/more/controllers/more_controller.dart';
@@ -51,19 +52,19 @@ class _Api extends MemoriesApi {
   String note = 'Old note';
 
   @override
-  Future<DayModel> fetchDay(DateTime date, {bool silent = false}) async =>
+  Future<DayModel> fetchDay(DiaryPage page, {bool silent = false}) async =>
       DayModel(
-        date: date,
-        entry: EntryModel(id: 1, date: date, note: note, media: media),
+        date: page.day,
+        entry: EntryModel(id: 1, date: page.day, note: note, media: media),
       );
 
   @override
-  Future<EntryModel> saveNote(DateTime date, String note) async {
+  Future<EntryModel> saveNote(DiaryPage page, String note) async {
     await gate?.future;
     if (fail) throw Exception('offline');
     saved.add(note);
     this.note = note;
-    return EntryModel(id: 1, date: date, note: note, media: media);
+    return EntryModel(id: 1, date: page.day, note: note, media: media);
   }
 
   /// What the server answers after a file is removed.
@@ -148,6 +149,7 @@ void main() {
   setUp(() => GetStorage().erase());
 
   final day = DateTime(2026, 12, 17);
+  final page = DiaryPage(1, day);
   late _Api api;
   late _Picker picker;
   late MemoriesController controller;
@@ -178,6 +180,7 @@ void main() {
         ],
       ),
     );
+    controller.childId.value = 1;
     controller.openMemoryDetail(date: day);
     await tester.pumpAndSettle();
   }
@@ -261,7 +264,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.textContaining('kept on this phone'), findsOneWidget);
-    expect(NoteDrafts.of(day)?.note, 'Old note and she laughed');
+    expect(NoteDrafts.of(page)?.note, 'Old note and she laughed');
     // The grid shows what the user wrote, not the older text.
     expect(controller.memories.single.note, 'Old note and she laughed');
 
@@ -269,7 +272,7 @@ void main() {
     api
       ..fail = false
       ..gate = null;
-    controller.openMemoryDetail(date: day);
+    controller.openMemoryDetail(date: day, childId: 1);
     await tester.pumpAndSettle();
     expect(controller.noteController.text, 'Old note and she laughed');
     expect(api.saved, ['Old note and she laughed']);
@@ -392,7 +395,7 @@ void main() {
   });
 
   test('a day changed on another phone keeps both texts', () {
-    final draft = NoteDraft(date: day, note: 'Mine', base: 'Old');
+    final draft = NoteDraft(page: page, note: 'Mine', base: 'Old');
     expect(draft.mergedWith('Old'), 'Mine');
     expect(draft.mergedWith(''), 'Mine');
     expect(draft.mergedWith('Mine'), 'Mine');
@@ -405,7 +408,7 @@ void main() {
     await open(tester);
     await tester.tap(back);
     await tester.pumpAndSettle();
-    NoteDrafts.save(day, 'Mine', base: 'Old note');
+    NoteDrafts.save(page, 'Mine', base: 'Old note');
     api.note = 'Theirs';
     await controller.sendDrafts();
     expect(api.saved, ['Theirs\n\nMine']);
@@ -441,7 +444,7 @@ void main() {
     await controller.pickVideo();
     await tester.pump();
     expect(
-      find.text('Videos are not included in your Free plan.'),
+      find.text('Videos are not included in your Basic plan.'),
       findsOneWidget,
     );
     // It must not cover the buttons.
@@ -460,7 +463,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     expect(
-      find.text('Your Free plan includes 1 photo per day.'),
+      find.text('Your Basic plan includes 1 photo per day.'),
       findsOneWidget,
     );
     expect(picker.opened, 2);
@@ -470,8 +473,8 @@ void main() {
       fullName: 'Mom',
       email: 'm@e.c',
       plan: PlanModel(
-        id: 'Monthly',
-        name: 'Monthly',
+        id: 'Silver',
+        name: 'Silver',
         price: 5,
         maxPhotos: 5,
         maxVideos: 1,
@@ -495,56 +498,59 @@ void main() {
       planTesting: true,
       plan: PlanModel.tiers.firstWhere((p) => p.id == plan),
     );
-    more.user.value = on('Standard');
+    more.user.value = on('Basic');
     // The page was there before the plan was known.
     controller.media.refresh();
     await tester.pump();
-    // The button says which plan has videos; Standard is a paid plan too.
-    expect(find.text('Premium'), findsOneWidget);
-    expect(find.text('0 of 3'), findsOneWidget);
+    // The button says which plan has videos; the user has none.
+    expect(find.text('Silver'), findsOneWidget);
+    expect(find.text('0 of 1'), findsNWidgets(2));
 
     controller.noteController.text = 'Still here';
     await controller.pickVideo();
     await tester.pumpAndSettle();
     expect(
-      find.text('Videos are not included in your Standard plan.'),
+      find.text('Videos are not included in your Basic plan.'),
       findsOneWidget,
     );
     await tester.tap(find.text('See plans'));
     await tester.pumpAndSettle();
     expect(find.byType(SubscriptionPricingView), findsOneWidget);
-    expect(more.selectedPlan.id, 'Premium');
+    expect(more.selectedPlan.id, 'Silver');
 
     // After switching, the page of the day is as it was, with more room.
-    more.user.value = on('Pro');
+    more.user.value = on('Gold');
     await tester.pumpAndSettle();
     await tester.tap(back.last);
     await tester.pumpAndSettle();
     expect(controller.noteController.text, 'Still here');
+    expect(find.text('0 of 20'), findsOneWidget);
+    expect(find.text('0 of 3'), findsOneWidget);
     expect(find.text('0 of 10'), findsOneWidget);
-    expect(find.text('0 of 3'), findsNWidgets(2));
 
     // The biggest plan has nothing to offer.
     controller.media.assignAll([
-      for (var id = 1; id <= 3; id++)
+      for (var id = 1; id <= 10; id++)
         MediaModel(id: id, kind: 'audio', url: ''),
     ]);
     await controller.pickAudio();
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(
-      find.text('Your Pro plan includes 3 voice recordings per day.'),
+      find.text('Your Gold plan includes 10 voice recordings per day.'),
       findsOneWidget,
     );
     expect(find.text('See plans'), findsNothing);
 
     // More than a smaller plan allows stays, and nothing is added.
-    more.user.value = on('Free');
+    more.user.value = on('Basic');
     await controller.pickAudio();
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    expect(controller.media, hasLength(3));
-    expect(find.text('3 of 1'), findsOneWidget);
+    expect(controller.media, hasLength(10));
+    // How many there are, not "10 of 1".
+    expect(find.text('10 of 1'), findsNothing);
+    expect(find.text('10'), findsNWidgets(2));
     expect(find.text('See plans'), findsOneWidget);
     // A message with a button goes away by itself too.
     await tester.pumpAndSettle();
@@ -567,8 +573,8 @@ void main() {
     controller.media.add(
       const MediaModel(id: 3, kind: 'video', url: 'http://test.local/v.mp4'),
     );
-    await tester.pump();
-    await tester.ensureVisible(find.byIcon(Icons.play_arrow_rounded));
+    controller.showMedia(kind: 'video');
+    await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.play_arrow_rounded));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));

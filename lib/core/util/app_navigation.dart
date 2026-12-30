@@ -8,7 +8,7 @@ class AppNavigation {
 
   static NavigatorState get _navigator => navigatorKey.currentState!;
 
-  /// Push using NESTED navigator (keeps bottom navbar visible) ✅
+  /// Push using NESTED navigator (keeps bottom navbar visible)
   static Future<T?> push<T>(Widget page, {BuildContext? context}) {
     if (context != null) {
       return Navigator.of(
@@ -18,7 +18,7 @@ class AppNavigation {
     return _navigator.push<T>(MaterialPageRoute(builder: (_) => page));
   }
 
-  /// Pop using NESTED navigator (keeps bottom navbar visible) ✅
+  /// Pop using NESTED navigator (keeps bottom navbar visible)
   static void pop<T extends Object?>([T? result, BuildContext? context]) {
     if (context != null) {
       Navigator.of(context).pop(result);
@@ -27,7 +27,7 @@ class AppNavigation {
     _navigator.pop(result);
   }
 
-  /// Replace using NESTED navigator ✅
+  /// Replace using NESTED navigator
   static Future<T?> pushReplacement<T, TO>(
     Widget page, {
     BuildContext? context,
@@ -42,7 +42,7 @@ class AppNavigation {
     );
   }
 
-  /// Clear stack — use ROOT navigator (for logout/onboarding) ✅
+  /// Clear stack — use ROOT navigator (for logout/onboarding)
   static Future<T?> pushAndClear<T>(Widget page) {
     return _navigator.pushAndRemoveUntil<T>(
       MaterialPageRoute(builder: (_) => page),

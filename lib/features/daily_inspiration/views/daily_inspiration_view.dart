@@ -51,17 +51,25 @@ class _NoPages extends GetView<DailyInspirationController> {
   @override
   Widget build(BuildContext context) => PullToRefresh.centered(
     onRefresh: controller.refreshItems,
-    child: Obx(
-      () => controller.isLoading.value
-          ? const DiaryLoading()
-          : Text(
-              DailyInspirationStrings.get('empty'),
-              style: TextStyle(
-                fontSize: context.sp(15),
-                color: AppColors.textSecondary,
-              ),
-            ),
-    ),
+    child: Obx(() {
+      if (controller.isLoading.value) return const DiaryLoading();
+      if (controller.loadFailed.value) {
+        return Padding(
+          padding: EdgeInsets.symmetric(horizontal: context.pagePadding),
+          child: RefreshError(
+            message: DailyInspirationStrings.get('load_failed'),
+            onRetry: controller.refreshItems,
+          ),
+        );
+      }
+      return Text(
+        DailyInspirationStrings.get('empty'),
+        style: TextStyle(
+          fontSize: context.sp(15),
+          color: AppColors.textSecondary,
+        ),
+      );
+    }),
   );
 }
 

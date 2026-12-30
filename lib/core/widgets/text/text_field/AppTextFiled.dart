@@ -42,6 +42,9 @@ class AppTextField extends StatefulWidget {
   /// The keyboard's "done" was tapped, e.g. to send the form.
   final VoidCallback? onSubmitted;
 
+  /// What the phone may fill in here, e.g. a saved email or password.
+  final Iterable<String>? autofillHints;
+
   /// Widget shown at the right of the label row (e.g. "Forgot password?").
   final Widget? trailingLabelWidget;
 
@@ -75,6 +78,7 @@ class AppTextField extends StatefulWidget {
     this.textCapitalization = TextCapitalization.none,
     this.textInputAction,
     this.onSubmitted,
+    this.autofillHints,
     this.trailingLabelWidget,
   });
 
@@ -106,9 +110,10 @@ class _AppTextFieldState extends State<AppTextField> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final effectiveSuffixTap = widget.suffixIconOnTap ?? widget.onSuffixIconTap;
 
-    // ✅ All sizing via ScreenSize extension — clamped for tablets
+    // All sizing via ScreenSize extension — clamped for tablets
     final double inputFontSize = context.sp(16);
     final double iconSize = context.sp(20);
     final double borderRadiusValue = context.w(14);
@@ -120,8 +125,8 @@ class _AppTextFieldState extends State<AppTextField> {
         widget.customBorderRadius ?? BorderRadius.circular(borderRadiusValue);
 
     final Color activeBorderColor = _isFocused
-        ? (widget.focusedErrorBorderColor ?? AppColors.inputFocusBorder)
-        : (widget.borderColor ?? AppColors.inputBorder);
+        ? (widget.focusedErrorBorderColor ?? colors.primary)
+        : (widget.borderColor ?? colors.outline);
 
     final borderSide = BorderSide(
       color: activeBorderColor,
@@ -134,13 +139,14 @@ class _AppTextFieldState extends State<AppTextField> {
         if (widget.label != null) ...[
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            // A taller link there grows upwards, away from the field.
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               AppText(
                 data: widget.label!,
                 fontWeight: FontWeight.w600,
                 color: _isFocused
-                    ? (widget.focusedErrorBorderColor ??
-                          AppColors.inputFocusBorder)
+                    ? (widget.focusedErrorBorderColor ?? colors.primary)
                     : AppColors.inputLabel,
                 fontSize: 14,
               ),
@@ -150,7 +156,7 @@ class _AppTextFieldState extends State<AppTextField> {
                   child: AppText(
                     data: widget.label2!,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.inputFocusBorder,
+                    color: colors.primary,
                     fontSize: 14,
                   ),
                 ),
@@ -173,6 +179,7 @@ class _AppTextFieldState extends State<AppTextField> {
             keyboardType: widget.keyboardType,
             textCapitalization: widget.textCapitalization,
             textInputAction: widget.textInputAction,
+            autofillHints: widget.autofillHints,
             onFieldSubmitted: widget.onSubmitted == null
                 ? null
                 : (_) => widget.onSubmitted!(),
@@ -201,8 +208,7 @@ class _AppTextFieldState extends State<AppTextField> {
                   ? Icon(
                       widget.prefixIcon,
                       color: _isFocused
-                          ? (widget.focusedErrorBorderColor ??
-                                AppColors.inputFocusBorder)
+                          ? (widget.focusedErrorBorderColor ?? colors.primary)
                           : AppColors.inputIcon,
                       size: iconSize,
                     )

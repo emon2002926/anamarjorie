@@ -1,6 +1,7 @@
 import '../../../core/constants/strings/children_strings.dart';
 import '../../../core/util/app_date.dart';
 import 'plan_model.dart';
+import 'storage_space.dart';
 
 class ChildModel {
   const ChildModel({
@@ -8,6 +9,7 @@ class ChildModel {
     required this.name,
     this.birthday,
     this.photoUrl = '',
+    this.fullPhotoUrl = '',
   });
 
   factory ChildModel.fromJson(Map<String, dynamic> json) => ChildModel(
@@ -18,14 +20,18 @@ class ChildModel {
         json['photo_thumbnail_url'] as String? ??
         json['photo_url'] as String? ??
         '',
+    fullPhotoUrl: json['photo_url'] as String? ?? '',
   );
 
   final int id;
   final String name;
   final DateTime? birthday;
 
-  /// '' when there is none.
+  /// The small one for the circles; '' when there is none.
   final String photoUrl;
+
+  /// The whole photo, for showing it over the screen; '' when there is none.
+  final String fullPhotoUrl;
 
   /// "8 months" / "4 years"; null without a birthday.
   String? get age =>
@@ -55,8 +61,9 @@ class UserModel {
     this.regionName = '',
     this.regionLabel = '',
     this.notificationsEnabled = false,
-    this.plan = PlanModel.free,
+    this.plan = PlanModel.basic,
     this.planTesting = false,
+    this.storage,
     this.children = const [],
   });
 
@@ -79,8 +86,9 @@ class UserModel {
           region?['name'] as String? ??
           '',
       notificationsEnabled: json['notifications_enabled'] as bool? ?? false,
-      plan: plan == null ? PlanModel.free : PlanModel.fromJson(plan),
+      plan: plan == null ? PlanModel.basic : PlanModel.fromJson(plan),
       planTesting: json['plan_testing'] as bool? ?? false,
+      storage: StorageSpace.fromJson(json['storage']),
       children:
           (json['children'] as List?)
               ?.whereType<Map<String, dynamic>>()
@@ -105,22 +113,27 @@ class UserModel {
 
   /// Test phase: the user can move to another plan without paying.
   final bool planTesting;
+
+  /// Null when the server doesn't say.
+  final StorageSpace? storage;
   final List<ChildModel> children;
 
-  UserModel copyWith({List<ChildModel>? children}) => UserModel(
-    id: id,
-    fullName: fullName,
-    email: email,
-    address: address,
-    avatarUrl: avatarUrl,
-    regionId: regionId,
-    regionName: regionName,
-    regionLabel: regionLabel,
-    notificationsEnabled: notificationsEnabled,
-    plan: plan,
-    planTesting: planTesting,
-    children: children ?? this.children,
-  );
+  UserModel copyWith({List<ChildModel>? children, StorageSpace? storage}) =>
+      UserModel(
+        id: id,
+        fullName: fullName,
+        email: email,
+        address: address,
+        avatarUrl: avatarUrl,
+        regionId: regionId,
+        regionName: regionName,
+        regionLabel: regionLabel,
+        notificationsEnabled: notificationsEnabled,
+        plan: plan,
+        planTesting: planTesting,
+        storage: storage ?? this.storage,
+        children: children ?? this.children,
+      );
 
   String get displayName => fullName.isNotEmpty ? fullName : email;
 }

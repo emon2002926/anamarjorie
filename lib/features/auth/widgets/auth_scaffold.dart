@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/util/screen_size.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_fonts.dart';
+import '../../../core/widgets/background/app_background.dart';
 import '../../../core/widgets/buttons/app_round_button.dart';
 import '../../../core/widgets/language_selector.dart';
 import '../../onboarding/widgets/step_header.dart';
@@ -31,59 +32,61 @@ class AuthScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return SingleChildScrollView(
-              padding: EdgeInsets.symmetric(horizontal: context.w(24)),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: constraints.maxHeight,
-                    maxWidth: context.maxContentWidth,
-                  ),
-                  child: IntrinsicHeight(
-                    child: Column(
-                      children: [
-                        _top(context),
-                        Text(
-                          title,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: AppFonts.title,
-                            fontSize: context.sp(27),
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
-                            height: 1.2,
+      body: AppBackground(
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                padding: EdgeInsets.symmetric(horizontal: context.w(24)),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                      maxWidth: context.maxContentWidth,
+                    ),
+                    child: IntrinsicHeight(
+                      child: Column(
+                        children: [
+                          _top(context),
+                          Text(
+                            title,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: AppFonts.title,
+                              fontSize: context.sp(27),
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                              height: 1.2,
+                            ),
                           ),
-                        ),
-                        SizedBox(height: context.h(10)),
-                        Text(
-                          subtitle,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: context.sp(15.5),
-                            color: AppColors.textSecondary,
-                            height: 1.45,
+                          SizedBox(height: context.h(10)),
+                          Text(
+                            subtitle,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: context.sp(15.5),
+                              color: AppColors.textSecondary,
+                              height: 1.45,
+                            ),
                           ),
-                        ),
-                        SizedBox(height: context.h(26)),
-                        child,
-                        const Spacer(),
-                        Padding(
-                          padding: EdgeInsets.only(
-                            top: context.h(24),
-                            bottom: context.h(16),
+                          SizedBox(height: context.h(26)),
+                          child,
+                          const Spacer(),
+                          Padding(
+                            padding: EdgeInsets.only(
+                              top: context.h(24),
+                              bottom: context.h(16),
+                            ),
+                            child: const AuthTaglineFooter(),
                           ),
-                          child: const AuthTaglineFooter(),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -138,7 +141,7 @@ class _BrandIcon extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: Image.asset(
-        'assets/appIcon.png',
+        'assets/appIcon.webp',
         fit: BoxFit.cover,
         errorBuilder: (_, _, _) => Center(
           child: Icon(

@@ -8,16 +8,15 @@ import '../../../core/widgets/image/app_network_image.dart';
 import '../../../core/widgets/buttons/app_primary_button.dart';
 import '../controllers/more_controller.dart';
 import '../widgets/more_subpage_scaffold.dart';
+import '../widgets/warm_panel.dart';
 import '../../../core/constants/strings/more_strings.dart';
 import '../../../core/constants/strings/common_strings.dart';
 
-/// Stateless Select Region screen driven by [MoreController].
 class SelectContinentalView extends GetView<MoreController> {
   const SelectContinentalView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final radius = context.w(16);
     return MoreSubpageScaffold(
       title: MoreStrings.get('region_title'),
       body: Padding(
@@ -58,70 +57,58 @@ class SelectContinentalView extends GetView<MoreController> {
                         final isSelected =
                             controller.selectedContinent.value ==
                             continent.name;
-                        return Material(
-                          color: AppColors.paper,
-                          borderRadius: BorderRadius.circular(radius),
-                          child: InkWell(
-                            onTap: () =>
-                                controller.selectContinent(continent.name),
-                            borderRadius: BorderRadius.circular(radius),
-                            child: Container(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: context.w(14),
-                                vertical: context.h(12),
-                              ),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(radius),
-                                border: Border.all(
-                                  color: isSelected
-                                      ? AppColors.primary
-                                      : AppColors.cardBorder,
-                                  width: isSelected ? 1.5 : 1,
+                        return WarmPanel(
+                          isSelected: isSelected,
+                          onTap: () =>
+                              controller.selectContinent(continent.name),
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: context.w(14),
+                              vertical: context.h(12),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: context.w(36),
+                                  height: context.w(36),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.warmTintStrong,
+                                    borderRadius: BorderRadius.circular(
+                                      context.w(6),
+                                    ),
+                                  ),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: AppNetworkImage(
+                                    url: continent.imageUrl,
+                                    fallbackAsset: continent.fallbackAsset,
+                                  ),
                                 ),
-                              ),
-                              child: Row(
-                                children: [
+                                SizedBox(width: context.w(14)),
+                                Expanded(
+                                  child: Text(
+                                    continent.displayName,
+                                    style: TextStyle(
+                                      fontSize: context.sp(16.5),
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                                if (isSelected)
                                   Container(
-                                    width: context.w(36),
-                                    height: context.w(36),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.iconSurface,
-                                      borderRadius: BorderRadius.circular(
-                                        context.w(6),
-                                      ),
+                                    width: context.w(22),
+                                    height: context.w(22),
+                                    decoration: const BoxDecoration(
+                                      color: AppColors.warm,
+                                      shape: BoxShape.circle,
                                     ),
-                                    clipBehavior: Clip.antiAlias,
-                                    child: AppNetworkImage(
-                                      url: continent.imageUrl,
-                                      fallbackAsset: continent.fallbackAsset,
+                                    child: Icon(
+                                      Icons.check,
+                                      size: context.sp(14),
+                                      color: Colors.white,
                                     ),
                                   ),
-                                  SizedBox(width: context.w(14)),
-                                  Expanded(
-                                    child: Text(
-                                      continent.displayName,
-                                      style: TextStyle(
-                                        fontSize: context.sp(16.5),
-                                        color: AppColors.textPrimary,
-                                      ),
-                                    ),
-                                  ),
-                                  if (isSelected)
-                                    Container(
-                                      width: context.w(22),
-                                      height: context.w(22),
-                                      decoration: const BoxDecoration(
-                                        color: AppColors.primary,
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: Icon(
-                                        Icons.check,
-                                        size: context.sp(14),
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                ],
-                              ),
+                              ],
                             ),
                           ),
                         );

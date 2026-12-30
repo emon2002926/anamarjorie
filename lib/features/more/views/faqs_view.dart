@@ -6,15 +6,14 @@ import '../../../core/util/screen_size.dart';
 import '../../../core/constants/app_colors.dart';
 import '../controllers/more_controller.dart';
 import '../widgets/more_subpage_scaffold.dart';
+import '../widgets/warm_panel.dart';
 import '../../../core/constants/strings/more_strings.dart';
 
-/// Stateless FAQ's accordion screen driven by [MoreController].
 class FaqsView extends GetView<MoreController> {
   const FaqsView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final radius = context.w(16);
     return MoreSubpageScaffold(
       title: MoreStrings.get('faqs_title'),
       body: Obx(() {
@@ -25,6 +24,15 @@ class FaqsView extends GetView<MoreController> {
             child: const DiaryLoading(),
           );
         }
+        if (controller.faqs.isEmpty && controller.faqsFailed.value) {
+          return PullToRefresh.centered(
+            onRefresh: refresh,
+            child: TextButton(
+              onPressed: refresh,
+              child: Text(MoreStrings.get('legal_load_failed')),
+            ),
+          );
+        }
         if (controller.faqs.isEmpty) {
           return PullToRefresh.centered(
             onRefresh: refresh,
@@ -32,7 +40,7 @@ class FaqsView extends GetView<MoreController> {
               MoreStrings.get('faqs_empty'),
               style: TextStyle(
                 fontSize: context.sp(16),
-                color: AppColors.textSecondary,
+                color: AppColors.warmMuted,
               ),
             ),
           );
@@ -53,56 +61,47 @@ class FaqsView extends GetView<MoreController> {
               final item = controller.faqs[index];
               return Obx(() {
                 final expanded = item.isExpanded.value;
-                return Material(
-                  color: AppColors.paper,
-                  borderRadius: BorderRadius.circular(radius),
-                  child: InkWell(
-                    onTap: () => controller.toggleFaq(index),
-                    borderRadius: BorderRadius.circular(radius),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: context.w(16),
-                        vertical: context.h(16),
-                      ),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(radius),
-                        border: Border.all(color: AppColors.cardBorder),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  item.question,
-                                  style: TextStyle(
-                                    fontSize: context.sp(16),
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.textPrimary,
-                                  ),
+                return WarmPanel(
+                  onTap: () => controller.toggleFaq(index),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: context.w(16),
+                      vertical: context.h(16),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                item.question,
+                                style: TextStyle(
+                                  fontSize: context.sp(16),
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textPrimary,
                                 ),
                               ),
-                              Icon(
-                                expanded ? Icons.remove : Icons.add,
-                                size: context.sp(20),
-                                color: AppColors.textPrimary,
-                              ),
-                            ],
-                          ),
-                          if (expanded) ...[
-                            SizedBox(height: context.h(10)),
-                            Text(
-                              item.answer,
-                              style: TextStyle(
-                                fontSize: context.sp(15.5),
-                                color: AppColors.textSecondary,
-                                height: 1.45,
-                              ),
+                            ),
+                            Icon(
+                              expanded ? Icons.remove : Icons.add,
+                              size: context.sp(20),
+                              color: AppColors.warm,
                             ),
                           ],
+                        ),
+                        if (expanded) ...[
+                          SizedBox(height: context.h(10)),
+                          Text(
+                            item.answer,
+                            style: TextStyle(
+                              fontSize: context.sp(15.5),
+                              color: AppColors.warmMuted,
+                              height: 1.45,
+                            ),
+                          ),
                         ],
-                      ),
+                      ],
                     ),
                   ),
                 );

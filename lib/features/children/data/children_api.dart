@@ -30,8 +30,15 @@ class ChildrenApi {
     ),
   );
 
+  /// How many memories the diary of the child has.
+  Future<int> countMemories(int id) async {
+    final res = await _api.get('$_children/$id');
+    return (res.asMap?['memories'] as num?)?.toInt() ?? 0;
+  }
+
+  /// Removes the child and its diary.
   Future<void> remove(int id) async {
-    await _api.delete('$_children/$id');
+    await _api.delete('$_children/$id?memories=delete');
     _updateCopy((children) => children.where((c) => c['id'] != id).toList());
   }
 

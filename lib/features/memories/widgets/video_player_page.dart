@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
@@ -6,9 +8,11 @@ import '../../../core/constants/strings/memories_strings.dart';
 import '../../../core/util/screen_size.dart';
 import 'audio_player_tile.dart' show pauseVoiceMemories;
 import 'audio_recorder_sheet.dart' show formatAudioDuration;
+import 'photo_viewer.dart' show ViewerTop;
 
-/// Plays a saved video over the whole screen, starting right away.
-Future<void> showVideo(BuildContext context, String url) {
+/// Plays a saved video over the whole screen, starting right away. [bar] is shown
+/// above it, beside the button that closes it.
+Future<void> showVideo(BuildContext context, String url, {Widget? bar}) {
   pauseVoiceMemories();
   return showDialog<void>(
     context: context,
@@ -16,15 +20,16 @@ Future<void> showVideo(BuildContext context, String url) {
     useSafeArea: false,
     builder: (_) => Dialog.fullscreen(
       backgroundColor: Colors.black,
-      child: VideoPlayerPage(url: url),
+      child: VideoPlayerPage(url: url, bar: bar),
     ),
   );
 }
 
 class VideoPlayerPage extends StatefulWidget {
-  const VideoPlayerPage({super.key, required this.url});
+  const VideoPlayerPage({super.key, required this.url, this.bar});
 
   final String url;
+  final Widget? bar;
 
   @visibleForTesting
   static VideoPlayerController Function(Uri url)? testController;
@@ -99,12 +104,7 @@ class _VideoPlayerPageState extends State<VideoPlayerPage> {
             return _player(context, value);
           },
         ),
-        const SafeArea(
-          child: Align(
-            alignment: Alignment.topRight,
-            child: CloseButton(color: Colors.white),
-          ),
-        ),
+        ViewerTop(bar: widget.bar),
       ],
     );
   }
@@ -148,7 +148,10 @@ class _VideoPlayerPageState extends State<VideoPlayerPage> {
                     VideoProgressIndicator(
                       _video,
                       allowScrubbing: true,
-                      padding: EdgeInsets.symmetric(vertical: context.h(12)),
+                      // Also what answers to the finger: at least 44 high.
+                      padding: EdgeInsets.symmetric(
+                        vertical: math.max(context.h(12), 20),
+                      ),
                       colors: const VideoProgressColors(
                         playedColor: Colors.white,
                         bufferedColor: Colors.white38,

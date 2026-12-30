@@ -9,10 +9,12 @@ class DailyInspirationStrings {
   static const Map<String, Map<String, String>> _strings = {
     'en': {
       'empty': 'No inspiration to show yet.',
+      'load_failed': 'Could not load the inspiration.',
       'today': 'Today',
     },
     'es': {
       'empty': 'Aún no hay inspiración para mostrar.',
+      'load_failed': 'No pudimos cargar la inspiración.',
       'today': 'Hoy',
     },
   };

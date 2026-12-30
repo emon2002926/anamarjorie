@@ -35,6 +35,6 @@ class RegionModel {
     'america' ||
     'south america' ||
     'north america' => 'assets/america.png',
-    _ => 'assets/appIcon.png',
+    _ => 'assets/appIcon.webp',
   };
 }

@@ -1,11 +1,12 @@
 import '../../../core/util/app_date.dart';
 import '../../../core/util/storage_service.dart';
+import '../models/diary_page.dart';
 
 /// Text typed on this phone that the server does not have yet.
 class NoteDraft {
-  const NoteDraft({required this.date, required this.note, required this.base});
+  const NoteDraft({required this.page, required this.note, required this.base});
 
-  final DateTime date;
+  final DiaryPage page;
   final String note;
 
   /// The server's note when the user started changing it.
@@ -22,7 +23,7 @@ class NoteDraft {
   }
 }
 
-/// The drafts of the signed-in account, one per day.
+/// The drafts of the signed-in account, one per page.
 ///
 /// A draft is written before anything is sent and removed only when the server
 /// has the same text. So a lost connection, a closed app or an expired session
@@ -31,36 +32,61 @@ abstract final class NoteDrafts {
   static String get _prefix =>
       '${StorageService.keepPrefix}note:${StorageService.accountId}:';
 
-  static String _key(DateTime day) => '$_prefix${AppDate.iso(day)}';
+  static String _key(DiaryPage page) => '$_prefix${page.key}';
 
-  static NoteDraft? of(DateTime day) {
-    final saved = StorageService.read<Map<dynamic, dynamic>>(_key(day));
+  static NoteDraft? of(DiaryPage page) {
+    final saved = StorageService.read<Map<dynamic, dynamic>>(_key(page));
     if (saved == null) return null;
     return NoteDraft(
-      date: day,
+      page: page,
       note: '${saved['note'] ?? ''}',
       base: '${saved['base'] ?? ''}',
     );
   }
 
-  /// The text to show for [day]: what was typed on this phone last, or else
+  /// The text to show for [page]: what was typed on this phone last, or else
   /// the one that is [known].
-  static String latest(DateTime day, String known) => of(day)?.note ?? known;
+  static String latest(DiaryPage page, String known) => of(page)?.note ?? known;
 
   static List<NoteDraft> all() => [
     for (final key in StorageService.keysWith(_prefix))
-      if (AppDate.parse(key.substring(_prefix.length)) case final day?)
-        ?of(day),
+      if (DiaryPage.parse(key.substring(_prefix.length)) case final page?)
+        ?of(page),
   ];
 
-  static void save(DateTime day, String note, {required String base}) =>
-      StorageService.write(_key(day), {'note': note, 'base': base});
+  static bool get isEmpty => StorageService.keysWith(_prefix).isEmpty;
 
-  static void remove(DateTime day) => StorageService.remove(_key(day));
+  static void save(DiaryPage page, String note, {required String base}) =>
+      StorageService.write(_key(page), {'note': note, 'base': base});
 
-  static void clear() {
+  static void remove(DiaryPage page) => StorageService.remove(_key(page));
+
+  /// The child was removed, and its diary with it.
+  static void removeChild(int childId) {
     for (final draft in all()) {
-      remove(draft.date);
+      if (draft.page.childId == childId) remove(draft.page);
     }
   }
+
+  /// Drafts from before every child had its own diary have only a day. Like the
+  /// memories on the server, they go to the first child.
+  static void giveToFirstChild(int childId) {
+    for (final key in StorageService.keysWith(_prefix)) {
+      final day = AppDate.parse(key.substring(_prefix.length));
+      final saved = StorageService.read<Map<dynamic, dynamic>>(key);
+      if (day == null || saved == null) continue;
+      final page = DiaryPage(childId, day);
+      final note = '${saved['note'] ?? ''}';
+      final newer = of(page);
+      save(
+        page,
+        newer == null || newer.note == note ? note : '$note\n\n${newer.note}',
+        base: newer?.base ?? '${saved['base'] ?? ''}',
+      );
+      StorageService.remove(key);
+    }
+  }
+
+  static void clear() =>
+      StorageService.keysWith(_prefix).toList().forEach(StorageService.remove);
 }

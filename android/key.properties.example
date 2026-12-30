@@ -1,0 +1,6 @@
+# Copy to key.properties (never in git) and fill in the passwords you chose.
+# Keep the key and its passwords in a safe place too: updates need the same key.
+storeFile=/Users/you/diario-de-mama-upload.jks
+storePassword=
+keyAlias=upload
+keyPassword=

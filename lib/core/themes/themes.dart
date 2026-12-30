@@ -156,3 +156,56 @@ final ThemeData appTheme = ThemeData(
     linearTrackColor: AppColors.creamDarker,
   ),
 );
+
+/// [appTheme] in the browns of Home, for the pages that open from Profile. The
+/// shared buttons and fields take their colors from it.
+final ThemeData warmTheme = appTheme.copyWith(
+  colorScheme: appTheme.colorScheme.copyWith(
+    primary: AppColors.warm,
+    surface: AppColors.warmCard,
+    onSurfaceVariant: AppColors.warmMuted,
+    outline: AppColors.warmBorder,
+    outlineVariant: AppColors.warmBorder,
+  ),
+  dividerTheme: appTheme.dividerTheme.copyWith(color: AppColors.warmBorder),
+  dialogTheme: appTheme.dialogTheme.copyWith(
+    backgroundColor: AppColors.warmCard,
+  ),
+  datePickerTheme: appTheme.datePickerTheme.copyWith(
+    backgroundColor: AppColors.warmCard,
+  ),
+  filledButtonTheme: FilledButtonThemeData(
+    style: FilledButton.styleFrom(
+      backgroundColor: AppColors.warm,
+      foregroundColor: AppColors.white,
+      disabledForegroundColor: AppColors.white,
+      shape: const StadiumBorder(),
+      padding: _buttonPadding,
+      textStyle: _buttonText,
+    ),
+  ),
+  outlinedButtonTheme: OutlinedButtonThemeData(
+    style: OutlinedButton.styleFrom(
+      foregroundColor: AppColors.warm,
+      side: const BorderSide(color: AppColors.warmBorder),
+      shape: const StadiumBorder(),
+      padding: _buttonPadding,
+      textStyle: _buttonText,
+    ),
+  ),
+  textButtonTheme: TextButtonThemeData(
+    style: TextButton.styleFrom(
+      foregroundColor: AppColors.warm,
+      textStyle: _buttonText,
+    ),
+  ),
+  inputDecorationTheme: appTheme.inputDecorationTheme.copyWith(
+    fillColor: AppColors.warmPaper,
+    border: _fieldBorder(AppColors.warmBorder),
+    enabledBorder: _fieldBorder(AppColors.warmBorder),
+    focusedBorder: _fieldBorder(AppColors.warm, 1.6),
+  ),
+  progressIndicatorTheme: appTheme.progressIndicatorTheme.copyWith(
+    color: AppColors.warm,
+  ),
+);

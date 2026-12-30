@@ -9,7 +9,6 @@ abstract final class AppRoutes {
   static const String forgotPassword = '/auth/forgot-password';
   static const String otp = '/auth/otp';
   static const String resetPassword = '/auth/reset-password';
-  static const String subscription = '/auth/subscription';
   static const String home = '/home';
   static const String dailyInspiration = '/daily-inspiration';
   static const String memories = '/memories';

@@ -11,7 +11,6 @@ class StorageService {
   static const _refreshTokenKey = 'refresh_token';
   static const _langKey = 'app_lang_code';
 
-  // Access Token
   static Future<void> saveToken(String accessToken) async {
     await _box.write(_tokenKey, accessToken);
   }
@@ -19,7 +18,6 @@ class StorageService {
   static String? get accessToken => _box.read(_tokenKey);
   static bool get hasToken => accessToken != null && accessToken!.isNotEmpty;
 
-  // Refresh Token
   static Future<void> saveRefreshToken(String refreshToken) async {
     await _box.write(_refreshTokenKey, refreshToken);
   }
@@ -60,7 +58,6 @@ class StorageService {
       if (key.startsWith(prefix)) key,
   ];
 
-  // Clear methods
   static Future<void> clearToken() async {
     await _box.remove(_tokenKey);
     await _box.remove(_refreshTokenKey);

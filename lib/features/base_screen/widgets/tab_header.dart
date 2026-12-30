@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_fonts.dart';
+import '../../../core/constants/strings/nav_strings.dart';
 import '../../../core/util/screen_size.dart';
 import '../../../core/widgets/image/user_avatar.dart';
 import '../controllers/base_screen_controller.dart';
@@ -52,10 +53,12 @@ class ProfileAvatar extends StatelessWidget {
   const ProfileAvatar({super.key});
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: () => Get.find<BaseScreenController>().selectTab(
+  Widget build(BuildContext context) => IconButton(
+    tooltip: NavStrings.get('profile'),
+    padding: EdgeInsets.zero,
+    onPressed: () => Get.find<BaseScreenController>().selectTab(
       BaseScreenController.profileTab,
     ),
-    child: UserAvatar(size: context.w(46)),
+    icon: UserAvatar(size: context.w(46)),
   );
 }

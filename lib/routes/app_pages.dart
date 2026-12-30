@@ -7,7 +7,6 @@ import '../features/auth/views/otp_view.dart';
 import '../features/auth/views/reset_password_view.dart';
 import '../features/auth/views/sign_in_view.dart';
 import '../features/auth/views/sign_up_view.dart';
-import '../features/auth/views/subscription_view.dart';
 import '../features/base_screen/views/base_screen_view.dart';
 import '../features/children/views/child_info_view.dart';
 import '../features/children/views/children_view.dart';
@@ -44,7 +43,6 @@ abstract final class AppPages {
       name: AppRoutes.resetPassword,
       page: () => const ResetPasswordView(),
     ),
-    GetPage(name: AppRoutes.subscription, page: () => const SubscriptionView()),
     GetPage(name: AppRoutes.home, page: () => const BaseScreenView()),
     GetPage(
       name: AppRoutes.dailyInspiration,
